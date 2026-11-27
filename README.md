@@ -1,0 +1,212 @@
+# YonkeParts
+
+Marketplace de autopartes nuevas y usadas: vendedores particulares y tiendas (yonkes, talleres) publican piezas; los compradores pagan en línea y recogen con un código QR.
+
+- **Backend:** Django 5 + Django REST Framework + JWT (SimpleJWT), Argon2 para contraseñas.
+- **Frontend:** React 18 + Vite + React Router, Poppins y Font Awesome.
+- **Despliegue:** Docker Compose (PostgreSQL + Gunicorn + nginx).
+
+---
+
+## Estructura
+
+```
+yonkeparts/
+├── backend/                 Django (API REST)
+│   ├── config/              settings, urls, panel_urls
+│   └── apps/
+│       ├── common/          permisos por rol, utilidades, paginación
+│       ├── accounts/        usuario con roles, login, Google, direcciones, panel de usuarios
+│       ├── stores/          tiendas (un usuario puede tener varias)
+│       ├── catalog/         categorías, marcas, piezas, fotos, filtros
+│       ├── marketing/       banners del home y ofertas
+│       ├── orders/          carrito, checkout, pasarela simulada, pedidos y QR
+│       └── reviews/         calificaciones (5 estrellas) y reportes
+├── frontend/                React + Vite
+│   └── src/
+│       ├── api/             cliente axios con refresh automático de JWT y servicios
+│       ├── context/         sesión, carrito y notificaciones
+│       ├── components/      tarjeta de pieza, modal, QR, etc.
+│       └── pages/           público, panel del vendedor (/panel) y administración (/admin)
+└── docker-compose.yml
+```
+
+---
+
+## Correr en local (desarrollo)
+
+Necesitas Python 3.12+ y Node 20+.
+
+**1. Backend** (terminal 1):
+
+```bash
+cd backend
+cp .env.example .env
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo          # catálogo + usuarios y piezas de prueba
+python manage.py runserver
+```
+
+`seed_demo` crea tres usuarios con la contraseña `Demo12345!`:
+
+| Usuario     | Rol                                         |
+|-------------|---------------------------------------------|
+| `admin`     | Administrador (superusuario, tienda oficial) |
+| `vendedor`  | Usuario con la tienda «Yonke El Güero»       |
+| `comprador` | Usuario comprador                            |
+
+Si prefieres empezar vacío: `python manage.py seed_catalog` y `python manage.py createsuperuser`.
+
+**2. Frontend** (terminal 2):
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Abre **http://localhost:5173**. Vite reenvía `/api` y `/media` a Django, así que no hay que configurar CORS en desarrollo.
+
+**Pruebas del backend:**
+
+```bash
+cd backend
+python manage.py test apps
+```
+
+Cubren registro y login, publicación con foto, búsqueda con filtros, pago rechazado y aprobado, avance del pedido, QR, entrega, calificación verificada, reportes y cambio de roles.
+
+---
+
+## Despliegue con Docker
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Edita `backend/.env`:
+
+- `DJANGO_SECRET_KEY`: una clave nueva (`python -c "import secrets; print(secrets.token_urlsafe(50))"`).
+- `DJANGO_ALLOWED_HOSTS`: tu dominio (ej. `yonkeparts.mx,localhost`).
+- `CSRF_TRUSTED_ORIGINS` y `FRONTEND_URL`: la URL pública (ej. `https://yonkeparts.mx`). En local con Docker: `http://localhost:8080`.
+- Con HTTPS activo: `SECURE_SSL_REDIRECT=True`, `SECURE_COOKIES=True`, `SECURE_HSTS_SECONDS=31536000`.
+
+Crea un `.env` en la raíz para la base de datos:
+
+```
+POSTGRES_PASSWORD=una-password-segura
+VITE_GOOGLE_CLIENT_ID=
+```
+
+Levanta todo:
+
+```bash
+docker compose up -d --build
+docker compose exec backend python manage.py createsuperuser
+```
+
+La app queda en **http://localhost:8080** (nginx sirve React y reenvía `/api`, `/django-admin` y `/static` a Django; las imágenes se sirven desde un volumen compartido).
+
+Para cancelar pedidos que nadie pagó, programa cada 15 minutos (cron del servidor):
+
+```bash
+docker compose exec backend python manage.py expire_pending_orders
+```
+
+**Si usas Render, Railway o similar sin disco persistente**, activa `USE_S3=True` y llena las variables `AWS_*` para que las fotos no se pierdan en cada despliegue.
+
+---
+
+## Roles y permisos
+
+| Acción                                              | Usuario | Moderador | Admin |
+|-----------------------------------------------------|:-------:|:---------:|:-----:|
+| Comprar, vender, crear tiendas, calificar, reportar |    ✓    |     ✓     |   ✓   |
+| Ver panel de administración                          |         |     ✓     |   ✓   |
+| Resolver reportes, ocultar calificaciones            |         |     ✓     |   ✓   |
+| Cambiar roles, verificar usuarios/tiendas, suspender |         |           |   ✓   |
+| Banners del home y ofertas destacadas                |         |           |   ✓   |
+| Admin de Django (`/django-admin/`)                   |         |           |   ✓   |
+
+- La insignia **Verificado** se otorga a usuarios y tiendas desde el panel.
+- La **tienda oficial** (`is_official`) es la tienda del admin; sus ofertas pueden destacarse en el home.
+- Un admin no puede quitarse su propio rol ni suspenderse.
+
+---
+
+## Flujo de compra
+
+1. El comprador agrega piezas al carrito (vive en el servidor).
+2. **Checkout:** se crea un pedido por cada vendedor/tienda y un solo pago.
+3. **Pago:** pasarela de pruebas. El frontend “tokeniza” la tarjeta; el número nunca llega al backend.
+4. Pago aprobado → estado **Pagado** y ticket electrónico disponible (imprimible / PDF).
+5. El vendedor presiona **Empezar a alistar** → **Alistando pieza**.
+6. El vendedor presiona **Marcar como lista** → **Lista para recoger** y aparece el QR del comprador.
+7. El vendedor escanea el QR con la cámara del celular → se abre `/panel/entregar/<folio>` → **Entregada**.
+
+El vendedor o el admin pueden cancelar un pedido pagado (reembolso simulado y regreso de stock). El comprador puede cancelar mientras siga en **Pagado**.
+
+### Tarjetas de prueba
+
+Cualquier fecha futura y cualquier CVC:
+
+| Tarjeta               | Resultado              |
+|-----------------------|------------------------|
+| `4242 4242 4242 4242` | Aprobada               |
+| `4000 0000 0000 0002` | Rechazada por el banco |
+| `4000 0000 0000 9995` | Fondos insuficientes   |
+| `4000 0000 0000 0069` | Tarjeta vencida        |
+
+Para conectar una pasarela real (Stripe, Mercado Pago, Conekta, OpenPay) sigue las instrucciones en `backend/apps/orders/gateway.py`.
+
+---
+
+## Activar el login con Google
+
+1. En [Google Cloud Console](https://console.cloud.google.com/apis/credentials) crea un **ID de cliente de OAuth** tipo *Aplicación web*.
+2. En *Orígenes de JavaScript autorizados* agrega `http://localhost:5173` y tu dominio de producción.
+3. Pon el mismo Client ID en:
+   - `backend/.env` → `GOOGLE_OAUTH_CLIENT_ID=...`
+   - `frontend/.env` → `VITE_GOOGLE_CLIENT_ID=...` (en Docker, en el `.env` de la raíz)
+4. Reinicia. El botón cambia solo al botón oficial de Google. Mientras no esté configurado, muestra un aviso y la API responde `501`.
+
+Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
+
+---
+
+## Seguridad incluida
+
+- Contraseñas con Argon2 y los validadores de Django (longitud, comunes, numéricas, similitud con el usuario).
+- Usuario y correo únicos sin distinguir mayúsculas (restricción en la base de datos).
+- Login con usuario **o** correo, mensaje de error genérico y límite de intentos (10/min).
+- JWT de 30 min con refresh rotativo y lista negra al cerrar sesión.
+- Fotos re-codificadas a WEBP y sin metadatos EXIF (se borra la ubicación GPS de la foto).
+- La dirección exacta solo se muestra al comprador después de pagar; públicamente solo ciudad y colonia.
+- El token del QR se compara en tiempo constante y solo el vendedor puede confirmar la entrega.
+- Cabeceras HTTPS/HSTS/cookies seguras cuando `DJANGO_DEBUG=False`.
+
+---
+
+## Endpoints principales
+
+| Método y ruta                                  | Descripción                              |
+|------------------------------------------------|------------------------------------------|
+| `POST /api/auth/register/` · `login/` · `google/` | Registro e inicio de sesión          |
+| `GET/PATCH /api/auth/me/`                      | Perfil                                   |
+| `/api/auth/addresses/`                         | Direcciones guardadas                    |
+| `GET /api/home/`                               | Banners, destacados, recientes           |
+| `GET /api/catalog/meta/`                       | Categorías, marcas, estados, años        |
+| `GET/POST /api/parts/`                         | Catálogo con filtros / publicar          |
+| `GET /api/parts/mine/`                         | Mis piezas                               |
+| `/api/stores/` · `/api/stores/mine/`           | Tiendas                                  |
+| `/api/offers/`                                 | Ofertas                                  |
+| `/api/cart/`                                   | Carrito                                  |
+| `POST /api/checkout/` · `/api/checkout/<id>/pay/` | Checkout y pago                       |
+| `/api/orders/` · `/api/orders/sales/`          | Compras y ventas                         |
+| `POST /api/orders/<folio>/advance/` · `confirm-pickup/` · `cancel/` | Proceso del pedido  |
+| `/api/reviews/` · `/api/reports/`              | Calificaciones y reportes                |
+| `/api/panel/...`                               | Administración (users, stores, reports, reviews, banners, orders, stats) |
+
+Filtros de `/api/parts/`: `q`, `category`, `make`, `model`, `year`, `condition`, `state`, `city`, `price_min`, `price_max`, `store`, `seller`, `on_offer`, `official`, `ordering`, `page`.

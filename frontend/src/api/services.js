@@ -1,0 +1,108 @@
+/** Todas las llamadas a la API agrupadas por módulo. */
+import api from "./client";
+
+/** Convierte un objeto en FormData (para subir fotos). Omite null/undefined. */
+export function toFormData(values) {
+  const fd = new FormData();
+  Object.entries(values).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    if (Array.isArray(value)) value.forEach((v) => fd.append(key, v));
+    else fd.append(key, value);
+  });
+  return fd;
+}
+
+export const authApi = {
+  login: (login, password) => api.post("/auth/login/", { login, password }).then((r) => r.data),
+  register: (payload) => api.post("/auth/register/", payload).then((r) => r.data),
+  google: (credential) => api.post("/auth/google/", { credential }).then((r) => r.data),
+  logout: (refresh) => api.post("/auth/logout/", { refresh }),
+  me: () => api.get("/auth/me/").then((r) => r.data),
+  updateMe: (values) => api.patch("/auth/me/", toFormData(values)).then((r) => r.data),
+  changePassword: (payload) => api.post("/auth/change-password/", payload).then((r) => r.data),
+};
+
+export const addressApi = {
+  list: () => api.get("/auth/addresses/").then((r) => r.data),
+  create: (payload) => api.post("/auth/addresses/", payload).then((r) => r.data),
+  update: (id, payload) => api.patch(`/auth/addresses/${id}/`, payload).then((r) => r.data),
+  remove: (id) => api.delete(`/auth/addresses/${id}/`),
+};
+
+export const catalogApi = {
+  meta: () => api.get("/catalog/meta/").then((r) => r.data),
+  home: () => api.get("/home/").then((r) => r.data),
+  parts: (params) => api.get("/parts/", { params }).then((r) => r.data),
+  part: (id) => api.get(`/parts/${id}/`).then((r) => r.data),
+  myParts: (params) => api.get("/parts/mine/", { params }).then((r) => r.data),
+  createPart: (values) => api.post("/parts/", toFormData(values)).then((r) => r.data),
+  updatePart: (id, values) => api.patch(`/parts/${id}/`, toFormData(values)).then((r) => r.data),
+  deletePart: (id) => api.delete(`/parts/${id}/`),
+  setStatus: (id, status) => api.post(`/parts/${id}/status/`, { status }).then((r) => r.data),
+  deleteImage: (id, imageId) => api.delete(`/parts/${id}/images/${imageId}/`).then((r) => r.data),
+};
+
+export const storeApi = {
+  list: (params) => api.get("/stores/", { params }).then((r) => r.data),
+  get: (slug) => api.get(`/stores/${slug}/`).then((r) => r.data),
+  mine: () => api.get("/stores/mine/").then((r) => r.data),
+  create: (values) => api.post("/stores/", toFormData(values)).then((r) => r.data),
+  update: (slug, values) => api.patch(`/stores/${slug}/`, toFormData(values)).then((r) => r.data),
+  remove: (slug) => api.delete(`/stores/${slug}/`),
+};
+
+export const cartApi = {
+  get: () => api.get("/cart/").then((r) => r.data),
+  add: (part, quantity = 1) => api.post("/cart/", { part, quantity }).then((r) => r.data),
+  update: (itemId, quantity) => api.patch(`/cart/items/${itemId}/`, { quantity }).then((r) => r.data),
+  remove: (itemId) => api.delete(`/cart/items/${itemId}/`).then((r) => r.data),
+  clear: () => api.delete("/cart/").then((r) => r.data),
+};
+
+export const orderApi = {
+  checkout: () => api.post("/checkout/").then((r) => r.data),
+  checkoutDetail: (id) => api.get(`/checkout/${id}/`).then((r) => r.data),
+  pay: (id, payload) => api.post(`/checkout/${id}/pay/`, payload).then((r) => r.data),
+  purchases: (params) => api.get("/orders/", { params }).then((r) => r.data),
+  sales: (params) => api.get("/orders/sales/", { params }).then((r) => r.data),
+  get: (code) => api.get(`/orders/${code}/`).then((r) => r.data),
+  advance: (code) => api.post(`/orders/${code}/advance/`).then((r) => r.data),
+  confirmPickup: (code, token) => api.post(`/orders/${code}/confirm-pickup/`, { token }).then((r) => r.data),
+  cancel: (code, reason) => api.post(`/orders/${code}/cancel/`, { reason }).then((r) => r.data),
+};
+
+export const offerApi = {
+  list: (params) => api.get("/offers/", { params }).then((r) => r.data),
+  create: (payload) => api.post("/offers/", payload).then((r) => r.data),
+  update: (id, payload) => api.patch(`/offers/${id}/`, payload).then((r) => r.data),
+  remove: (id) => api.delete(`/offers/${id}/`),
+};
+
+export const reviewApi = {
+  list: (part) => api.get("/reviews/", { params: { part } }).then((r) => r.data),
+  create: (payload) => api.post("/reviews/", payload).then((r) => r.data),
+  update: (id, payload) => api.patch(`/reviews/${id}/`, payload).then((r) => r.data),
+  remove: (id) => api.delete(`/reviews/${id}/`),
+};
+
+export const reportApi = {
+  create: (payload) => api.post("/reports/", payload).then((r) => r.data),
+};
+
+export const panelApi = {
+  stats: () => api.get("/panel/stats/").then((r) => r.data),
+  users: (params) => api.get("/panel/users/", { params }).then((r) => r.data),
+  updateUser: (id, payload) => api.patch(`/panel/users/${id}/`, payload).then((r) => r.data),
+  stores: (params) => api.get("/panel/stores/", { params }).then((r) => r.data),
+  updateStore: (id, payload) => api.patch(`/panel/stores/${id}/`, payload).then((r) => r.data),
+  reports: (params) => api.get("/panel/reports/", { params }).then((r) => r.data),
+  resolveReport: (id, payload) => api.post(`/panel/reports/${id}/resolve/`, payload).then((r) => r.data),
+  reviews: (params) => api.get("/panel/reviews/", { params }).then((r) => r.data),
+  updateReview: (id, payload) => api.patch(`/panel/reviews/${id}/`, payload).then((r) => r.data),
+  deleteReview: (id) => api.delete(`/panel/reviews/${id}/`),
+  banners: () => api.get("/panel/banners/").then((r) => r.data),
+  createBanner: (values) => api.post("/panel/banners/", toFormData(values)).then((r) => r.data),
+  updateBanner: (id, values) => api.patch(`/panel/banners/${id}/`, toFormData(values)).then((r) => r.data),
+  deleteBanner: (id) => api.delete(`/panel/banners/${id}/`),
+  orders: (params) => api.get("/panel/orders/", { params }).then((r) => r.data),
+};

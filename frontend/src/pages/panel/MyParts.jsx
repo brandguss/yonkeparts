@@ -1,0 +1,129 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { errorMessage } from "../../api/client";
+import { catalogApi } from "../../api/services";
+import { EmptyState, Loader, Pagination, StatusBadge } from "../../components/common";
+import { useToast } from "../../context/ToastContext";
+import { fitment, formatMoney } from "../../utils/format";
+
+export default function MyParts() {
+  const toast = useToast();
+  const [status, setStatus] = useState("");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState(null);
+
+  const load = () => catalogApi.myParts({ status: status || undefined, q: q || undefined, page }).then(setData);
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, page]);
+
+  const changeStatus = async (part, newStatus) => {
+    try {
+      await catalogApi.setStatus(part.id, newStatus);
+      toast.success("Estado actualizado.");
+      load();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
+
+  const remove = async (part) => {
+    if (!window.confirm(`¿Eliminar «${part.title}»? Esta acción no se puede deshacer.`)) return;
+    try {
+      await catalogApi.deletePart(part.id);
+      toast.success("Pieza eliminada.");
+      load();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
+
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <h1>Mis piezas</h1>
+        <Link to="/panel/publicar" className="btn btn-accent">
+          <i className="fa-solid fa-plus" aria-hidden="true" /> Publicar pieza
+        </Link>
+      </div>
+      <div className="toolbar">
+        <div className="tabs">
+          {[["", "Todas"], ["activa", "Activas"], ["pausada", "Pausadas"], ["vendida", "Vendidas"]].map(([v, l]) => (
+            <button key={v} className={status === v ? "active" : ""} onClick={() => { setStatus(v); setPage(1); }}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); setPage(1); load(); }}>
+          <input type="search" placeholder="Buscar en mis piezas" value={q} onChange={(e) => setQ(e.target.value)} />
+        </form>
+      </div>
+      {!data ? (
+        <Loader />
+      ) : data.results.length === 0 ? (
+        <EmptyState icon="fa-boxes-stacked" title="No tienes piezas aquí" action={<Link to="/panel/publicar" className="btn btn-dark">Publicar mi primera pieza</Link>} />
+      ) : (
+        <>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Pieza</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Estado</th>
+                  <th>Vistas</th>
+                  <th aria-label="Acciones" />
+                </tr>
+              </thead>
+              <tbody>
+                {data.results.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <div className="cell-part">
+                        <div className="order-thumb">{p.main_image ? <img src={p.main_image} alt="" /> : <i className="fa-solid fa-box" aria-hidden="true" />}</div>
+                        <div>
+                          <Link to={`/partes/${p.id}`}>{p.title}</Link>
+                          <small className="muted">{fitment(p)}{p.store && ` · ${p.store.name}`}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      {formatMoney(p.final_price)}
+                      {p.offer && <small className="badge badge-orange">-{p.offer.discount_percent}%</small>}
+                    </td>
+                    <td>{p.stock}</td>
+                    <td>
+                      <StatusBadge status={p.status} label={p.status_label} />
+                    </td>
+                    <td>{p.views_count}</td>
+                    <td className="row-actions">
+                      <Link to={`/panel/piezas/${p.id}/editar`} className="icon-btn" aria-label="Editar">
+                        <i className="fa-solid fa-pen" aria-hidden="true" />
+                      </Link>
+                      {p.status === "activa" ? (
+                        <button className="icon-btn" onClick={() => changeStatus(p, "pausada")} aria-label="Pausar">
+                          <i className="fa-solid fa-pause" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <button className="icon-btn" onClick={() => changeStatus(p, "activa")} aria-label="Activar">
+                          <i className="fa-solid fa-play" aria-hidden="true" />
+                        </button>
+                      )}
+                      <button className="icon-btn danger" onClick={() => remove(p)} aria-label="Eliminar">
+                        <i className="fa-regular fa-trash-can" aria-hidden="true" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pagination page={page} count={data.count} onChange={setPage} />
+        </>
+      )}
+    </div>
+  );
+}

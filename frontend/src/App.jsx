@@ -1,0 +1,101 @@
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import Navbar, { Footer } from "./components/Navbar";
+import { ProtectedRoute } from "./components/common";
+
+import Home from "./pages/Home";
+import Search from "./pages/Search";
+import PartDetail from "./pages/PartDetail";
+import { Login, Register } from "./pages/Auth";
+import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
+import CheckoutResult from "./pages/CheckoutResult";
+import MyOrders from "./pages/MyOrders";
+import OrderDetail from "./pages/OrderDetail";
+import Ticket from "./pages/Ticket";
+import StorePage from "./pages/StorePage";
+import NotFound from "./pages/NotFound";
+
+import PanelLayout from "./pages/panel/PanelLayout";
+import PanelHome from "./pages/panel/PanelHome";
+import MyParts from "./pages/panel/MyParts";
+import PartWizard from "./pages/panel/PartWizard";
+import MyStores from "./pages/panel/MyStores";
+import Addresses from "./pages/panel/Addresses";
+import Sales from "./pages/panel/Sales";
+import DeliverOrder from "./pages/panel/DeliverOrder";
+import Profile from "./pages/panel/Profile";
+import MyOffers from "./pages/panel/MyOffers";
+
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminOverview from "./pages/admin/AdminOverview";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminStores from "./pages/admin/AdminStores";
+import AdminReports from "./pages/admin/AdminReports";
+import AdminReviews from "./pages/admin/AdminReviews";
+import AdminBanners from "./pages/admin/AdminBanners";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+export default function App() {
+  const { pathname } = useLocation();
+  const bare = pathname.startsWith("/ticket/"); // El ticket se imprime sin navbar
+
+  return (
+    <>
+      <ScrollToTop />
+      {!bare && <Navbar />}
+      <main className={bare ? "" : "app-main"}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/buscar" element={<Search />} />
+          <Route path="/partes/:id" element={<PartDetail />} />
+          <Route path="/tiendas/:slug" element={<StorePage />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/registro" element={<Register />} />
+
+          <Route path="/carrito" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
+          <Route path="/checkout/:checkoutId" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+          <Route path="/checkout/:checkoutId/resultado" element={<ProtectedRoute><CheckoutResult /></ProtectedRoute>} />
+          <Route path="/mis-compras" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
+          <Route path="/pedidos/:code" element={<ProtectedRoute><OrderDetail /></ProtectedRoute>} />
+          <Route path="/ticket/:code" element={<ProtectedRoute><Ticket /></ProtectedRoute>} />
+
+          <Route path="/panel" element={<ProtectedRoute><PanelLayout /></ProtectedRoute>}>
+            <Route index element={<PanelHome />} />
+            <Route path="piezas" element={<MyParts />} />
+            <Route path="publicar" element={<PartWizard />} />
+            <Route path="piezas/:id/editar" element={<PartWizard />} />
+            <Route path="tiendas" element={<MyStores />} />
+            <Route path="direcciones" element={<Addresses />} />
+            <Route path="ventas" element={<Sales />} />
+            <Route path="ventas/:code" element={<OrderDetail />} />
+            <Route path="entregar/:code" element={<DeliverOrder />} />
+            <Route path="ofertas" element={<MyOffers />} />
+            <Route path="perfil" element={<Profile />} />
+          </Route>
+
+          <Route path="/admin" element={<ProtectedRoute role="moderator"><AdminLayout /></ProtectedRoute>}>
+            <Route index element={<AdminOverview />} />
+            <Route path="usuarios" element={<AdminUsers />} />
+            <Route path="tiendas" element={<AdminStores />} />
+            <Route path="reportes" element={<AdminReports />} />
+            <Route path="calificaciones" element={<AdminReviews />} />
+            <Route path="publicidad" element={<AdminBanners />} />
+            <Route path="ofertas" element={<MyOffers admin />} />
+          </Route>
+
+          <Route path="/inicio" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+      {!bare && <Footer />}
+    </>
+  );
+}

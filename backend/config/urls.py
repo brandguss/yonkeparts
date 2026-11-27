@@ -15,7 +15,8 @@ admin.site.site_header = "YonkeParts · Administración"
 admin.site.site_title = "YonkeParts"
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    # Admin de Django en /django-admin/ para no chocar con la ruta /admin del frontend
+    path("django-admin/", admin.site.urls),
     path("api/health/", health),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/", include("apps.stores.urls")),

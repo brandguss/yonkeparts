@@ -1,0 +1,208 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { errorMessage } from "../api/client";
+import { orderApi } from "../api/services";
+import { EmptyState, Loader, Modal, StatusBadge } from "../components/common";
+import OrderTimeline from "../components/OrderTimeline";
+import { useToast } from "../context/ToastContext";
+import { formatDate, formatMoney } from "../utils/format";
+
+const ADVANCE_LABEL = { pagado: "Empezar a alistar la pieza", alistando: "Marcar como lista para recoger" };
+
+/** Detalle del pedido. Lo usan comprador (seguimiento + QR) y vendedor (acciones). */
+export default function OrderDetail() {
+  const { code } = useParams();
+  const toast = useToast();
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [pickupToken, setPickupToken] = useState("");
+
+  useEffect(() => {
+    orderApi.get(code).then(setOrder).catch(() => setError(true));
+  }, [code]);
+
+  if (error) return <div className="container"><EmptyState icon="fa-receipt" title="No encontramos este pedido" /></div>;
+  if (!order) return <Loader />;
+
+  const run = async (fn, message) => {
+    setBusy(true);
+    try {
+      setOrder(await fn());
+      toast.success(message);
+      return true;
+    } catch (err) {
+      toast.error(errorMessage(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isBuyer = order.viewer_role === "buyer";
+  const can = (a) => order.actions.includes(a);
+
+  return (
+    <div className="container page order-detail">
+      <div className="page-head">
+        <div>
+          <h1>Pedido {order.code}</h1>
+          <p className="muted">
+            {isBuyer ? `Vendedor: ${order.store_name || order.seller_username}` : `Comprador: ${order.buyer_username}`} · {formatDate(order.created_at, true)}
+          </p>
+        </div>
+        <StatusBadge status={order.status} label={order.status_label} />
+      </div>
+
+      <OrderTimeline order={order} />
+
+      <div className="order-detail-grid">
+        <div className="stack">
+          {/* QR del comprador cuando la pieza está lista */}
+          {order.qr && (
+            <section className="qr-card">
+              <img src={order.qr.image} alt={`Código QR para recoger el pedido ${order.code}`} />
+              <div>
+                <h2>Tu pieza está lista</h2>
+                <p>Muestra este código al vendedor cuando recojas. Al escanearlo, el pedido se marcará como entregado.</p>
+                <p className="muted small">Folio {order.code}. No compartas este código con nadie más.</p>
+              </div>
+            </section>
+          )}
+
+          {/* Acciones del vendedor */}
+          {!isBuyer && (can("advance") || can("confirm_pickup")) && (
+            <section className="seller-actions">
+              <h2>Siguiente paso</h2>
+              {can("advance") && (
+                <button className="btn btn-accent btn-lg" disabled={busy} onClick={() => run(() => orderApi.advance(order.code), "Pedido actualizado.")}>
+                  {ADVANCE_LABEL[order.status]}
+                </button>
+              )}
+              {can("confirm_pickup") && (
+                <div className="stack">
+                  <p>
+                    Escanea el QR del comprador con la cámara de tu celular: se abrirá la página de entrega. Si no puedes
+                    escanearlo, pega aquí el enlace o código que te muestre.
+                  </p>
+                  <div className="row">
+                    <input placeholder="Enlace o código del QR" value={pickupToken} onChange={(e) => setPickupToken(e.target.value)} />
+                    <button
+                      className="btn btn-dark"
+                      disabled={busy || !pickupToken}
+                      onClick={() => {
+                        const token = pickupToken.includes("t=") ? new URL(pickupToken).searchParams.get("t") : pickupToken.trim();
+                        run(() => orderApi.confirmPickup(order.code, token), "Entrega confirmada.");
+                      }}
+                    >
+                      Confirmar entrega
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="card">
+            <h2>Piezas</h2>
+            {order.items.map((item) => (
+              <div key={item.id} className="order-item">
+                <div className="order-thumb">{item.image ? <img src={item.image} alt="" /> : <i className="fa-solid fa-box" aria-hidden="true" />}</div>
+                <div className="order-main">
+                  {item.part ? <Link to={`/partes/${item.part}`}>{item.title}</Link> : <span>{item.title}</span>}
+                  <small className="muted">
+                    {item.quantity} × {formatMoney(item.final_unit_price)}
+                    {item.discount_percent > 0 && ` (−${item.discount_percent}%)`}
+                  </small>
+                </div>
+                <strong>{formatMoney(item.line_total)}</strong>
+              </div>
+            ))}
+            <div className="summary-row">
+              <span>Subtotal</span>
+              <span>{formatMoney(order.subtotal)}</span>
+            </div>
+            {Number(order.discount_total) > 0 && (
+              <div className="summary-row">
+                <span>Descuentos</span>
+                <span>−{formatMoney(order.discount_total)}</span>
+              </div>
+            )}
+            <div className="summary-row total">
+              <span>Total</span>
+              <strong>{formatMoney(order.total)}</strong>
+            </div>
+          </section>
+        </div>
+
+        <aside className="stack">
+          {order.pickup_address && (
+            <section className="card">
+              <h2>Dónde recoger</h2>
+              <p>{order.pickup_address}</p>
+              {(order.store_phone || order.seller_phone) && (
+                <p>
+                  <i className="fa-solid fa-phone" aria-hidden="true" /> {order.store_phone || order.seller_phone}
+                </p>
+              )}
+            </section>
+          )}
+          <section className="card">
+            <h2>Historial</h2>
+            <ul className="event-list">
+              {order.events.map((e, i) => (
+                <li key={i}>
+                  <strong>{e.status_label}</strong>
+                  <span>{e.note}</span>
+                  <small className="muted">{formatDate(e.created_at, true)}</small>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <div className="stack">
+            {order.status !== "pendiente_pago" && order.status !== "cancelada" && (
+              <Link to={`/ticket/${order.code}`} className="btn btn-ghost">
+                <i className="fa-solid fa-receipt" aria-hidden="true" /> Ver ticket electrónico
+              </Link>
+            )}
+            {can("pay") && (
+              <Link to={`/checkout/${order.checkout_id}`} className="btn btn-accent">
+                Pagar pedido
+              </Link>
+            )}
+            {can("cancel") && (
+              <button className="btn btn-ghost danger" onClick={() => setCancelOpen(true)}>
+                Cancelar pedido
+              </button>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancelar pedido">
+        <div className="stack">
+          <p>
+            {order.status === "pendiente_pago"
+              ? "El pedido se cancelará y no se hará ningún cobro."
+              : "Se hará un reembolso simulado y las piezas vuelven a estar disponibles."}
+          </p>
+          <textarea rows={3} placeholder="Motivo (opcional)" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <div className="row-end">
+            <button className="btn btn-ghost" onClick={() => setCancelOpen(false)}>
+              Volver
+            </button>
+            <button
+              className="btn btn-danger"
+              disabled={busy}
+              onClick={async () => (await run(() => orderApi.cancel(order.code, reason), "Pedido cancelado.")) && setCancelOpen(false)}
+            >
+              Cancelar pedido
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

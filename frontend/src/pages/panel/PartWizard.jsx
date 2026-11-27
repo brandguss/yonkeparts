@@ -1,0 +1,420 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { errorMessage, fieldErrors } from "../../api/client";
+import { addressApi, catalogApi, storeApi } from "../../api/services";
+import AddressForm from "../../components/AddressForm";
+import { Field, Loader } from "../../components/common";
+import { useToast } from "../../context/ToastContext";
+import { formatMoney } from "../../utils/format";
+import useMeta from "../../utils/useMeta";
+
+const STEPS = ["La pieza", "El vehículo", "Precio y ubicación"];
+const MAX_PHOTOS = 8;
+
+const EMPTY = {
+  title: "",
+  category: "",
+  condition: "usado",
+  make: "",
+  vehicle_model: "",
+  year_from: "",
+  year_to: "",
+  engine: "",
+  part_number: "",
+  position: "",
+  description: "",
+  price: "",
+  stock: 1,
+  store: "",
+  address: "",
+};
+
+/**
+ * Publicar / editar pieza en 3 pasos cortos.
+ * Solo son obligatorios: título, categoría, precio y ubicación. Todo lo demás ayuda a encontrarla.
+ */
+export default function PartWizard() {
+  const { id } = useParams();
+  const editing = Boolean(id);
+  const meta = useMeta();
+  const toast = useToast();
+  const navigate = useNavigate();
+
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState(EMPTY);
+  const [universal, setUniversal] = useState(false);
+  const [photos, setPhotos] = useState([]); // archivos nuevos
+  const [existing, setExisting] = useState([]); // fotos ya guardadas (edición)
+  const [stores, setStores] = useState([]);
+  const [addresses, setAddresses] = useState([]);
+  const [newAddress, setNewAddress] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loads = [storeApi.mine(), addressApi.list()];
+    if (editing) loads.push(catalogApi.part(id));
+    Promise.all(loads)
+      .then(([myStores, myAddresses, part]) => {
+        setStores(myStores.filter((s) => s.is_active));
+        setAddresses(myAddresses);
+        if (part) {
+          setForm({
+            ...EMPTY,
+            ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, part[k] ?? ""])),
+            category: part.category?.id || "",
+            make: part.make?.id || "",
+            store: part.store_id || "",
+            address: part.address_id || "",
+          });
+          setUniversal(!part.make && !part.vehicle_model);
+          setExisting(part.images);
+        } else if (myAddresses.length === 1) {
+          setForm((f) => ({ ...f, address: myAddresses[0].id }));
+        }
+      })
+      .catch((err) => toast.error(errorMessage(err)))
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const previews = useMemo(() => photos.map((f) => URL.createObjectURL(f)), [photos]);
+  useEffect(() => () => previews.forEach(URL.revokeObjectURL), [previews]);
+
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const selectedStore = stores.find((s) => String(s.id) === String(form.store));
+
+  const addPhotos = (files) => {
+    const room = MAX_PHOTOS - existing.length - photos.length;
+    const valid = [...files].filter((f) => f.type.startsWith("image/") && f.size <= 5 * 1024 * 1024);
+    if (valid.length < files.length) toast.error("Algunas fotos se omitieron: deben ser imágenes de máximo 5 MB.");
+    setPhotos([...photos, ...valid.slice(0, room)]);
+  };
+
+  const removeExisting = async (img) => {
+    try {
+      const part = await catalogApi.deleteImage(id, img.id);
+      setExisting(part.images);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
+
+  // Validación mínima por paso para no frenar al usuario
+  const stepErrors = () => {
+    const e = {};
+    if (step === 0) {
+      if (form.title.trim().length < 5) e.title = "Escribe qué pieza es (mínimo 5 letras).";
+      if (!form.category) e.category = "Elige una categoría.";
+    }
+    if (step === 1 && form.year_from && form.year_to && Number(form.year_from) > Number(form.year_to))
+      e.year_to = "El año final no puede ser menor al inicial.";
+    if (step === 2) {
+      if (!form.price || Number(form.price) < 1) e.price = "Pon un precio.";
+      if (!form.address && !selectedStore?.address_detail) e.address = "Indica dónde está la pieza.";
+    }
+    return e;
+  };
+
+  const next = () => {
+    const e = stepErrors();
+    setErrors(e);
+    if (!Object.keys(e).length) setStep(step + 1);
+  };
+
+  const submit = async (ev) => {
+    ev.preventDefault();
+    if (step < STEPS.length - 1) return next();
+    const e = stepErrors();
+    setErrors(e);
+    if (Object.keys(e).length) return;
+
+    const values = { ...form, uploaded_images: photos };
+    if (universal) Object.assign(values, { make: "", vehicle_model: "", year_from: "", year_to: "" });
+    // En alta, omitimos campos vacíos; en edición se envían vacíos para poder borrarlos
+    const payload = editing
+      ? values
+      : Object.fromEntries(Object.entries(values).filter(([, v]) => v !== "" && !(Array.isArray(v) && !v.length)));
+
+    setSaving(true);
+    try {
+      const part = editing ? await catalogApi.updatePart(id, payload) : await catalogApi.createPart(payload);
+      toast.success(editing ? "Cambios guardados." : "¡Pieza publicada!");
+      navigate(`/partes/${part.id}`);
+    } catch (err) {
+      const fe = fieldErrors(err);
+      setErrors(fe);
+      toast.error(errorMessage(err));
+      if (fe.title || fe.category || fe.uploaded_images) setStep(0);
+      else if (fe.make || fe.year_from || fe.year_to) setStep(1);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading || !meta) return <Loader />;
+
+  return (
+    <div className="wizard">
+      <div className="page-head">
+        <h1>{editing ? "Editar pieza" : "Publicar una pieza"}</h1>
+        {editing && <Link to={`/partes/${id}`} className="link">Ver publicación</Link>}
+      </div>
+
+      <ol className="wizard-steps">
+        {STEPS.map((label, i) => (
+          <li key={label} className={i === step ? "current" : i < step ? "done" : ""}>
+            <button type="button" onClick={() => i < step && setStep(i)} disabled={i > step}>
+              <span>{i < step ? <i className="fa-solid fa-check" aria-hidden="true" /> : i + 1}</span> {label}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      <form onSubmit={submit} className="wizard-body" noValidate>
+        {step === 0 && (
+          <div className="stack">
+            <Field label="¿Qué pieza es?" htmlFor="title" error={errors.title} hint="Ej. Alternador 90A, faro delantero izquierdo, marcha reconstruida">
+              <input id="title" value={form.title} onChange={set("title")} maxLength={150} autoFocus />
+            </Field>
+
+            <Field label="Categoría" error={errors.category}>
+              <div className="choice-grid">
+                {meta.categories.map((c) => (
+                  <button
+                    type="button"
+                    key={c.id}
+                    className={`choice ${String(form.category) === String(c.id) ? "selected" : ""}`}
+                    onClick={() => setForm({ ...form, category: c.id })}
+                    aria-pressed={String(form.category) === String(c.id)}
+                  >
+                    <i className={`fa-solid ${c.icon}`} aria-hidden="true" />
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            </Field>
+
+            <Field label="Condición">
+              <div className="segmented">
+                {meta.conditions.map((c) => (
+                  <button type="button" key={c.value} className={form.condition === c.value ? "selected" : ""} onClick={() => setForm({ ...form, condition: c.value })}>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </Field>
+
+            <Field label="Fotos" error={errors.uploaded_images} hint={`Hasta ${MAX_PHOTOS}. La primera será la portada. Recomendamos al menos una.`}>
+              <div className="photo-grid">
+                {existing.map((img) => (
+                  <div key={img.id} className="photo-thumb">
+                    <img src={img.image} alt="" />
+                    <button type="button" onClick={() => removeExisting(img)} aria-label="Quitar foto">
+                      <i className="fa-solid fa-xmark" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+                {previews.map((src, i) => (
+                  <div key={src} className="photo-thumb">
+                    <img src={src} alt="" />
+                    <button type="button" onClick={() => setPhotos(photos.filter((_, j) => j !== i))} aria-label="Quitar foto">
+                      <i className="fa-solid fa-xmark" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+                {existing.length + photos.length < MAX_PHOTOS && (
+                  <label
+                    className="photo-drop"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      addPhotos(e.dataTransfer.files);
+                    }}
+                  >
+                    <i className="fa-solid fa-camera" aria-hidden="true" />
+                    <span>Agregar fotos</span>
+                    <input type="file" accept="image/*" multiple hidden onChange={(e) => addPhotos(e.target.files)} />
+                  </label>
+                )}
+              </div>
+            </Field>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="stack">
+            <label className="check">
+              <input type="checkbox" checked={universal} onChange={(e) => setUniversal(e.target.checked)} /> Es universal (sirve para cualquier auto)
+            </label>
+            {!universal && (
+              <div className="grid-2">
+                <Field label="Marca" htmlFor="make" error={errors.make}>
+                  <select id="make" value={form.make} onChange={set("make")}>
+                    <option value="">Selecciona</option>
+                    {meta.makes.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Modelo" htmlFor="model" hint="Ej. Tsuru, Jetta A4, Silverado">
+                  <input id="model" value={form.vehicle_model} onChange={set("vehicle_model")} maxLength={60} />
+                </Field>
+                <Field label="Año desde" htmlFor="yf" error={errors.year_from}>
+                  <select id="yf" value={form.year_from} onChange={set("year_from")}>
+                    <option value="">—</option>
+                    {meta.years.map((y) => (
+                      <option key={y}>{y}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Año hasta" htmlFor="yt" error={errors.year_to} hint="Si solo es un año, pon el mismo.">
+                  <select id="yt" value={form.year_to} onChange={set("year_to")}>
+                    <option value="">—</option>
+                    {meta.years.map((y) => (
+                      <option key={y}>{y}</option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            )}
+            <details className="more-fields" open={Boolean(form.engine || form.part_number || form.position)}>
+              <summary>Más datos (opcional, ayudan a que te encuentren)</summary>
+              <div className="grid-2">
+                <Field label="Motor" htmlFor="engine" optional>
+                  <input id="engine" value={form.engine} onChange={set("engine")} placeholder="1.6L, V8 5.3L…" />
+                </Field>
+                <Field label="Número de parte (OEM)" htmlFor="pn" optional>
+                  <input id="pn" value={form.part_number} onChange={set("part_number")} />
+                </Field>
+                <Field label="Posición" htmlFor="pos" optional>
+                  <select id="pos" value={form.position} onChange={set("position")}>
+                    {meta.positions.map((p) => (
+                      <option key={p.value} value={p.value}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </details>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="stack">
+            <div className="grid-2">
+              <Field label="Precio (MXN)" htmlFor="price" error={errors.price}>
+                <div className="input-prefix">
+                  <span>$</span>
+                  <input id="price" type="number" min="1" step="0.01" inputMode="decimal" value={form.price} onChange={set("price")} />
+                </div>
+              </Field>
+              <Field label="Piezas disponibles" htmlFor="stock" error={errors.stock}>
+                <input id="stock" type="number" min="0" value={form.stock} onChange={set("stock")} />
+              </Field>
+            </div>
+
+            <Field label="Publicar como">
+              <div className="choice-list">
+                <button type="button" className={`choice-row ${!form.store ? "selected" : ""}`} onClick={() => setForm({ ...form, store: "" })}>
+                  <i className="fa-solid fa-user" aria-hidden="true" />
+                  <span>
+                    <strong>A mi nombre</strong>
+                    <small>Vendedor particular</small>
+                  </span>
+                </button>
+                {stores.map((s) => (
+                  <button
+                    type="button"
+                    key={s.id}
+                    className={`choice-row ${String(form.store) === String(s.id) ? "selected" : ""}`}
+                    onClick={() => setForm({ ...form, store: s.id, address: form.address || s.address_detail?.id || "" })}
+                  >
+                    <i className="fa-solid fa-store" aria-hidden="true" />
+                    <span>
+                      <strong>{s.name}</strong>
+                      <small>{s.address_detail ? `${s.address_detail.city}, ${s.address_detail.state}` : "Sin dirección"}</small>
+                    </span>
+                  </button>
+                ))}
+                <Link to="/panel/tiendas" className="choice-row add">
+                  <i className="fa-solid fa-plus" aria-hidden="true" />
+                  <span>
+                    <strong>Crear una tienda</strong>
+                    <small>Opcional</small>
+                  </span>
+                </Link>
+              </div>
+            </Field>
+
+            <Field label="¿Dónde está la pieza?" error={errors.address} hint="Los compradores solo ven ciudad y colonia. La dirección exacta se comparte después del pago.">
+              {addresses.length > 0 && !newAddress && (
+                <div className="choice-list">
+                  {addresses.map((a) => (
+                    <button type="button" key={a.id} className={`choice-row ${String(form.address) === String(a.id) ? "selected" : ""}`} onClick={() => setForm({ ...form, address: a.id })}>
+                      <i className="fa-solid fa-location-dot" aria-hidden="true" />
+                      <span>
+                        <strong>{a.label}</strong>
+                        <small>{a.full_text}</small>
+                      </span>
+                    </button>
+                  ))}
+                  <button type="button" className="choice-row add" onClick={() => setNewAddress(true)}>
+                    <i className="fa-solid fa-plus" aria-hidden="true" />
+                    <span>
+                      <strong>Otra dirección</strong>
+                    </span>
+                  </button>
+                </div>
+              )}
+              {(newAddress || addresses.length === 0) && (
+                <AddressForm
+                  compact
+                  onCancel={addresses.length ? () => setNewAddress(false) : undefined}
+                  onSaved={(a) => {
+                    setAddresses([a, ...addresses]);
+                    setForm({ ...form, address: a.id });
+                    setNewAddress(false);
+                  }}
+                />
+              )}
+            </Field>
+
+            <Field label="Descripción" htmlFor="desc" optional hint="Estado, detalles, si incluye arnés o tornillería, garantía…">
+              <textarea id="desc" rows={4} value={form.description} onChange={set("description")} />
+            </Field>
+
+            {form.price && (
+              <p className="muted">
+                Así se verá el precio: <strong>{formatMoney(form.price)}</strong>
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="wizard-nav">
+          {step > 0 ? (
+            <button type="button" className="btn btn-ghost" onClick={() => setStep(step - 1)}>
+              <i className="fa-solid fa-chevron-left" aria-hidden="true" /> Atrás
+            </button>
+          ) : (
+            <span />
+          )}
+          {step < STEPS.length - 1 ? (
+            <button type="submit" className="btn btn-dark">
+              Siguiente <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="submit" className="btn btn-accent btn-lg" disabled={saving}>
+              {saving ? "Guardando…" : editing ? "Guardar cambios" : "Publicar pieza"}
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}
