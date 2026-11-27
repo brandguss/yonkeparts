@@ -1,80 +1,87 @@
 # Monetización de YonkeParts
 
-## Recomendación
+## Decisión (v3, noviembre 2026): plataforma de anuncios sin comisión
 
-Usar un modelo **freemium para vendedores** con tres fuentes de ingreso que se refuerzan entre sí:
+YonkeParts deja de cobrar comisión por venta. El negocio es darle **clientes** al vendedor y cobrar por las herramientas que Facebook Marketplace no tiene.
 
-1. **Comisión por venta** (ingreso principal): un porcentaje de cada pedido pagado.
-2. **Planes mensuales para vendedores** (ingreso recurrente): Pro y Yonke bajan la comisión y dan más capacidad.
-3. **Destacados** (ingreso por visibilidad): la pieza sale primero en búsquedas y en el inicio por 7 días.
-
-Al comprador no se le cobra nada extra. Todo esto ya está implementado y se puede ajustar desde `/django-admin/` (modelo *Planes*) y con las variables `BOOST_PRICE` y `BOOST_DAYS`.
-
-## Por qué este modelo y no otro
-
-| Opción | ¿Viable? | Motivo |
+| Fuente de ingreso | Quién paga | Cómo |
 |---|---|---|
-| Premium para compradores | No | Comprar una autoparte es esporádico (cuando algo se descompone). Nadie paga una mensualidad por algo que usa dos veces al año. |
-| Cobrar por publicar | No al inicio | Un marketplace nuevo necesita inventario. Si publicar cuesta, los yonkes no suben piezas y el comprador no encuentra nada. |
-| Solo publicidad (banners de marcas) | Después | Requiere mucho tráfico para valer algo. Se deja para cuando haya audiencia; los banners del admin ya existen. |
-| **Comisión por venta** | **Sí** | El pago ya pasa por la plataforma (checkout, QR, entrega), así que la comisión se cobra sola y solo cuando el vendedor gana. |
-| **Planes para vendedores** | **Sí** | Los yonkes y talleres tienen inventarios grandes y varias sucursales: les conviene pagar una cuota fija para bajar la comisión y tener más espacio. |
-| **Destacados** | **Sí** | Es barato, inmediato y fácil de entender. Los planes incluyen algunos cada mes, lo que hace atractivo subir de plan. |
+| **Planes Pro y Yonke** (principal) | Vendedor | Mensualidad por capacidad, estadísticas, equipo y carga masiva |
+| **Destacados** | Vendedor | $29 por 7 días, o incluidos en el plan |
+| **Publicidad por ciudad** | Refaccionarias, talleres, grúas, llanteras | Banners en el inicio, nacionales o por ciudad, con reporte de vistas y clics |
+| **Tarifa de Pago protegido** (opcional) | Comprador que lo elige | 5% del total, mínimo $19 |
 
-## Precios vigentes (v2, noviembre 2026)
+El vendedor **recibe el precio completo** de sus piezas, venda por WhatsApp o con Pago protegido.
+
+## Investigación
+
+### Competencia
+
+| Plataforma | Cómo cobra |
+|---|---|
+| Facebook Marketplace | Gratis para venta local; Facebook no procesa el pago ni la entrega en esos tratos. Solo cobra cuando el vendedor activa envío con pago en la plataforma (5% en México según Tiendanube; 10% en la versión con envíos). |
+| Mercado Libre | Comisión de 8%–16% (Clásica) o 12.5%–20.5% (Premium), más cargo fijo por unidad. |
+| Coppel / Amazon / ClaroShop | Suscripción ($300–$600 al mes) más comisión, o 14% por venta. |
+| Tiendanube | $0 / $149 / $374 al mes; tienda propia, sin tráfico incluido. |
+
+**Conclusión:** en la venta local entre particulares y yonkes, el estándar del mercado es **no cobrar la venta**. Cobrar comisión empuja al trato por fuera; el valor que sí se puede cobrar está en la audiencia y en las herramientas.
+
+### Costos de cobrar en la app
+
+- Mercado Pago Link: alrededor de **3.49% + $4 + IVA** por cobro (referencia 2026). En una pieza de $300 eso es ~$17, casi 6%.
+- Por eso la tarifa de Pago protegido es **5% con mínimo de $19**: cubre la pasarela en piezas baratas y deja margen en las caras.
+
+### Fiscal
+
+- Las plataformas que **cobran el precio por cuenta del vendedor** quedan en el régimen de intermediación: deben retener ISR (2.5% en enajenación de bienes desde 2026 para personas físicas) e IVA, emitir CFDI de retenciones y presentar declaraciones informativas.
+- La Prodecon publicó criterios de que **no procede retener** a personas físicas que venden bienes muebles **usados** sin actividad empresarial.
+- En el **contacto directo** YonkeParts no cobra ni entrega dinero, así que esa carga no aplica a esas ventas. Solo aplica a los pedidos con Pago protegido.
+- **Antes de cobrar dinero real, revisar con un contador** cómo aplicar retenciones a los pedidos con Pago protegido y qué datos fiscales pedir (RFC).
+
+## Planes vigentes
 
 | | Gratis | Pro | Yonke |
 |---|---|---|---|
-| Precio | $0 | **$199/mes** (antes $249) | **$549/mes** (antes $699) |
-| Comisión por venta | 8% | 5% | 3.5% |
-| Piezas activas | 15 | 200 | Ilimitadas |
+| Precio | $0 | **$199/mes** | **$549/mes** |
+| Comisión por venta | **0%** | **0%** | **0%** |
+| Piezas activas | 25 | 300 | Ilimitadas |
 | Tiendas | 1 | 3 | 10 |
 | Personas en el equipo | 1 | 3 | 15 |
 | Autos anunciados a la vez | 1 | 5 | 30 |
 | Destacados incluidos al mes | 0 | 5 | 20 |
-| Insignia en perfil y publicaciones | — | Pro | Yonke |
+| Estadísticas | Totales | Completas (por día, por pieza, por tienda) | Completas |
+| Carga masiva (Excel/CSV) | — | ✓ | ✓ |
+| Pago protegido para sus clientes | ✓ | ✓ | ✓ |
+| Insignia | — | Pro | Yonke |
 
-Destacado individual: **$29 por 7 días** (antes $39).
+Se aplican con la migración `billing/0008_ads_model_plans` y se cambian en `/django-admin/` → *Planes*.
 
-Los precios se aplican con la migración `billing/0006_accessible_pricing_and_team_seats` y se pueden cambiar en `/django-admin/` → *Planes*. Las suscripciones vigentes conservan su periodo pagado; el precio nuevo aplica al renovar.
+### Por qué alguien paga Pro si publicar es gratis
 
-### Comparación con la competencia
+1. **Prueba de valor:** el reporte de contactos (vistas, WhatsApp, llamadas, cómo llegar) le dice al yonke cuántos clientes le llegaron. Es lo que justifica la mensualidad.
+2. **Capacidad:** 25 piezas alcanzan para probar; un yonke real tiene cientos.
+3. **Carga masiva:** subir 300 piezas una por una no es opción.
+4. **Equipo y sucursales:** empleados con su propia cuenta y varias tiendas.
+5. **Destacados incluidos:** 5 al mes en Pro ya valen $145.
 
-| Plataforma | Qué cobra | Equipo |
-|---|---|---|
-| Mercado Libre | 8%–16% en Clásica y 12.5%–20.5% en Premium, más cargo fijo por unidad. Autos: publicación gratuita. | Sin gestión de pedidos por empleado |
-| Tiendanube | $0 (con comisión), $149 y $374 al mes; además la pasarela cobra aparte. | Usuarios limitados por plan |
-| Facebook Marketplace | Gratis, sin pago en línea ni protección de entrega. | No |
-| **YonkeParts** | 8% Gratis, 5% Pro ($199), 3.5% Yonke ($549). Autos gratis (solo publicidad). | 1 / 3 / 15 personas, sin costo extra por persona |
+### Números de referencia
 
-Por qué estos precios:
-
-1. **Gratis queda en el piso de Mercado Libre** (8%) sin cargo fijo por unidad, que en piezas baratas (menos de $300) es lo que más le duele al vendedor.
-2. **Pro a $199** queda entre los dos planes de pago de Tiendanube, pero incluye tráfico (el marketplace) y entrega con QR, cosas que una tienda propia no tiene.
-3. **Yonke a $549** sigue siendo menos que el sueldo de un día de un empleado y cubre hasta 15 personas y 10 sucursales; el valor está en el equipo y en la comisión de 3.5%.
-4. **Los equipos no cobran por persona**: el lugar de equipo es el incentivo para subir de plan, no un cargo nuevo. Un yonke con mostrador y bodega necesita al menos 2–3 personas, por eso Pro trae 3.
-5. **Autos gratis**: Mercado Libre ya los publica gratis, así que cobrar no es competitivo. Se limita la cantidad por plan y sirven para atraer yonkes que compran autos para desarme.
-
-**Punto de equilibrio para el vendedor:**
-- Pro conviene a partir de unos **$6,633 de ventas al mes**, porque 3 puntos de comisión ahorrados sobre $6,633 son $199.
-- Yonke conviene frente a Pro a partir de unos **$23,333 al mes**, porque 1.5 puntos sobre $23,333 son $350, la diferencia entre los dos planes.
-
-**Impacto para YonkeParts:** el ingreso principal sigue siendo la comisión. Bajar la mensualidad reduce la barrera para pasar a Pro; con 100 vendedores Pro el ingreso recurrente es $19,900 al mes, y cada uno que vende $10,000 al mes deja además $500 de comisión.
+- 300 tiendas pagando un promedio de $300 son unos **$90,000 al mes**, fijos.
+- Para ganar lo mismo con 5% de comisión harían falta **$1.8 millones al mes** en ventas dentro de la app.
+- Cada 1,000 pesos vendidos con Pago protegido dejan $50 brutos (unos $9 netos después de pasarela).
 
 ## Cómo funciona en el código
 
-- `backend/apps/billing/`: modelos `Plan`, `Subscription`, `Boost` y `Charge`, y las reglas en `services.py`.
-- Comisión: se calcula al aprobarse el pago, con el plan del vendedor en ese momento, y se guarda en cada pedido (`commission_percent`, `commission_amount`, `seller_payout`). Las ventas del admin (tienda oficial) no pagan comisión.
-- Límites: al publicar o reactivar una pieza y al abrir una tienda se valida el plan del vendedor.
-- Destacados: primero se usa un crédito del plan; si ya no quedan, se cobra con la pasarela. Si la pieza ya está destacada, el periodo nuevo se encadena al anterior.
-- Las piezas destacadas aparecen primero en el catálogo (orden por defecto) y en la sección «Destacados» del inicio.
-- Panel del admin → **Ingresos**: GMV, comisiones, suscripciones, destacados, ingreso mensual recurrente y últimos cobros.
+- **Pago protegido opcional:** `Store.accepts_online_payment` y `User.accepts_online_payment` (vendedor particular). `Part.online_payment` y `Part.is_purchasable` deciden si aparece «Agregar al carrito».
+- **Tarifa:** `orders.services.protected_fee()`; se guarda en `Payment.fee_total` y se suma al monto cobrado. Configurable con `PROTECTED_FEE_PERCENT` y `PROTECTED_FEE_MIN`.
+- **Contactos:** app `leads` (`LeadEvent`). El frontend llama `POST /api/leads/` al ver una pieza, tienda o auto, y al tocar WhatsApp, Llamar o Cómo llegar. Sin IP: hash diario anónimo; deduplicado 30 min (vistas, 1 día). Estadísticas en `GET /api/leads/stats/` y en el reporte mensual.
+- **Carga masiva:** `GET/POST /api/parts/import/` (`catalog/importer.py`), con vista previa, hasta 500 filas, CSV o Excel.
+- **Publicidad por ciudad:** `Banner.state`, `Banner.city`, `advertiser`, `impressions`, `clicks`; el inicio manda `?state=&city=` según la primera dirección del usuario. Clics en `POST /api/banners/<id>/click/`.
+- **Ingresos del admin:** tarifas de Pago protegido, planes y destacados.
 
 ## Pendientes antes de cobrar dinero real
 
-1. **Pasarela real.** Conectar Mercado Pago, Conekta u OpenPay en `apps/orders/gateway.py`:
-   - Para los planes, usar sus **suscripciones recurrentes**. Hoy la renovación es manual: se paga un mes y vence.
-   - Confirmar los pagos con **webhooks**.
-2. **Dispersión al vendedor.** La plataforma cobra el total y debe pagarle al vendedor su `seller_payout`, por ejemplo con split payments de Mercado Pago o con transferencias programadas.
-3. **Fiscal.** Desde 2026 hay un régimen de retenciones de ISR e IVA para plataformas digitales que intermedian ventas. Revisarlo con un contador antes de operar con dinero real, porque afecta cuánto recibe el vendedor y qué datos fiscales hay que pedirle (RFC).
-4. **Términos y condiciones** que expliquen comisiones, cancelaciones y reembolsos (ya incluidos en la v1.2; revisarlos con un abogado).
+1. **Pasarela real** (Mercado Pago, Conekta u OpenPay) en `apps/orders/gateway.py`, con webhooks.
+2. **Dispersión al vendedor** de los pedidos con Pago protegido (split payments o transferencias) y retenciones fiscales.
+3. **Contador y abogado:** retenciones en Pago protegido y revisión de los Términos v1.3.
+4. **Vender la publicidad:** kit de medios con vistas por ciudad (ya lo da el panel de banners).

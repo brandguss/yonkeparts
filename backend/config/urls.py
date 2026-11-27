@@ -29,6 +29,7 @@ urlpatterns = [
     path("api/", include("apps.notifications.urls")),
     path("api/", include("apps.vehicles.urls")),
     path("api/", include("apps.team.urls")),
+    path("api/", include("apps.leads.urls")),
     # Panel de administración (roles admin / moderador)
     path("api/panel/", include("config.panel_urls")),
 ]

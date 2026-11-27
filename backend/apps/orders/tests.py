@@ -45,7 +45,7 @@ class BaseAPITest(APITestCase):
             "label": "Yonke", "state": "Chihuahua", "city": "Ciudad Juárez", "postal_code": "32599",
         }, format="json")
         self.assertEqual(addr.status_code, 201, addr.data)
-        store = self.client.post("/api/stores/", {"name": "Mi Yonke", "address": addr.data["id"]}, format="json")
+        store = self.client.post("/api/stores/", {"name": "Mi Yonke", "address": addr.data["id"], "accepts_online_payment": True}, format="json")
         self.assertEqual(store.status_code, 201, store.data)
         res = self.client.post("/api/parts/", {
             "title": "Alternador Tsuru", "category": Category.objects.get(slug="sistema-electrico").id,
@@ -186,7 +186,7 @@ class MonetizationAndExtrasTests(BaseAPITest):
         self.client.post(f"/api/orders/{code}/advance/")
         return seller, buyer, code, part_id
 
-    def test_pickup_code_and_commission(self):
+    def test_pickup_code_and_no_commission(self):
         seller, buyer, code, _ = self._buy_ready_order()
         self.auth(buyer)
         data = self.client.get(f"/api/orders/{code}/").data
@@ -195,8 +195,9 @@ class MonetizationAndExtrasTests(BaseAPITest):
         self.assertIsNone(data["commission"])  # El comprador no ve la comisión
         self.auth(seller)
         detail = self.client.get(f"/api/orders/{code}/").data
-        self.assertEqual(Decimal(detail["commission"]["percent"]), Decimal("8"))  # Plan Gratis
-        self.assertEqual(Decimal(detail["commission"]["amount"]), Decimal("80.00"))
+        # Modelo de anuncios: sin comisión; el vendedor recibe el precio completo
+        self.assertEqual(Decimal(detail["commission"]["amount"]), Decimal("0.00"))
+        self.assertEqual(Decimal(detail["commission"]["payout"]), Decimal("1000.00"))
         wrong = "000000" if pickup_code != "000000" else "111111"
         res = self.client.post("/api/orders/pickup-by-code/", {"pickup_code": wrong}, format="json")
         self.assertEqual(res.status_code, 400)

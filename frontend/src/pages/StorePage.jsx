@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { catalogApi, reviewApi, storeApi } from "../api/services";
+import { catalogApi, leadApi, reviewApi, storeApi } from "../api/services";
+import ContactButtons from "../components/ContactButtons";
 import { EmptyState, Loader, Pagination, StarRating } from "../components/common";
 import MapView from "../components/MapView";
 import { PartGrid } from "../components/PartCard";
 import ProfileHeader from "../components/ProfileHeader";
 import ReportModal from "../components/ReportModal";
-import { FavoriteButton, RatingSummary, WhatsAppButton } from "../components/social";
+import { FavoriteButton, RatingSummary } from "../components/social";
 import { useAuth } from "../context/AuthContext";
 import { timeAgo } from "../utils/format";
 
@@ -89,7 +90,13 @@ export default function StorePage() {
 
   useEffect(() => {
     setStore(null);
-    storeApi.get(slug).then(setStore).catch(() => setError(true));
+    storeApi
+      .get(slug)
+      .then((s) => {
+        setStore(s);
+        if (!s.is_owner) leadApi.track("vista", { store: s.slug });
+      })
+      .catch(() => setError(true));
   }, [slug]);
 
   if (error) return <div className="container"><EmptyState icon="fa-store-slash" title="Esta tienda no está disponible" /></div>;
@@ -121,7 +128,12 @@ export default function StorePage() {
             </Link>
           ) : (
             <>
-              <WhatsAppButton href={store.whatsapp_link} label="Escribir por WhatsApp" />
+              <ContactButtons
+                target={{ store: store.slug }}
+                whatsapp={store.whatsapp_link}
+                phone={store.phone}
+                whatsappLabel="Escribir por WhatsApp"
+              />
               <FavoriteButton store={store.slug} initial={store.is_favorite} />
             </>
           )
@@ -176,16 +188,12 @@ export default function StorePage() {
               <div className="location-info">
                 <h3>{store.name}</h3>
                 <p>{location || "Esta tienda no ha indicado su ubicación."}</p>
-                {store.phone && (
-                  <p>
-                    <i className="fa-solid fa-phone" aria-hidden="true" /> <a href={`tel:${store.phone}`}>{store.phone}</a>
-                  </p>
-                )}
-                {store.map_point && (
-                  <a className="btn btn-ghost" href={`https://www.google.com/maps/dir/?api=1&destination=${store.map_point.lat},${store.map_point.lng}`} target="_blank" rel="noreferrer">
-                    <i className="fa-solid fa-route" aria-hidden="true" /> Cómo llegar
-                  </a>
-                )}
+                <ContactButtons
+                  target={{ store: store.slug }}
+                  phone={store.phone}
+                  directions={store.map_point ? `https://www.google.com/maps/dir/?api=1&destination=${store.map_point.lat},${store.map_point.lng}` : null}
+                  layout="column"
+                />
                 <Link to={`/vendedores/${store.owner.username}`} className="link">
                   Ver perfil del dueño
                 </Link>

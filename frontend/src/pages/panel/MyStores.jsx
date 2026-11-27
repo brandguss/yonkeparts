@@ -6,14 +6,15 @@ import AddressForm from "../../components/AddressForm";
 import { EmptyState, Field, Loader, Modal, VerifiedBadge } from "../../components/common";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import ProtectedPaymentToggle from "../../components/ProtectedPaymentToggle";
 
-const EMPTY = { name: "", description: "", phone: "", whatsapp: "", email: "", address: "", logo: null, banner: null };
+const EMPTY = { name: "", description: "", phone: "", whatsapp: "", email: "", address: "", logo: null, banner: null, accepts_online_payment: false };
 
 function StoreForm({ store, addresses, onAddressCreated, onSaved, onCancel }) {
   const toast = useToast();
   const [form, setForm] = useState(
     store
-      ? { ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, store[k] ?? ""])), address: store.address_detail?.id || "", logo: null, banner: null }
+      ? { ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, store[k] ?? ""])), address: store.address_detail?.id || "", logo: null, banner: null, accepts_online_payment: !!store.accepts_online_payment }
       : EMPTY
   );
   const [errors, setErrors] = useState({});
@@ -62,6 +63,11 @@ function StoreForm({ store, addresses, onAddressCreated, onSaved, onCancel }) {
           <input id="s-banner" type="file" accept="image/*" onChange={(e) => setForm({ ...form, banner: e.target.files[0] })} />
         </Field>
       </div>
+      <ProtectedPaymentToggle
+        checked={form.accepts_online_payment}
+        onChange={(v) => setForm({ ...form, accepts_online_payment: v })}
+        who="los clientes de tu tienda"
+      />
       <Field label="Dirección de la tienda" htmlFor="s-addr" error={errors.address} hint="Se usará por defecto al publicar piezas en esta tienda.">
         {newAddress ? (
           <AddressForm

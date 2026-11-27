@@ -40,6 +40,11 @@ export default function PartCard({ part }) {
             <i className="fa-solid fa-location-dot" aria-hidden="true" /> {part.location_city || "Sin ubicación"}
           </span>
           {part.rating_count > 0 && <StarRating value={part.rating_avg} count={part.rating_count} size="sm" />}
+          {part.online_payment && (
+            <span className="protected-chip" title="Acepta Pago protegido">
+              <i className="fa-solid fa-shield-halved" aria-hidden="true" /> Pago protegido
+            </span>
+          )}
         </div>
         {part.store && (
           <div className="part-store">

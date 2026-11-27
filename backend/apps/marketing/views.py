@@ -19,9 +19,16 @@ from .serializers import BannerSerializer, OfferSerializer
 
 
 class HomeView(APIView):
-    """Todo el contenido del home en una sola llamada."""
+    """Todo el contenido del home en una sola llamada. ?state=&city= para banners de la zona."""
 
     permission_classes = [permissions.AllowAny]
+
+    def _banners(self, request, ctx):
+        from django.db.models import F
+
+        banners = list(Banner.visible(request.query_params.get("state", ""), request.query_params.get("city", ""))[:6])
+        Banner.objects.filter(pk__in=[b.pk for b in banners]).update(impressions=F("impressions") + 1)
+        return BannerSerializer(banners, many=True, context=ctx).data
 
     def get(self, request):
         ctx = {"request": request}
@@ -30,7 +37,7 @@ class HomeView(APIView):
         any_offer = Offer.objects.active().filter(part=OuterRef("pk"))
         return Response(
             {
-                "banners": BannerSerializer(Banner.visible()[:6], many=True, context=ctx).data,
+                "banners": self._banners(request, ctx),
                 # Destacados: piezas con boost (pagado o del plan) + ofertas que el admin destacó
                 "featured": PartListSerializer(
                     base.filter(Q(is_boosted=True) | Exists(featured_offer)).order_by("-is_boosted", "-created_at")[:8],
@@ -88,3 +95,16 @@ class AdminBannerViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+
+
+class BannerClickView(APIView):
+    """POST /api/banners/<id>/click/ — cuenta clics para el reporte al anunciante."""
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = "lead"
+
+    def post(self, request, pk):
+        from django.db.models import F
+
+        Banner.objects.filter(pk=pk).update(clicks=F("clicks") + 1)
+        return Response({"ok": True})

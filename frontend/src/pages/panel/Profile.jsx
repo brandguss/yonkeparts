@@ -7,6 +7,7 @@ import { PlanBadge } from "../../components/social";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { formatDate, ROLE_LABELS } from "../../utils/format";
+import ProtectedPaymentToggle from "../../components/ProtectedPaymentToggle";
 
 /** Foto de perfil: vista previa inmediata, cambiar o quitar. */
 function AvatarUploader() {
@@ -169,6 +170,22 @@ export default function Profile() {
           </Field>
           <button className="btn btn-dark">Actualizar contraseña</button>
         </form>
+      </div>
+
+      <div className="card">
+        <h2>Vender sin tienda</h2>
+        <p className="muted">Aplica a las piezas que publicas a tu nombre. Cada tienda tiene su propio ajuste en «Mis tiendas».</p>
+        <ProtectedPaymentToggle
+          checked={user.accepts_online_payment}
+          onChange={async (v) => {
+            try {
+              setUser(await authApi.updateMe({ accepts_online_payment: v }));
+              toast.success(v ? "Ahora aceptas Pago protegido." : "Tus clientes te contactarán directo.");
+            } catch (err) {
+              toast.error(errorMessage(err));
+            }
+          }}
+        />
       </div>
 
       <PrivacySettings />

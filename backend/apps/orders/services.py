@@ -4,6 +4,8 @@ import uuid
 from collections import defaultdict
 from decimal import Decimal
 
+from django.conf import settings
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -50,6 +52,18 @@ def _event(order, status, user=None, note=""):
 # ---------------------------------------------------------------------------
 # Checkout
 # ---------------------------------------------------------------------------
+def protected_fee(amount):
+    """Tarifa de Pago protegido para el comprador: porcentaje con mínimo (settings.YP)."""
+    from decimal import ROUND_HALF_UP
+
+    amount = Decimal(amount or 0)
+    if amount <= 0:
+        return Decimal("0.00")
+    pct = Decimal(str(settings.YP["PROTECTED_FEE_PERCENT"])) / 100
+    minimum = Decimal(str(settings.YP["PROTECTED_FEE_MIN"]))
+    return max(amount * pct, minimum).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
 def create_checkout(user):
     """
     Convierte el carrito en pedidos (uno por vendedor/tienda) y un Payment pendiente.
@@ -68,8 +82,10 @@ def create_checkout(user):
         part = item.part
         if part.seller_id == user.id:
             errors.append(f"«{part.title}» es tuya; no puedes comprar tus propias piezas.")
-        elif not part.is_purchasable:
+        elif not part.is_available:
             errors.append(f"«{part.title}» ya no está disponible.")
+        elif not part.online_payment:
+            errors.append(f"«{part.title}»: el vendedor ya no acepta Pago protegido. Contáctalo directamente.")
         elif item.quantity > part.stock:
             errors.append(f"«{part.title}» solo tiene {part.stock} disponible(s).")
     if errors:
@@ -123,7 +139,8 @@ def create_checkout(user):
             _event(order, Order.Status.PENDING, user, "Pedido creado, esperando pago.")
             grand_total += order.total
 
-        return Payment.objects.create(checkout_id=checkout_id, buyer=user, amount=grand_total)
+        fee = protected_fee(grand_total)
+        return Payment.objects.create(checkout_id=checkout_id, buyer=user, amount=grand_total + fee, fee_total=fee)
 
 
 def process_payment(user, checkout_id, token, card_brand="", card_last4="", holder_name=""):

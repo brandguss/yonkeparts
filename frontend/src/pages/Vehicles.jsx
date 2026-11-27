@@ -1,11 +1,11 @@
 /** Clasificados de autos: listado con filtros y página de detalle. */
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { vehicleApi } from "../api/services";
+import { leadApi, vehicleApi } from "../api/services";
+import ContactButtons from "../components/ContactButtons";
 import { EmptyState, Loader, Pagination, SkeletonGrid, StatusBadge, VerifiedBadge } from "../components/common";
 import MapView from "../components/MapView";
 import ReportModal from "../components/ReportModal";
-import { WhatsAppButton } from "../components/social";
 import { useAuth } from "../context/AuthContext";
 import { formatDate, formatMoney, timeAgo } from "../utils/format";
 import useMeta from "../utils/useMeta";
@@ -167,7 +167,13 @@ export function VehicleDetail() {
 
   useEffect(() => {
     setV(null);
-    vehicleApi.get(id).then(setV).catch(() => setError(true));
+    vehicleApi
+      .get(id)
+      .then((data) => {
+        setV(data);
+        if (!data.is_owner) leadApi.track("vista", { vehicle: data.id });
+      })
+      .catch(() => setError(true));
   }, [id]);
 
   if (error) return <div className="container"><EmptyState icon="fa-car-burst" title="Este anuncio ya no está disponible" action={<Link to="/autos" className="btn btn-dark">Ver otros autos</Link>} /></div>;
@@ -231,13 +237,8 @@ export function VehicleDetail() {
               </Link>
             </div>
           ) : (
-            <div className="seller-actions-row">
-              <WhatsAppButton href={v.whatsapp_link} label="Contactar por WhatsApp" />
-              {v.phone && (
-                <a className="btn btn-ghost" href={`tel:${v.phone}`}>
-                  <i className="fa-solid fa-phone" aria-hidden="true" /> Llamar
-                </a>
-              )}
+            <div className="stack">
+              <ContactButtons target={{ vehicle: v.id }} whatsapp={v.whatsapp_link} phone={v.phone} whatsappLabel="Contactar por WhatsApp" />
               {!v.whatsapp_link && !v.phone && <p className="muted">El vendedor no dejó datos de contacto públicos.</p>}
             </div>
           )}

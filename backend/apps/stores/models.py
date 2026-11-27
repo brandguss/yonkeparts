@@ -31,6 +31,8 @@ class Store(TimeStampedModel):
         "oficial", default=False, help_text="Tienda oficial de YonkeParts (administración)."
     )
     is_active = models.BooleanField("activa", default=True)
+    # Modelo de anuncios: el contacto directo es lo normal; el pago en la app es opcional
+    accepts_online_payment = models.BooleanField("acepta pago protegido", default=False)
 
     class Meta:
         verbose_name = "tienda"

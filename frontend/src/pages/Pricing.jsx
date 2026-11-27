@@ -20,10 +20,10 @@ export default function Pricing() {
     <div className="pricing-page">
       <section className="pricing-hero">
         <div className="container">
-          <h1>Vende tus autopartes sin pagar por publicar</h1>
+          <h1>Vende tus autopartes sin comisiones</h1>
           <p>
-            Publicar es gratis. Solo cobramos una comisión cuando vendes, y si vendes seguido, un plan te baja la
-            comisión y te da más espacio.
+            Publica gratis y recibe a tus clientes directo en tu WhatsApp. Lo que vendes es tuyo completo. Si quieres más espacio,
+            estadísticas y equipo, hay un plan para ti.
           </p>
         </div>
       </section>
@@ -39,11 +39,19 @@ export default function Pricing() {
             </p>
           </div>
           <div>
-            <i className="fa-solid fa-hand-holding-dollar" aria-hidden="true" />
-            <strong>¿Cuándo conviene Pro?</strong>
+            <i className="fa-solid fa-chart-column" aria-hidden="true" />
+            <strong>Ve cuántos clientes te llegan</strong>
             <p className="muted">
-              Con el plan Gratis pagas 8% por venta y con Pro 5%. Si vendes más de unos $6,700 al mes, Pro ya te sale más barato, sin contar
-              los destacados ni los lugares para tu equipo. Yonke conviene sobre Pro desde unos $23,400 al mes.
+              Cada vista, mensaje de WhatsApp, llamada y «cómo llegar» se cuenta. Todos reciben su reporte cada mes; con Pro y Yonke ves
+              además qué piezas te traen más clientes.
+            </p>
+          </div>
+          <div>
+            <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+            <strong>Pago protegido, si tú quieres</strong>
+            <p className="muted">
+              Actívalo y tus clientes podrán pagar en línea y recoger con QR. La tarifa (5%, mínimo $19) la paga quien lo elige; tú
+              recibes el precio completo.
             </p>
           </div>
           <div>
@@ -52,11 +60,6 @@ export default function Pricing() {
             <p className="muted">
               Invita a tus empleados con su propia cuenta, reparte los pedidos y decide quién ve las ganancias. Sin costo extra por persona.
             </p>
-          </div>
-          <div>
-            <i className="fa-solid fa-shield-halved" aria-hidden="true" />
-            <strong>Cobro seguro</strong>
-            <p className="muted">El comprador paga en línea antes de recoger y la entrega se confirma con QR o código.</p>
           </div>
         </div>
         <div className="center">

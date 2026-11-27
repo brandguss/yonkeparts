@@ -26,6 +26,8 @@ class User(AbstractUser):
     # Finalidad secundaria del Aviso de Privacidad: recibir promociones (se puede revocar)
     marketing_opt_in = models.BooleanField("acepta promociones", default=False)
     marketing_opt_in_at = models.DateTimeField(null=True, blank=True)
+    # Para vendedores particulares (sin tienda): acepta pago protegido en la app
+    accepts_online_payment = models.BooleanField("acepta pago protegido", default=False)
     # Identificador único de Google ("sub") para el login con Google
     google_sub = models.CharField(max_length=255, unique=True, null=True, blank=True)
 

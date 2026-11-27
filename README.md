@@ -9,8 +9,8 @@ Marketplace de autopartes nuevas y usadas: vendedores particulares y tiendas (yo
 
 Funciones principales: notificaciones en la app y por correo (ticket, estatus, QR y código), alertas de búsqueda,
 reporte mensual, «Mi garage» para buscar piezas compatibles, clasificados de autos, catálogo con filtros y vista de mapa, perfiles de tienda y vendedor con calificaciones,
-favoritos, WhatsApp, carrito, pago de pruebas, ticket, QR **o código de 6 dígitos** para la entrega, planes para
-vendedores con comisión y destacados (ver [docs/MONETIZACION.md](docs/MONETIZACION.md)) y panel de administración.
+favoritos, contacto directo por WhatsApp o teléfono, Pago protegido opcional con ticket y QR **o código de 6 dígitos**, estadísticas de contactos, carga masiva, planes para
+vendedores sin comisión, destacados y publicidad por ciudad (ver [docs/MONETIZACION.md](docs/MONETIZACION.md)) y panel de administración.
 
 ---
 
@@ -227,6 +227,15 @@ python manage.py expire_pending_orders    # cada 15 min: cancela pedidos sin pag
 - **Mi garage** (`/panel/garage`): el usuario registra sus autos (marca, modelo, año, versión, motor, foto y NIV opcional y privado). En el inicio y en el buscador aparecen como accesos rápidos («Buscar para: El Tsurito»), y si no tiene autos se ofrece agregar uno sin salir de la página. En cada pieza se muestra si parece compatible con sus autos.
 - **Autos en venta** (`/autos`): clasificados de autos funcionales, siniestrados o para desarme, con filtros, fotos, mapa y contacto por WhatsApp o teléfono. Son **solo publicidad**: YonkeParts no cobra ni intermedia la compraventa. Límite de anuncios activos por plan: Gratis 1, Pro 5 y Yonke 30. Un auto sin documentos para circular solo se puede anunciar «para desarme».
 
+## Modelo de negocio: anuncios sin comisión
+
+- **Contacto directo** por WhatsApp, Llamar y Cómo llegar en piezas, tiendas y autos. YonkeParts no cobra la venta.
+- **Pago protegido opcional:** cada tienda (en *Mis tiendas*) o vendedor particular (en *Mi perfil*) decide si lo acepta. El comprador paga una tarifa de 5% (mínimo $19); el vendedor recibe el precio completo.
+- **Estadísticas** (`/panel/estadisticas`): vistas, WhatsApp, llamadas y cómo llegar. Gratis ve totales; Pro y Yonke ven la gráfica diaria, las piezas que más clientes atraen y el desglose por tienda. También van en el reporte mensual.
+- **Carga masiva** (`/panel/importar`, Pro y Yonke): plantilla CSV, vista previa con errores por fila y publicación de hasta 500 piezas por archivo (CSV o Excel).
+- **Publicidad por ciudad:** en *Administración → Publicidad* cada banner puede ser nacional, por estado o por ciudad, con anunciante, vistas y clics.
+- Detalle y la investigación en [`docs/MONETIZACION.md`](docs/MONETIZACION.md).
+
 ## Sonidos
 
 Generados con Web Audio API en `frontend/src/utils/sound.js` (sin archivos de audio): agregar al carrito, pago aprobado o rechazado, notificación nueva, tomar un pedido, entrega confirmada y avisos de éxito o error. Se apagan en *Notificaciones → Preferencias → Sonidos* (se guarda por dispositivo).
@@ -236,7 +245,7 @@ Generados con Web Audio API en `frontend/src/utils/sound.js` (sin archivos de au
 - **Mi equipo** (`/panel/equipo`, dueño): invita por usuario o correo, define el puesto, la especialidad y si es *champion*, y activa privilegios por persona: atender pedidos, asignar pedidos, publicar piezas, cancelar pedidos y ver ganancias. Ves a cada persona con sus pedidos en proceso, completados del mes y totales, y puedes darla de baja o de alta. Al dar de baja, sus pedidos abiertos quedan sin asignar.
 - **Donde trabajo** (`/panel/trabajo`, empleado): aceptar o rechazar invitaciones, ver sus tiendas, privilegios y métricas, y salir del equipo. Una persona puede trabajar en varias tiendas.
 - **Pedidos de tiendas** (`/panel/pedidos-tienda`): tablero con pestañas *Sin asignar*, *Mis pedidos* y *Todos*. Cualquiera con «Atender pedidos» puede tomar un pedido; el dueño o quien tiene «Asignar pedidos» lo asigna a otra persona. Quien avanza un pedido sin asignar se lo queda.
-- **Ganancias:** la comisión y lo que recibe la tienda solo los ven el dueño y quien tiene «Ver ganancias», tanto en el pedido como en el tablero.
+- **Ganancias:** las ventas con Pago protegido, las estadísticas de la tienda y lo que recibe solo los ven el dueño y quien tiene «Ver ganancias», tanto en el pedido como en el tablero.
 - **Piezas:** un empleado con «Publicar piezas» publica a nombre de la tienda; el vendedor es el dueño, la ubicación es la de la tienda y se guarda quién la publicó (`created_by`).
 - **Champions:** aparecen en la página pública de la tienda.
 - **Notificaciones:** invitación, aceptada o rechazada, baja y alta, cambio de privilegios, pedido asignado y pedido nuevo para todo el equipo que atiende pedidos.
@@ -317,6 +326,9 @@ Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
 | `/api/team/stores/<slug>/members/` · `dashboard/` | Equipo de la tienda y tablero (dueño)  |
 | `PATCH /api/team/members/<id>/`                | Privilegios, champion, alta y baja       |
 | `GET /api/team/my-work/` · `POST /api/team/invitations/<id>/respond/` · `/api/team/memberships/<id>/leave/` | Donde trabajo e invitaciones |
+| `POST /api/leads/` · `GET /api/leads/stats/` | Registro de contactos y estadísticas |
+| `GET/POST /api/parts/import/`                  | Plantilla y carga masiva de piezas       |
+| `POST /api/banners/<id>/click/`                | Clic en banner                           |
 | `GET /api/orders/team/` · `POST /api/orders/<folio>/assign/` · `GET assignees/` | Pedidos del equipo y asignación |
 | `/api/panel/...`                               | Administración (users, stores, reports, reviews, banners, orders, stats, revenue, arco) |
 

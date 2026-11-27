@@ -59,7 +59,7 @@ class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
         fields = [
-            "checkout_id", "amount", "status", "status_label", "provider", "provider_reference",
+            "checkout_id", "amount", "fee_total", "status", "status_label", "provider", "provider_reference",
             "card_brand", "card_last4", "failure_reason", "attempts", "paid_at", "created_at",
         ]
 

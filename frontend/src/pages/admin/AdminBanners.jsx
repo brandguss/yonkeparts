@@ -5,7 +5,7 @@ import { EmptyState, Field, Loader, Modal } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
 import { formatDate } from "../../utils/format";
 
-const EMPTY = { title: "", subtitle: "", cta_text: "Ver ofertas", link_url: "/buscar?on_offer=true", order: 0, is_active: true, starts_at: "", ends_at: "", image: null };
+const EMPTY = { title: "", subtitle: "", cta_text: "Ver ofertas", link_url: "/buscar?on_offer=true", order: 0, is_active: true, starts_at: "", ends_at: "", image: null, advertiser: "", state: "", city: "" };
 const toLocal = (iso) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
 
 /** Banners del home: el primero activo es el hero principal; los demás salen como promociones. */
@@ -74,9 +74,17 @@ export default function AdminBanners() {
           {list.map((b) => (
             <article key={b.id} className={`banner-item ${b.is_active ? "" : "row-muted"}`} style={b.image ? { backgroundImage: `url(${b.image})` } : undefined}>
               <div>
-                <small>Orden {b.order}{!b.is_active && " · Inactivo"}{b.ends_at && ` · Hasta ${formatDate(b.ends_at)}`}</small>
+                <small>
+                  Orden {b.order}{!b.is_active && " · Inactivo"}{b.ends_at && ` · Hasta ${formatDate(b.ends_at)}`}
+                  {" · "}{b.city ? `${b.city}, ${b.state}` : b.state || "Todo el país"}
+                  {b.advertiser && ` · ${b.advertiser}`}
+                </small>
                 <strong>{b.title}</strong>
                 <span>{b.subtitle}</span>
+                <small className="banner-metrics">
+                  {b.impressions.toLocaleString("es-MX")} vistas · {b.clicks.toLocaleString("es-MX")} clics
+                  {b.impressions > 0 && ` · ${((b.clicks * 100) / b.impressions).toFixed(1)}% de clics`}
+                </small>
               </div>
               <div className="row-actions">
                 <button className="icon-btn" onClick={() => openForm(b)} aria-label="Editar"><i className="fa-solid fa-pen" aria-hidden="true" /></button>
@@ -107,6 +115,15 @@ export default function AdminBanners() {
             </Field>
             <Field label="Termina" htmlFor="b-f" optional>
               <input id="b-f" type="datetime-local" value={form.ends_at} onChange={set("ends_at")} />
+            </Field>
+            <Field label="Anunciante" htmlFor="b-adv" optional hint="Quién paga el banner (para tu reporte).">
+              <input id="b-adv" value={form.advertiser} onChange={set("advertiser")} maxLength={120} />
+            </Field>
+            <Field label="Estado" htmlFor="b-st" optional hint="Vacío = todo el país.">
+              <input id="b-st" value={form.state} onChange={set("state")} maxLength={60} placeholder="Chihuahua" />
+            </Field>
+            <Field label="Ciudad" htmlFor="b-city" optional hint="Vacío = todo el estado.">
+              <input id="b-city" value={form.city} onChange={set("city")} maxLength={80} placeholder="Ciudad Juárez" />
             </Field>
             <Field label="Orden" htmlFor="b-o">
               <input id="b-o" type="number" min={0} value={form.order} onChange={set("order")} />

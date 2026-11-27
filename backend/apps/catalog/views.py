@@ -189,3 +189,59 @@ class PartViewSet(viewsets.ModelViewSet):
         if not deleted:
             return Response({"detail": "Imagen no encontrada."}, status=status.HTTP_404_NOT_FOUND)
         return Response(self._detail(part))
+
+
+class PartImportView(APIView):
+    """
+    GET  /api/parts/import/   plantilla CSV
+    POST /api/parts/import/   multipart {file, store?, address?, preview?}  (planes con carga masiva)
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get_throttles(self):
+        # La plantilla no cuenta para el límite de importaciones
+        if self.request.method == "POST":
+            self.throttle_scope = "import"
+        return super().get_throttles()
+
+    def get(self, request):
+        from django.http import HttpResponse
+
+        from .importer import template_csv
+
+        response = HttpResponse(template_csv(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="plantilla-piezas-yonkeparts.csv"'
+        return response
+
+    def post(self, request):
+        from apps.billing.services import get_plan
+        from apps.legal.services import require_current_consent
+        from apps.stores.models import Store
+
+        from .importer import import_parts
+
+        require_current_consent(request.user)
+        uploaded = request.FILES.get("file")
+        if not uploaded:
+            return Response({"detail": "Sube un archivo .csv o .xlsx."}, status=400)
+        if uploaded.size > 5 * 1024 * 1024:
+            return Response({"detail": "El archivo debe pesar máximo 5 MB."}, status=400)
+        store_id = request.data.get("store") or None
+        owner = request.user
+        if store_id:
+            store = Store.objects.filter(pk=store_id).first()
+            if store:
+                owner = store.owner
+        plan = get_plan(owner)
+        if not plan.can_bulk_import and not owner.is_admin_role:
+            return Response({"detail": f"La carga masiva está incluida en los planes Pro y Yonke. Tu plan es {plan.name}."}, status=402)
+        try:
+            result = import_parts(
+                request, uploaded, store_id=store_id, address_id=request.data.get("address") or None,
+                preview=str(request.data.get("preview", "")).lower() in ("1", "true"),
+            )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        return Response(result)

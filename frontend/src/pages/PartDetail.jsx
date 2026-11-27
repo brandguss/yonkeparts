@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { errorMessage } from "../api/client";
-import { catalogApi, reviewApi } from "../api/services";
+import { catalogApi, leadApi, reviewApi } from "../api/services";
+import ContactButtons from "../components/ContactButtons";
 import { EmptyState, Field, Loader, StarRating, StatusBadge, VerifiedBadge } from "../components/common";
 import MapView from "../components/MapView";
 import ReportModal from "../components/ReportModal";
-import { FavoriteButton, PlanBadge, WhatsAppButton } from "../components/social";
+import { FavoriteButton, PlanBadge } from "../components/social";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
@@ -116,7 +117,13 @@ export default function PartDetail() {
   useEffect(() => {
     setPart(null);
     setPhoto(0);
-    catalogApi.part(id).then(setPart).catch(() => setError(true));
+    catalogApi
+      .part(id)
+      .then((p) => {
+        setPart(p);
+        if (!p.is_owner) leadApi.track("vista", { part: p.id }); // cuenta como vista para las estadísticas
+      })
+      .catch(() => setError(true));
   }, [id]);
 
   if (error)
@@ -204,7 +211,23 @@ export default function PartDetail() {
               </Link>
             </div>
           ) : part.status === "activa" && part.stock > 0 ? (
-            <div className="buy-box">
+            <div className="stack">
+            {/* Contacto directo: la forma principal de comprar */}
+            <ContactButtons
+              target={{ part: part.id }}
+              whatsapp={part.whatsapp_link}
+              phone={part.contact_phone}
+              directions={part.directions_url}
+              whatsappLabel="Preguntar por WhatsApp"
+            />
+            {part.online_payment ? (
+            <div className="buy-box protected">
+              <p className="protected-title">
+                <i className="fa-solid fa-shield-halved" aria-hidden="true" /> <strong>Pago protegido disponible</strong>
+              </p>
+              <small className="muted">
+                Pagas en línea y recoges con código QR. Si no te entregan la pieza, te devolvemos todo. Tarifa de servicio de 5% (mínimo $19).
+              </small>
               {part.stock > 1 && (
                 <label className="qty">
                   Cantidad
@@ -218,6 +241,13 @@ export default function PartDetail() {
               <button className="btn btn-accent btn-lg" disabled={busy} onClick={() => add(part.id, quantity)}>
                 <i className="fa-solid fa-cart-plus" aria-hidden="true" /> Agregar al carrito
               </button>
+            </div>
+            ) : (
+              <p className="muted small">
+                <i className="fa-solid fa-handshake" aria-hidden="true" /> Este vendedor atiende por contacto directo: acuerden precio y entrega
+                por WhatsApp o teléfono. Revisa la pieza antes de pagar.
+              </p>
+            )}
             </div>
           ) : (
             <p className="muted">Esta pieza no está disponible por ahora.</p>
@@ -243,7 +273,11 @@ export default function PartDetail() {
               <strong>
                 {part.location ? `${part.location.neighborhood ? part.location.neighborhood + ", " : ""}${part.location.city}, ${part.location.state}` : "Ubicación no indicada"}
               </strong>
-              <small>La dirección exacta aparece en tu ticket después de pagar. Recoges con tu código QR.</small>
+              <small>
+                {part.directions_url
+                  ? "Ubicación de la tienda. Pregunta por disponibilidad antes de ir."
+                  : "El vendedor te comparte la dirección exacta al contactarlo o en tu ticket de Pago protegido."}
+              </small>
             </div>
           </div>
 
@@ -273,7 +307,6 @@ export default function PartDetail() {
             </small>
             {!part.is_owner && (
               <div className="seller-actions-row">
-                <WhatsAppButton href={part.whatsapp_link} label="Preguntar por WhatsApp" />
                 {part.store ? (
                   <FavoriteButton store={part.store.slug} initial={part.is_favorite_store} compact />
                 ) : (

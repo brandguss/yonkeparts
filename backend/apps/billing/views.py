@@ -127,11 +127,15 @@ class RevenueView(APIView):
         charges = Charge.objects.filter(created_at__gte=since)
         by_kind = {row["kind"]: row["total"] for row in charges.values("kind").annotate(total=Sum("amount"))}
         commissions = orders.aggregate(total=Sum("commission_amount"), gmv=Sum("total"))
+        from apps.orders.models import Payment
+
+        fees = Payment.objects.filter(status="aprobado", paid_at__gte=since).aggregate(total=Sum("fee_total"))["total"] or 0
         active_subs = Subscription.objects.filter(current_period_end__gt=timezone.now()).exclude(status="vencida")
         return Response(
             {
                 "gmv": commissions["gmv"] or 0,
                 "commissions": commissions["total"] or 0,
+                "protected_fees": fees,
                 "subscriptions": by_kind.get(Charge.Kind.SUBSCRIPTION, 0),
                 "boosts": by_kind.get(Charge.Kind.BOOST, 0),
                 "active_subscriptions": list(

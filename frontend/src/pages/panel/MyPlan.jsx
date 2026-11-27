@@ -78,11 +78,11 @@ export default function MyPlan() {
             <small className="muted">Plan actual</small>
             <h2>{plan.name}</h2>
             <p className="muted">
-              Comisión de {Number(plan.commission_percent)}% por venta
+              Sin comisión por venta
               {subscription?.is_current && Number(plan.price_monthly) > 0 && (
                 <>
                   {" · "}
-                  {subscription.status === "cancelada" ? "Termina" : "Se renueva"} el {formatDate(subscription.current_period_end)}
+                  {subscription.status === "cancelada" ? "Termina" : "Vence"} el {formatDate(subscription.current_period_end)}
                 </>
               )}
             </p>

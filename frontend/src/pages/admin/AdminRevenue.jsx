@@ -14,7 +14,7 @@ export default function AdminRevenue() {
   }, [days]);
 
   if (!data) return <Loader />;
-  const total = Number(data.commissions) + Number(data.subscriptions) + Number(data.boosts);
+  const total = Number(data.commissions) + Number(data.protected_fees || 0) + Number(data.subscriptions) + Number(data.boosts);
 
   return (
     <div className="stack">
@@ -33,8 +33,8 @@ export default function AdminRevenue() {
           <span>ingreso total de la plataforma</span>
         </div>
         <div className="stat">
-          <strong>{formatMoney(data.commissions)}</strong>
-          <span>comisiones por venta</span>
+          <strong>{formatMoney(data.protected_fees || 0)}</strong>
+          <span>tarifas de Pago protegido</span>
         </div>
         <div className="stat">
           <strong>{formatMoney(data.subscriptions)}</strong>

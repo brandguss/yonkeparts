@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { catalogApi } from "../api/services";
+import { addressApi, catalogApi, leadApi } from "../api/services";
+import { useAuth } from "../context/AuthContext";
 import { EmptyState, SkeletonGrid, VerifiedBadge } from "../components/common";
 import { PartGrid } from "../components/PartCard";
 import useMeta from "../utils/useMeta";
@@ -62,15 +63,15 @@ function Hero({ banner }) {
       <div className="container hero-inner">
         <h1>{banner?.title || "¿Qué le falta a tu carro?"}</h1>
         <p className="hero-sub">
-          {banner?.subtitle || "Piezas nuevas y usadas de yonkes y tiendas cerca de ti. Pagas en línea y recoges con tu código QR."}
+          {banner?.subtitle || "Piezas nuevas y usadas de yonkes y tiendas cerca de ti. Contacta directo por WhatsApp o paga protegido y recoge con QR."}
         </p>
         {banner?.link_url &&
           (isExternal ? (
-            <a href={banner.link_url} className="btn btn-light" target="_blank" rel="noreferrer">
+            <a href={banner.link_url} className="btn btn-light" target="_blank" rel="noreferrer" onClick={() => leadApi.bannerClick(banner.id)}>
               {banner.cta_text || "Ver más"}
             </a>
           ) : (
-            <Link to={banner.link_url} className="btn btn-light">
+            <Link to={banner.link_url} className="btn btn-light" onClick={() => leadApi.bannerClick(banner.id)}>
               {banner.cta_text || "Ver más"}
             </Link>
           ))}
@@ -89,12 +90,18 @@ function Hero({ banner }) {
 }
 
 export default function Home() {
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    catalogApi.home().then(setData).catch(() => setError(true));
-  }, []);
+    // Publicidad por ciudad: se usa la primera dirección guardada del usuario (si tiene)
+    const zone = user ? addressApi.list().then((list) => list[0] || {}).catch(() => ({})) : Promise.resolve({});
+    zone
+      .then((a) => catalogApi.home(a.city ? { state: a.state, city: a.city } : undefined))
+      .then(setData)
+      .catch(() => setError(true));
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error)
     return (
@@ -141,7 +148,7 @@ export default function Home() {
       {otherBanners.length > 0 && (
         <section className="container promo-row">
           {otherBanners.map((b) => (
-            <Link key={b.id} to={b.link_url || "/buscar"} className="promo-card" style={b.image ? { backgroundImage: `url(${b.image})` } : undefined}>
+            <Link key={b.id} to={b.link_url || "/buscar"} onClick={() => leadApi.bannerClick(b.id)} className="promo-card" style={b.image ? { backgroundImage: `url(${b.image})` } : undefined}>
               <strong>{b.title}</strong>
               {b.subtitle && <span>{b.subtitle}</span>}
             </Link>

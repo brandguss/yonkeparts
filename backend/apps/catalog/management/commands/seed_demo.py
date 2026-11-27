@@ -131,6 +131,10 @@ class Command(BaseCommand):
         # Los usuarios demo ya aceptaron los documentos legales vigentes
         from apps.legal.models import Consent, LegalDocument
 
+        # Modelo de anuncios: la tienda oficial y la del vendedor demo aceptan Pago protegido;
+        # la sucursal de Chihuahua solo recibe contacto directo para probar ambos casos.
+        Store.objects.filter(pk__in=[official.pk, seller_store.pk]).update(accepts_online_payment=True)
+
         # Empleado demo en la tienda del vendedor (plan Pro: hasta 3 personas)
         from apps.team.models import StoreMember
 
@@ -141,6 +145,30 @@ class Command(BaseCommand):
                       "status": "activo", "joined_at": timezone.now(), "invited_by": seller,
                       "can_manage_orders": True, "can_assign_orders": True, "can_manage_parts": True},
         )
+
+        # Contactos de ejemplo de los últimos 30 días para ver la página de Estadísticas
+        import random
+
+        from apps.leads.models import LeadEvent
+
+        if not LeadEvent.objects.filter(seller=seller, visitor__startswith="demo-").exists():
+            rng = random.Random(7)
+            parts_demo = list(Part.objects.filter(seller=seller, status="activa"))
+            events = []
+            for day in range(30):
+                for part in parts_demo:
+                    views = rng.randint(0, 9)
+                    for i in range(views):
+                        events.append(LeadEvent(kind="vista", seller=seller, part=part, store=part.store, visitor=f"demo-{day}-{part.pk}-v{i}"))
+                    for kind, chance in (("whatsapp", 0.35), ("llamada", 0.12), ("como_llegar", 0.08)):
+                        if views and rng.random() < chance:
+                            events.append(LeadEvent(kind=kind, seller=seller, part=part, store=part.store, visitor=f"demo-{day}-{part.pk}-{kind}"))
+            LeadEvent.objects.bulk_create(events)
+            # auto_now_add pone la fecha de hoy: se reparten en los últimos 30 días
+            for day in range(30):
+                LeadEvent.objects.filter(seller=seller, visitor__startswith=f"demo-{day}-").update(
+                    created_at=timezone.now() - timedelta(days=day, hours=2)
+                )
 
         for demo_user in (admin, seller, User.objects.get(username="comprador"), staff):
             for doc in LegalDocument.objects.filter(is_current=True, kind__in=LegalDocument.REQUIRED_KINDS):

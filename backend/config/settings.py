@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.vehicles",
     "apps.team",
+    "apps.leads",
 ]
 
 MIDDLEWARE = [
@@ -192,6 +193,8 @@ REST_FRAMEWORK = {
         "register": config("THROTTLE_REGISTER", default="10/hour"),
         "payment": config("THROTTLE_PAYMENT", default="20/min"),
         "pickup": config("THROTTLE_PICKUP", default="15/min"),
+        "lead": config("THROTTLE_LEAD", default="120/min"),
+        "import": config("THROTTLE_IMPORT", default="10/hour"),
     },
 }
 
@@ -220,6 +223,12 @@ YP = {
     "BOOST_DAYS": config("BOOST_DAYS", default=7, cast=int),
     # Intentos fallidos de código de entrega antes de bloquear el pedido
     "MAX_PICKUP_ATTEMPTS": 8,
+    # Pago protegido (opcional): tarifa que paga el comprador que lo elige.
+    # Mercado Pago Link cuesta ~3.49% + $4 + IVA; 5% con mínimo $19 cubre la pasarela y deja margen.
+    "PROTECTED_FEE_PERCENT": config("PROTECTED_FEE_PERCENT", default="5"),
+    "PROTECTED_FEE_MIN": config("PROTECTED_FEE_MIN", default="19"),
+    # Carga masiva: filas máximas por archivo
+    "IMPORT_MAX_ROWS": 500,
     "MAX_IMAGES_PER_PART": 8,
     "MAX_IMAGE_MB": 5,
     # Minutos que una orden sin pagar se mantiene antes de cancelarse (expire_pending_orders)

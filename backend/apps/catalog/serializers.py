@@ -67,6 +67,7 @@ class PartListSerializer(OfferInfoMixin, serializers.ModelSerializer):
     map_point = serializers.SerializerMethodField()
     is_boosted = serializers.SerializerMethodField()
     seller_badge = serializers.SerializerMethodField()
+    online_payment = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Part
@@ -75,7 +76,7 @@ class PartListSerializer(OfferInfoMixin, serializers.ModelSerializer):
             "status", "status_label", "category", "make", "vehicle_model", "year_from", "year_to",
             "location_state", "location_city", "main_image", "store", "seller_username",
             "seller_verified", "seller_badge", "rating_avg", "rating_count", "stock", "views_count",
-            "map_point", "is_boosted", "created_at",
+            "map_point", "is_boosted", "online_payment", "created_at",
         ]
 
     def get_map_point(self, obj):
@@ -123,6 +124,18 @@ class PartDetailSerializer(PartListSerializer):
     is_favorite_store = serializers.SerializerMethodField()
     is_favorite_seller = serializers.SerializerMethodField()
     fits_my_vehicles = serializers.SerializerMethodField()
+    contact_phone = serializers.SerializerMethodField()
+    directions_url = serializers.SerializerMethodField()
+
+    def get_contact_phone(self, obj):
+        """Teléfono para el botón Llamar: el de la tienda o el del vendedor."""
+        return (obj.store.phone if obj.store else "") or obj.seller.phone or obj.seller.whatsapp or None
+
+    def get_directions_url(self, obj):
+        # Solo para piezas de tienda (ubicación exacta y pública); el particular comparte su ubicación por mensaje
+        if obj.store and obj.store.address_id and obj.address_id == obj.store.address_id and obj.address.latitude:
+            return f"https://www.google.com/maps/dir/?api=1&destination={obj.address.latitude},{obj.address.longitude}"
+        return None
 
     def get_fits_my_vehicles(self, obj):
         """Autos del garage del usuario con los que la pieza parece compatible."""
@@ -140,7 +153,8 @@ class PartDetailSerializer(PartListSerializer):
         fields = PartListSerializer.Meta.fields + [
             "description", "engine", "part_number", "position", "position_label", "images",
             "seller", "seller_rating", "location", "is_owner", "address_id", "store_id",
-            "whatsapp_link", "is_favorite_store", "is_favorite_seller", "fits_my_vehicles", "updated_at",
+            "whatsapp_link", "is_favorite_store", "is_favorite_seller", "fits_my_vehicles", "contact_phone",
+            "directions_url", "updated_at",
         ]
 
     def get_seller_rating(self, obj):

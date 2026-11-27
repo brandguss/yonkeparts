@@ -181,9 +181,19 @@ class Part(TimeStampedModel):
         return images[0] if images else None
 
     @property
-    def is_purchasable(self):
+    def online_payment(self):
+        """El vendedor (tienda o particular) acepta pago protegido en la app."""
+        return self.store.accepts_online_payment if self.store_id else self.seller.accepts_online_payment
+
+    @property
+    def is_available(self):
         store_ok = self.store is None or self.store.is_active
         return self.status == self.Status.ACTIVE and self.stock > 0 and self.seller.is_active and store_ok
+
+    @property
+    def is_purchasable(self):
+        """Se puede comprar en la app: disponible y con pago protegido activado."""
+        return self.is_available and self.online_payment
 
 
 class PartImage(models.Model):

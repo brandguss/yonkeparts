@@ -31,7 +31,7 @@ export const addressApi = {
 
 export const catalogApi = {
   meta: () => api.get("/catalog/meta/").then((r) => r.data),
-  home: () => api.get("/home/").then((r) => r.data),
+  home: (params) => api.get("/home/", { params }).then((r) => r.data),
   parts: (params) => api.get("/parts/", { params }).then((r) => r.data),
   part: (id) => api.get(`/parts/${id}/`).then((r) => r.data),
   myParts: (params) => api.get("/parts/mine/", { params }).then((r) => r.data),
@@ -186,4 +186,25 @@ export const panelApi = {
   updateBanner: (id, values) => api.patch(`/panel/banners/${id}/`, toFormData(values)).then((r) => r.data),
   deleteBanner: (id) => api.delete(`/panel/banners/${id}/`),
   orders: (params) => api.get("/panel/orders/", { params }).then((r) => r.data),
+};
+
+// Modelo de anuncios: contactos, estadísticas, carga masiva y banners
+export const leadApi = {
+  // Se envía sin esperar respuesta: nunca debe frenar el clic del usuario
+  track: (kind, target) => api.post("/leads/", { kind, ...target }).catch(() => {}),
+  stats: (params) => api.get("/leads/stats/", { params }).then((r) => r.data),
+  bannerClick: (id) => api.post(`/banners/${id}/click/`).catch(() => {}),
+};
+
+export const importApi = {
+  templateUrl: () => `${api.defaults.baseURL}/parts/import/`,
+  template: () => api.get("/parts/import/", { responseType: "blob" }).then((r) => r.data),
+  upload: ({ file, store, address, preview }) => {
+    const data = new FormData();
+    data.append("file", file);
+    if (store) data.append("store", store);
+    if (address) data.append("address", address);
+    if (preview) data.append("preview", "1");
+    return api.post("/parts/import/", data).then((r) => r.data);
+  },
 };

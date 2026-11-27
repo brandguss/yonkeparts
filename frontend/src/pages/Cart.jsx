@@ -90,9 +90,19 @@ export default function Cart() {
             <span>Piezas</span>
             <span>{cart.count}</span>
           </div>
+          <div className="summary-row">
+            <span>Piezas</span>
+            <span>{formatMoney(cart.total)}</span>
+          </div>
+          <div className="summary-row">
+            <span>
+              Tarifa de Pago protegido <small className="muted">(5%, mín. $19)</small>
+            </span>
+            <span>{formatMoney(cart.protected_fee)}</span>
+          </div>
           <div className="summary-row total">
             <span>Total</span>
-            <strong>{formatMoney(cart.total)}</strong>
+            <strong>{formatMoney(cart.grand_total)}</strong>
           </div>
           {Object.keys(groups).length > 1 && (
             <p className="muted small">

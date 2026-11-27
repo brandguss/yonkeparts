@@ -70,7 +70,7 @@ class StoreSerializer(serializers.ModelSerializer):
             "champions", "id", "name", "slug", "description", "logo", "banner", "phone", "whatsapp", "email",
             "address", "location", "owner", "is_verified", "is_official", "is_active",
             "parts_count", "sales_completed", "favorites_count", "rating", "is_owner", "is_favorite",
-            "map_point", "whatsapp_link", "plan_badge", "created_at",
+            "map_point", "whatsapp_link", "plan_badge", "accepts_online_payment", "created_at",
         ]
         read_only_fields = ["slug", "is_verified", "is_official", "is_active", "created_at"]
 

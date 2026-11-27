@@ -2638,6 +2638,130 @@ a.seller-name:hover {
   }
 }
 
+/* ==========================================================================
+   Modelo de anuncios: contacto directo, Pago protegido, estadísticas
+   ========================================================================== */
+.contact-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.contact-buttons.row > .btn {
+  flex: 1 1 160px;
+  justify-content: center;
+}
+
+.contact-buttons.column {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.buy-box.protected {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px dashed var(--teal);
+  border-radius: var(--radius);
+  background: var(--teal-soft);
+}
+
+.protected-title {
+  margin: 0;
+  color: var(--teal-ink);
+}
+
+.protected-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--teal-ink);
+}
+
+.protected-toggle {
+  padding: 12px 0;
+}
+
+.banner-metrics {
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.daily-chart {
+  margin: 0;
+}
+
+.daily-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 180px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.daily-col {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.daily-col .bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  border-radius: 3px 3px 0 0;
+  min-height: 2px;
+}
+
+.daily-col .bar.views {
+  background: var(--teal-soft);
+}
+
+.daily-col .bar.contacts {
+  background: var(--orange);
+  left: 20%;
+  right: 20%;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+.chart-legend .dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
+.chart-legend .dot.views {
+  background: var(--teal-soft);
+  border: 1px solid var(--teal-light);
+}
+
+.chart-legend .dot.contacts {
+  background: var(--orange);
+}
+
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -5716,4 +5840,8 @@ a.stat:hover,
 .vcond-funcional {
   background: var(--green-soft);
   color: var(--green);
+}
+
+.align-start {
+  align-self: flex-start;
 }

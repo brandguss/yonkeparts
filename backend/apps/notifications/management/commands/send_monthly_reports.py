@@ -45,16 +45,23 @@ class Command(BaseCommand):
             )
             purchases = paid.filter(buyer=user).aggregate(count=Count("id"), total=Sum("total"))
             alerts = user.saved_searches.filter(last_match_at__gte=start, last_match_at__lt=end).count()
-            if not (sales["count"] or purchases["count"] or alerts):
+            # Contactos del mes: la prueba de valor del modelo de anuncios
+            from apps.leads.models import LeadEvent
+
+            month_leads = LeadEvent.objects.filter(seller=user, created_at__gte=start, created_at__lt=end)
+            leads = dict(month_leads.values_list("kind").annotate(c=Count("id")))
+            leads["contacts"] = sum(leads.get(k, 0) for k in LeadEvent.CONTACT_KINDS)
+            if not (sales["count"] or purchases["count"] or alerts or leads["contacts"] or leads.get("vista")):
                 continue
             parts = Part.objects.filter(seller=user, status="activa")
             notify(
                 user, Notification.Kind.ACCOUNT, f"Tu resumen de {month_name}",
-                f"Ventas: {sales['count']} · Compras: {purchases['count']}", link="/panel", icon="fa-chart-line",
+                f"Contactos: {leads['contacts']} · Ventas protegidas: {sales['count']} · Compras: {purchases['count']}", link="/panel", icon="fa-chart-line",
                 email={
                     "template": "monthly", "subject": f"Tu resumen de {month_name}", "pref": "email_monthly",
                     "context": {
                         "month_name": month_name, "sales": sales, "purchases": purchases, "alerts_matches": alerts,
+                        "leads": leads,
                         "active_parts": parts.count(), "views": parts.aggregate(v=Sum("views_count"))["v"] or 0,
                         "top_parts": parts.order_by("-views_count")[:3],
                     },

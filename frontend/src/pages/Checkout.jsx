@@ -78,6 +78,12 @@ export default function Checkout() {
                 </small>
               </div>
             ))}
+            {Number(summary.payment.fee_total) > 0 && (
+              <div className="summary-row">
+                <span>Tarifa de Pago protegido</span>
+                <span>{formatMoney(summary.payment.fee_total)}</span>
+              </div>
+            )}
             <div className="summary-row total">
               <span>Total a pagar</span>
               <strong>{formatMoney(summary.payment.amount)}</strong>

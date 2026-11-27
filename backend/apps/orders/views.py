@@ -41,7 +41,11 @@ class CartView(APIView):
         )
         data = CartItemSerializer(items, many=True, context={"request": request}).data
         total = sum(i.part.final_price * i.quantity for i in items if i.part.is_purchasable)
-        return {"items": data, "count": sum(i.quantity for i in items), "total": str(total)}
+        fee = services.protected_fee(total)
+        return {
+            "items": data, "count": sum(i.quantity for i in items), "total": str(total),
+            "protected_fee": str(fee), "grand_total": str(total + fee),
+        }
 
     def get(self, request):
         return Response(self._payload(request))
@@ -54,8 +58,13 @@ class CartView(APIView):
             quantity = 1
         if part.seller_id == request.user.id:
             return Response({"detail": "No puedes agregar tus propias piezas al carrito."}, status=400)
-        if not part.is_purchasable:
+        if not part.is_available:
             return Response({"detail": "Esta pieza no está disponible."}, status=400)
+        if not part.online_payment:
+            return Response(
+                {"detail": "Este vendedor no acepta Pago protegido. Contáctalo por WhatsApp o teléfono para comprarla."},
+                status=400,
+            )
         item, created = CartItem.objects.get_or_create(user=request.user, part=part, defaults={"quantity": 0})
         item.quantity = min(item.quantity + quantity, part.stock)
         item.save()

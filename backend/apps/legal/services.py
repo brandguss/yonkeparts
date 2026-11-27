@@ -52,6 +52,8 @@ def legal_identity():
         "telefono": settings.LEGAL["PHONE"],
         "sitio": settings.FRONTEND_URL,
         "jurisdiccion": settings.LEGAL["JURISDICTION"],
+        "tarifa_pago_protegido": str(settings.YP["PROTECTED_FEE_PERCENT"]),
+        "tarifa_minima": str(settings.YP["PROTECTED_FEE_MIN"]),
     }
 
 

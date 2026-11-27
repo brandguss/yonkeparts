@@ -130,6 +130,8 @@ class Payment(TimeStampedModel):
     checkout_id = models.UUIDField(unique=True, default=uuid.uuid4)
     buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="payments")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
+    # Tarifa de Pago protegido que paga el comprador (incluida en amount). Es el ingreso de YonkeParts.
+    fee_total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     status = models.CharField(max_length=15, choices=Status.choices, default=Status.PENDING)
     provider = models.CharField(max_length=30, default="mock")
     provider_reference = models.CharField(max_length=100, blank=True)

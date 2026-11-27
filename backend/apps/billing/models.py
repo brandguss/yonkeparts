@@ -27,6 +27,7 @@ class Plan(models.Model):
     monthly_boosts = models.PositiveSmallIntegerField("destacados incluidos al mes", default=0)
     max_vehicle_listings = models.PositiveSmallIntegerField("autos anunciados a la vez", default=1)
     max_staff = models.PositiveSmallIntegerField("personas en el equipo", default=1)
+    can_bulk_import = models.BooleanField("carga masiva desde Excel o CSV", default=False)
     has_badge = models.BooleanField("insignia en perfil", default=False)
     has_stats = models.BooleanField("estadísticas de ventas", default=False)
     is_active = models.BooleanField(default=True)

@@ -10,9 +10,9 @@ class BannerSerializer(serializers.ModelSerializer):
         model = Banner
         fields = [
             "id", "title", "subtitle", "image", "cta_text", "link_url", "is_active", "order",
-            "starts_at", "ends_at", "created_at",
+            "starts_at", "ends_at", "advertiser", "state", "city", "impressions", "clicks", "created_at",
         ]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = ["id", "impressions", "clicks", "created_at"]
 
 
 class OfferSerializer(serializers.ModelSerializer):

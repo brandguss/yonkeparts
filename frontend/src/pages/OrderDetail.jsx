@@ -166,7 +166,7 @@ export default function OrderDetail() {
               block
             />
           )}
-          {order.commission && (
+          {order.commission && Number(order.commission.amount) > 0 && (
             <section className="card">
               <h2>Tu ganancia</h2>
               <div className="summary-row">

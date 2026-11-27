@@ -26,3 +26,4 @@ tzdata>=2024.1
 
 # --- Opcional: guardar imágenes en AWS S3 (USE_S3=True) ---
 django-storages[s3]>=1.14
+openpyxl>=3.1

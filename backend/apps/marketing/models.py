@@ -22,6 +22,12 @@ class Banner(TimeStampedModel):
     order = models.PositiveSmallIntegerField("orden", default=0)
     starts_at = models.DateTimeField("inicia", null=True, blank=True)
     ends_at = models.DateTimeField("termina", null=True, blank=True)
+    # Publicidad por zona: vacío = se muestra en todo el país
+    advertiser = models.CharField("anunciante", max_length=120, blank=True)
+    state = models.CharField("estado", max_length=60, blank=True)
+    city = models.CharField("ciudad", max_length=80, blank=True)
+    impressions = models.PositiveIntegerField("veces mostrado", default=0)
+    clicks = models.PositiveIntegerField("clics", default=0)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
@@ -35,12 +41,19 @@ class Banner(TimeStampedModel):
         return self.title
 
     @classmethod
-    def visible(cls):
+    def visible(cls, state="", city=""):
+        """Banners vigentes: nacionales + los de la zona del usuario (los locales primero)."""
         now = timezone.now()
-        return cls.objects.filter(
+        qs = cls.objects.filter(
             Q(starts_at__isnull=True) | Q(starts_at__lte=now),
             Q(ends_at__isnull=True) | Q(ends_at__gte=now),
             is_active=True,
+        )
+        qs = qs.filter(Q(state="") | Q(state__iexact=state or "-")).filter(Q(city="") | Q(city__iexact=city or "-"))
+        from django.db.models import Case, IntegerField, Value, When
+
+        return qs.annotate(local=Case(When(city="", then=Value(0)), default=Value(1), output_field=IntegerField())).order_by(
+            "-local", "order", "-created_at"
         )
 
 
