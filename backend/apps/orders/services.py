@@ -14,6 +14,9 @@ from .gateway import get_gateway
 from .models import CartItem, Order, OrderEvent, OrderItem, Payment
 
 
+OPEN_STATUSES = ["pagado", "alistando", "lista"]
+
+
 class OrderError(Exception):
     """Error de negocio con mensaje para el usuario."""
 
@@ -26,6 +29,17 @@ def _new_code():
     while True:
         code = random_code(8, prefix="YP-")
         if not Order.objects.filter(code=code).exists():
+            return code
+
+
+def _new_pickup_code(seller_id):
+    """Código de 6 dígitos, único entre los pedidos abiertos del mismo vendedor."""
+    open_codes = set(
+        Order.objects.filter(seller_id=seller_id, status__in=OPEN_STATUSES).values_list("pickup_code", flat=True)
+    )
+    while True:
+        code = f"{secrets.randbelow(10**6):06d}"
+        if code not in open_codes:
             return code
 
 
@@ -166,11 +180,21 @@ def process_payment(user, checkout_id, token, card_brand="", card_last4="", hold
                 part.status = Part.Status.SOLD
             part.save(update_fields=["stock", "status", "updated_at"])
 
+        from apps.billing.services import commission_for
+
         for order in orders:
             order.status = Order.Status.PAID
             order.paid_at = now
             order.pickup_token = secrets.token_urlsafe(24)
-            order.save(update_fields=["status", "paid_at", "pickup_token", "updated_at"])
+            order.pickup_code = _new_pickup_code(order.seller_id)
+            order.commission_percent, order.commission_amount = commission_for(order.seller, order.total)
+            order.seller_payout = order.total - order.commission_amount
+            order.save(
+                update_fields=[
+                    "status", "paid_at", "pickup_token", "pickup_code", "commission_percent",
+                    "commission_amount", "seller_payout", "updated_at",
+                ]
+            )
             _event(order, Order.Status.PAID, user, "Pago aprobado. Tu ticket electrónico está listo.")
 
         payment.status = Payment.Status.APPROVED
@@ -232,18 +256,45 @@ def advance_order(order, user):
     return order
 
 
-def confirm_pickup(order, user, token):
+def confirm_pickup(order, user, token="", code=""):
+    """Confirma la entrega con el token del QR o con el código de 6 dígitos."""
+    from django.conf import settings
+
     if not can_manage(order, user):
         raise OrderError("Solo el vendedor puede confirmar la entrega.")
     if order.status != Order.Status.READY:
         raise OrderError("El pedido todavía no está marcado como listo.")
-    if not token or not secrets.compare_digest(token, order.pickup_token):
-        raise OrderError("El código QR no corresponde a este pedido.")
+    max_attempts = settings.YP["MAX_PICKUP_ATTEMPTS"]
+    if order.failed_pickup_attempts >= max_attempts:
+        raise OrderError("Demasiados intentos con código incorrecto. Contacta a soporte para liberar la entrega.")
+    code = "".join(c for c in (code or "") if c.isdigit())
+    valid = (token and secrets.compare_digest(token, order.pickup_token)) or (
+        code and order.pickup_code and secrets.compare_digest(code, order.pickup_code)
+    )
+    if not valid:
+        order.failed_pickup_attempts += 1
+        order.save(update_fields=["failed_pickup_attempts"])
+        left = max_attempts - order.failed_pickup_attempts
+        raise OrderError(f"El código no corresponde a este pedido. Te quedan {left} intento(s).")
     order.status = Order.Status.DELIVERED
     order.delivered_at = timezone.now()
     order.save(update_fields=["status", "delivered_at", "updated_at"])
     _event(order, Order.Status.DELIVERED, user, "Pieza entregada al comprador. ¡Gracias por tu compra!")
     return order
+
+
+def confirm_pickup_by_code(user, code):
+    """El vendedor escribe solo el código de 6 dígitos que le dicta el comprador."""
+    code = "".join(c for c in (code or "") if c.isdigit())
+    if len(code) != 6:
+        raise OrderError("El código de entrega tiene 6 dígitos.")
+    qs = Order.objects.filter(status=Order.Status.READY, pickup_code=code)
+    if not user.is_admin_role:
+        qs = qs.filter(seller=user)
+    order = qs.first()
+    if order is None:
+        raise OrderError("No hay un pedido listo para recoger con ese código.")
+    return confirm_pickup(order, user, code=code)
 
 
 def cancel_order(order, user, reason=""):

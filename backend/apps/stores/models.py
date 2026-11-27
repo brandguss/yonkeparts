@@ -44,3 +44,31 @@ class Store(TimeStampedModel):
         if not self.slug:
             self.slug = unique_slugify(self, self.name)
         super().save(*args, **kwargs)
+
+
+class FavoriteStore(models.Model):
+    """Tienda guardada en favoritos por un usuario."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="favorite_stores")
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="favorited_by")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "tienda favorita"
+        verbose_name_plural = "tiendas favoritas"
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "store"], name="unique_favorite_store")]
+
+
+class FavoriteSeller(models.Model):
+    """Vendedor (particular o dueño de tienda) guardado en favoritos."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="favorite_sellers")
+    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="favorited_by")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "vendedor favorito"
+        verbose_name_plural = "vendedores favoritos"
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "seller"], name="unique_favorite_seller")]

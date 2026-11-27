@@ -9,11 +9,12 @@ class ReviewSerializer(serializers.ModelSerializer):
     author_username = serializers.CharField(source="author.username", read_only=True)
     author_avatar = serializers.ImageField(source="author.avatar", read_only=True)
     is_mine = serializers.SerializerMethodField()
+    part_title = serializers.CharField(source="part.title", read_only=True)
 
     class Meta:
         model = Review
         fields = [
-            "id", "part", "rating", "comment", "author_username", "author_avatar",
+            "id", "part", "part_title", "rating", "comment", "author_username", "author_avatar",
             "verified_purchase", "is_mine", "created_at",
         ]
         read_only_fields = ["id", "verified_purchase", "created_at"]

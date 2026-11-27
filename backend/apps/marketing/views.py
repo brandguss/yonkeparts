@@ -1,5 +1,5 @@
 """Home (banners + ofertas destacadas + recientes) y gestión de ofertas/banners."""
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from rest_framework import permissions, viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
@@ -29,11 +29,16 @@ class HomeView(APIView):
         return Response(
             {
                 "banners": BannerSerializer(Banner.visible()[:6], many=True, context=ctx).data,
+                # Destacados: piezas con boost (pagado o del plan) + ofertas que el admin destacó
                 "featured": PartListSerializer(
-                    base.filter(Exists(featured_offer))[:8], many=True, context=ctx
+                    base.filter(Q(is_boosted=True) | Exists(featured_offer)).order_by("-is_boosted", "-created_at")[:8],
+                    many=True,
+                    context=ctx,
                 ).data,
                 "offers": PartListSerializer(
-                    base.filter(Exists(any_offer)).exclude(Exists(featured_offer))[:8], many=True, context=ctx
+                    base.filter(Exists(any_offer), is_boosted=False).exclude(Exists(featured_offer))[:8],
+                    many=True,
+                    context=ctx,
                 ).data,
                 "latest": PartListSerializer(base.order_by("-created_at")[:12], many=True, context=ctx).data,
                 "official_stores": StoreMiniSerializer(

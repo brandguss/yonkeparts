@@ -24,6 +24,7 @@ urlpatterns = [
     path("api/", include("apps.marketing.urls")),
     path("api/", include("apps.orders.urls")),
     path("api/", include("apps.reviews.urls")),
+    path("api/", include("apps.billing.urls")),
     # Panel de administración (roles admin / moderador)
     path("api/panel/", include("config.panel_urls")),
 ]

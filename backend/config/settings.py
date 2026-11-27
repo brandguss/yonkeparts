@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.marketing",
     "apps.orders",
     "apps.reviews",
+    "apps.billing",
 ]
 
 MIDDLEWARE = [
@@ -186,6 +187,7 @@ REST_FRAMEWORK = {
         "login": config("THROTTLE_LOGIN", default="10/min"),
         "register": config("THROTTLE_REGISTER", default="10/hour"),
         "payment": config("THROTTLE_PAYMENT", default="20/min"),
+        "pickup": config("THROTTLE_PICKUP", default="15/min"),
     },
 }
 
@@ -209,7 +211,11 @@ CORS_ALLOWED_ORIGINS = config(
 # Reglas de negocio
 # ---------------------------------------------------------------------------
 YP = {
-    "MAX_STORES_PER_USER": config("MAX_STORES_PER_USER", default=5, cast=int),
+    # Destacado pagado: precio en MXN y días que dura
+    "BOOST_PRICE": config("BOOST_PRICE", default=39, cast=int),
+    "BOOST_DAYS": config("BOOST_DAYS", default=7, cast=int),
+    # Intentos fallidos de código de entrega antes de bloquear el pedido
+    "MAX_PICKUP_ATTEMPTS": 8,
     "MAX_IMAGES_PER_PART": 8,
     "MAX_IMAGE_MB": 5,
     # Minutos que una orden sin pagar se mantiene antes de cancelarse (expire_pending_orders)

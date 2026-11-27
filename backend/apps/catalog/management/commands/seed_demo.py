@@ -13,6 +13,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from apps.accounts.models import Address
+from apps.billing.models import Boost, Plan, Subscription
 from apps.catalog.models import Category, Make, Part
 from apps.marketing.models import Banner, Offer
 from apps.stores.models import Store
@@ -50,16 +51,32 @@ class Command(BaseCommand):
         seller = self._user("vendedor", "vendedor@yonkeparts.mx", pwd)
         self._user("comprador", "comprador@yonkeparts.mx", pwd)
 
-        admin_addr, _ = Address.objects.get_or_create(
+        admin_addr, _ = Address.objects.update_or_create(
             user=admin, label="Bodega central",
             defaults={"state": "Chihuahua", "city": "Ciudad Juárez", "neighborhood": "Centro",
-                      "street": "Av. 16 de Septiembre 100", "postal_code": "32000"},
+                      "street": "Av. 16 de Septiembre 100", "postal_code": "32000",
+                      "latitude": Decimal("31.739400"), "longitude": Decimal("-106.486800")},
         )
-        seller_addr, _ = Address.objects.get_or_create(
+        seller_addr, _ = Address.objects.update_or_create(
             user=seller, label="Yonke",
             defaults={"state": "Chihuahua", "city": "Ciudad Juárez", "neighborhood": "Salvárcar",
-                      "street": "Calle Ejemplo 245", "postal_code": "32599"},
+                      "street": "Calle Ejemplo 245", "postal_code": "32599",
+                      "latitude": Decimal("31.638500"), "longitude": Decimal("-106.388900")},
         )
+        seller_home, _ = Address.objects.update_or_create(
+            user=seller, label="Casa",
+            defaults={"state": "Chihuahua", "city": "Ciudad Juárez", "neighborhood": "Pradera Dorada",
+                      "street": "Calle Ejemplo 12", "postal_code": "32618",
+                      "latitude": Decimal("31.681200"), "longitude": Decimal("-106.419700")},
+        )
+        chih_addr, _ = Address.objects.update_or_create(
+            user=seller, label="Sucursal Chihuahua",
+            defaults={"state": "Chihuahua", "city": "Chihuahua", "neighborhood": "Industrial",
+                      "street": "Av. Tecnológico 3100", "postal_code": "31160",
+                      "latitude": Decimal("28.653000"), "longitude": Decimal("-106.084000")},
+        )
+        seller.whatsapp = seller.whatsapp or "6561234567"
+        seller.save(update_fields=["whatsapp"])
         official, _ = Store.objects.get_or_create(
             owner=admin, name="YonkeParts Oficial",
             defaults={"description": "Tienda oficial con ofertas y piezas verificadas.",
@@ -67,12 +84,24 @@ class Command(BaseCommand):
         )
         seller_store, _ = Store.objects.get_or_create(
             owner=seller, name="Yonke El Güero",
-            defaults={"description": "Piezas usadas garantizadas.", "address": seller_addr, "is_verified": True},
+            defaults={"description": "Piezas usadas garantizadas. 20 años desarmando autos en Juárez.",
+                      "address": seller_addr, "is_verified": True, "whatsapp": "6561234567",
+                      "phone": "6561234567"},
+        )
+        chih_store, _ = Store.objects.get_or_create(
+            owner=seller, name="Yonke El Güero Chihuahua",
+            defaults={"description": "Sucursal capital: motores y transmisiones.", "address": chih_addr},
         )
 
         created = 0
         for i, (title, cat, make, model, y1, y2, cond, price, in_store) in enumerate(PARTS):
-            owner, store, addr = (admin, official, admin_addr) if i % 4 == 0 else (seller, seller_store, seller_addr)
+            if i % 4 == 0:
+                owner, store, addr = admin, official, admin_addr
+            elif i % 3 == 0:
+                owner, store, addr = seller, chih_store, chih_addr
+            else:
+                # Las que no van en tienda se publican desde "Casa" (ubicación aproximada en el mapa)
+                owner, store, addr = seller, seller_store, (seller_addr if in_store else seller_home)
             part, is_new = Part.objects.get_or_create(
                 title=title, seller=owner,
                 defaults={
@@ -89,6 +118,15 @@ class Command(BaseCommand):
                                      ends_at=timezone.now() + timedelta(days=30))
             elif is_new and i % 5 == 0:
                 Offer.objects.create(part=part, discount_percent=10, title="Liquidación", created_by=seller)
+
+        # El vendedor demo tiene plan Pro y una pieza destacada
+        pro = Plan.objects.get(code="pro")
+        Subscription.objects.update_or_create(
+            user=seller, defaults={"plan": pro, "status": "activa", "current_period_end": timezone.now() + timedelta(days=30)}
+        )
+        first = Part.objects.filter(seller=seller, status="activa").first()
+        if first and not Boost.active().filter(part=first).exists():
+            Boost.objects.create(part=first, user=seller, source=Boost.Source.PLAN, ends_at=Boost.default_end())
 
         Banner.objects.get_or_create(
             title="Las piezas que buscas, cerca de ti",

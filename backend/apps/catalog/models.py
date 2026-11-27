@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import Avg, Count, OuterRef, Prefetch, Q, Subquery
+from django.db.models import Avg, Count, Exists, OuterRef, Prefetch, Q, Subquery
 from django.utils import timezone
 
 from apps.common.models import TimeStampedModel
@@ -52,16 +52,23 @@ class PartQuerySet(models.QuerySet):
 
     def with_listing_data(self):
         """Precarga todo lo necesario para listar sin consultas N+1."""
+        from apps.billing.models import Boost, Subscription
         from apps.marketing.models import Offer
         from apps.reviews.models import Review
 
+        now = timezone.now()
         reviews = Review.objects.filter(part=OuterRef("pk"), is_visible=True).values("part")
+        badge = Subscription.objects.filter(
+            user=OuterRef("seller"), current_period_end__gt=now, plan__has_badge=True
+        ).exclude(status="vencida")
         return self.select_related("category", "make", "store", "seller", "address").prefetch_related(
             Prefetch("images", queryset=PartImage.objects.order_by("order", "id")),
             Prefetch("offers", queryset=Offer.objects.active(), to_attr="active_offers_list"),
         ).annotate(
             rating_avg=Subquery(reviews.annotate(a=Avg("rating")).values("a")[:1]),
             rating_count=Subquery(reviews.annotate(c=Count("id")).values("c")[:1]),
+            is_boosted=Exists(Boost.objects.filter(part=OuterRef("pk"), starts_at__lte=now, ends_at__gt=now)),
+            seller_badge=Subquery(badge.values("plan__name")[:1]),
         )
 
 

@@ -16,6 +16,9 @@ class User(AbstractUser):
     email = models.EmailField("correo electrónico", unique=True)
     role = models.CharField("rol", max_length=20, choices=Role.choices, default=Role.USER)
     phone = models.CharField("teléfono", max_length=20, blank=True)
+    whatsapp = models.CharField(
+        "WhatsApp", max_length=20, blank=True, help_text="Si lo llenas, aparece un botón de WhatsApp en tus publicaciones."
+    )
     avatar = models.ImageField("foto de perfil", upload_to="avatars/%Y/%m/", blank=True, null=True)
     is_verified = models.BooleanField(
         "verificado", default=False, help_text="Insignia de vendedor verificado (la otorga el admin)."

@@ -21,6 +21,13 @@ class ReviewViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = Review.objects.select_related("author", "part")
+        # ?store=<slug> o ?seller=<username> para las reseñas de un perfil
+        store = self.request.query_params.get("store")
+        seller = self.request.query_params.get("seller")
+        if store:
+            qs = qs.filter(part__store__slug=store)
+        if seller:
+            qs = qs.filter(part__seller__username__iexact=seller)
         if self.action in ("list", "retrieve"):
             return qs.filter(is_visible=True)
         return qs

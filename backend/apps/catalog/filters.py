@@ -21,6 +21,7 @@ class PartFilter(django_filters.FilterSet):
     on_offer = django_filters.BooleanFilter(method="filter_on_offer")
     official = django_filters.BooleanFilter(field_name="store__is_official")
     status = django_filters.CharFilter(field_name="status")
+    has_location = django_filters.BooleanFilter(method="filter_has_location")
 
     class Meta:
         model = Part
@@ -45,6 +46,9 @@ class PartFilter(django_filters.FilterSet):
             Q(year_from__isnull=True) | Q(year_from__lte=year),
             Q(year_to__isnull=True) | Q(year_to__gte=year),
         )
+
+    def filter_has_location(self, queryset, name, value):
+        return queryset.filter(address__latitude__isnull=not value)
 
     def filter_on_offer(self, queryset, name, value):
         from apps.marketing.models import Offer

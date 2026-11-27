@@ -1,7 +1,10 @@
+from urllib.parse import quote
+
 from django.core.files.storage import default_storage
 from rest_framework import serializers
 
 from apps.catalog.serializers import PartListSerializer
+from apps.common.utils import whatsapp_number
 
 from .models import CartItem, Order, OrderEvent, OrderItem, Payment
 from .qr import qr_data_url
@@ -94,12 +97,14 @@ class OrderDetailSerializer(OrderListSerializer):
     actions = serializers.SerializerMethodField()
     store_phone = serializers.CharField(source="store.phone", read_only=True, default="")
     seller_phone = serializers.CharField(source="seller.phone", read_only=True, default="")
+    commission = serializers.SerializerMethodField()
+    contact_whatsapp = serializers.SerializerMethodField()
 
     class Meta(OrderListSerializer.Meta):
         fields = OrderListSerializer.Meta.fields + [
             "items", "events", "payment", "subtotal", "discount_total", "pickup_address", "qr",
             "viewer_role", "actions", "store_phone", "seller_phone", "preparing_at", "ready_at",
-            "delivered_at", "cancelled_at", "cancel_reason",
+            "delivered_at", "cancelled_at", "cancel_reason", "commission", "contact_whatsapp",
         ]
 
     def _user(self):
@@ -116,10 +121,30 @@ class OrderDetailSerializer(OrderListSerializer):
         return None
 
     def get_qr(self, obj):
-        # El QR solo existe cuando la pieza está lista y solo lo ve el comprador
+        # El QR y el código solo existen cuando la pieza está lista y solo los ve el comprador
         if obj.status == Order.Status.READY and obj.buyer_id == self._user().id:
-            return {"image": qr_data_url(obj.pickup_url), "url": obj.pickup_url}
+            return {"image": qr_data_url(obj.pickup_url), "url": obj.pickup_url, "code": obj.pickup_code}
         return None
+
+    def get_commission(self, obj):
+        # El vendedor y el admin ven cuánto se queda la plataforma y cuánto recibe el vendedor
+        if obj.buyer_id == self._user().id and obj.seller_id != self._user().id:
+            return None
+        return {"percent": obj.commission_percent, "amount": obj.commission_amount, "payout": obj.seller_payout}
+
+    def get_contact_whatsapp(self, obj):
+        """WhatsApp de la otra parte del pedido, con el folio en el mensaje."""
+        user = self._user()
+        if obj.status not in Order.PAID_STATUSES:
+            return None
+        if obj.buyer_id == user.id:
+            raw = (obj.store.whatsapp if obj.store else "") or obj.seller.whatsapp or obj.seller.phone
+            text = f"Hola, te escribo por mi pedido {obj.code} de YonkeParts."
+        else:
+            raw = obj.buyer.whatsapp or obj.buyer.phone
+            text = f"Hola, te escribo de YonkeParts por tu pedido {obj.code}."
+        number = whatsapp_number(raw)
+        return f"https://wa.me/{number}?text={quote(text)}" if number else None
 
     def get_viewer_role(self, obj):
         user = self._user()

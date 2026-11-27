@@ -3,6 +3,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from apps.accounts.panel_views import AdminStatsView, AdminUserViewSet
+from apps.billing.views import RevenueView
 from apps.marketing.views import AdminBannerViewSet
 from apps.orders.views import AdminOrderViewSet
 from apps.reviews.views import AdminReportViewSet, AdminReviewViewSet
@@ -18,5 +19,6 @@ router.register("orders", AdminOrderViewSet, basename="panel-orders")
 
 urlpatterns = [
     path("stats/", AdminStatsView.as_view(), name="panel-stats"),
+    path("revenue/", RevenueView.as_view(), name="panel-revenue"),
     path("", include(router.urls)),
 ]

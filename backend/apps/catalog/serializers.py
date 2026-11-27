@@ -1,14 +1,15 @@
 """Serializadores del catálogo de autopartes."""
 from django.conf import settings
-from django.db.models import Avg, Count
+from urllib.parse import quote
+
 from django.utils import timezone
 from rest_framework import serializers
 
 from apps.accounts.models import Address
 from apps.accounts.serializers import PublicAddressSerializer, PublicUserSerializer
-from apps.common.utils import optimize_image
+from apps.common.utils import map_point, optimize_image, whatsapp_number
 from apps.stores.models import Store
-from apps.stores.serializers import StoreMiniSerializer
+from apps.stores.serializers import StoreMiniSerializer, rating_summary
 
 from .models import Category, Make, Part, PartImage
 
@@ -63,6 +64,9 @@ class PartListSerializer(OfferInfoMixin, serializers.ModelSerializer):
     seller_verified = serializers.BooleanField(source="seller.is_verified", read_only=True)
     rating_avg = serializers.SerializerMethodField()
     rating_count = serializers.SerializerMethodField()
+    map_point = serializers.SerializerMethodField()
+    is_boosted = serializers.SerializerMethodField()
+    seller_badge = serializers.SerializerMethodField()
 
     class Meta:
         model = Part
@@ -70,8 +74,21 @@ class PartListSerializer(OfferInfoMixin, serializers.ModelSerializer):
             "id", "title", "price", "final_price", "offer", "condition", "condition_label",
             "status", "status_label", "category", "make", "vehicle_model", "year_from", "year_to",
             "location_state", "location_city", "main_image", "store", "seller_username",
-            "seller_verified", "rating_avg", "rating_count", "stock", "views_count", "created_at",
+            "seller_verified", "seller_badge", "rating_avg", "rating_count", "stock", "views_count",
+            "map_point", "is_boosted", "created_at",
         ]
+
+    def get_map_point(self, obj):
+        # Pieza de tienda: ubicación exacta de la tienda. Particular: aproximada (~1 km).
+        if obj.store and obj.store.address_id and obj.address_id == obj.store.address_id:
+            return map_point(obj.address, exact=True)
+        return map_point(obj.address, exact=False)
+
+    def get_is_boosted(self, obj):
+        return bool(getattr(obj, "is_boosted", False))
+
+    def get_seller_badge(self, obj):
+        return getattr(obj, "seller_badge", None)
 
     def get_main_image(self, obj):
         img = obj.main_image
@@ -102,20 +119,43 @@ class PartDetailSerializer(PartListSerializer):
     is_owner = serializers.SerializerMethodField()
     address_id = serializers.IntegerField(read_only=True)
     store_id = serializers.IntegerField(read_only=True)
+    whatsapp_link = serializers.SerializerMethodField()
+    is_favorite_store = serializers.SerializerMethodField()
+    is_favorite_seller = serializers.SerializerMethodField()
 
     class Meta(PartListSerializer.Meta):
         fields = PartListSerializer.Meta.fields + [
             "description", "engine", "part_number", "position", "position_label", "images",
-            "seller", "seller_rating", "location", "is_owner", "address_id", "store_id", "updated_at",
+            "seller", "seller_rating", "location", "is_owner", "address_id", "store_id",
+            "whatsapp_link", "is_favorite_store", "is_favorite_seller", "updated_at",
         ]
 
     def get_seller_rating(self, obj):
         from apps.reviews.models import Review
 
-        data = Review.objects.filter(part__seller=obj.seller, is_visible=True).aggregate(
-            avg=Avg("rating"), count=Count("id")
-        )
-        return {"avg": round(data["avg"], 1) if data["avg"] else None, "count": data["count"]}
+        return rating_summary(Review.objects.filter(part__seller=obj.seller, is_visible=True))
+
+    def get_whatsapp_link(self, obj):
+        """Enlace a WhatsApp con mensaje prellenado sobre la pieza."""
+        number = whatsapp_number((obj.store.whatsapp if obj.store else "") or obj.seller.whatsapp)
+        if not number:
+            return None
+        from django.conf import settings
+
+        text = f"Hola, vi tu pieza «{obj.title}» en YonkeParts ({settings.FRONTEND_URL}/partes/{obj.id}). ¿Sigue disponible?"
+        return f"https://wa.me/{number}?text={quote(text)}"
+
+    def _user(self):
+        request = self.context.get("request")
+        return request.user if request and request.user.is_authenticated else None
+
+    def get_is_favorite_store(self, obj):
+        user = self._user()
+        return bool(user and obj.store and obj.store.favorited_by.filter(user=user).exists())
+
+    def get_is_favorite_seller(self, obj):
+        user = self._user()
+        return bool(user and obj.seller.favorited_by.filter(user=user).exists())
 
     def get_is_owner(self, obj):
         request = self.context.get("request")
@@ -180,6 +220,17 @@ class PartWriteSerializer(serializers.ModelSerializer):
         max_images = settings.YP["MAX_IMAGES_PER_PART"]
         if existing + len(images) > max_images:
             raise serializers.ValidationError({"uploaded_images": f"Máximo {max_images} fotos por pieza."})
+
+        # Límite de piezas activas según el plan del vendedor
+        becomes_active = attrs.get("status", Part.Status.ACTIVE if self.instance is None else self.instance.status) == Part.Status.ACTIVE
+        was_active = self.instance is not None and self.instance.status == Part.Status.ACTIVE
+        if becomes_active and not was_active:
+            from .views import active_limit_error
+
+            owner = self.instance.seller if self.instance else self.context["request"].user
+            limit_error = active_limit_error(owner)
+            if limit_error:
+                raise serializers.ValidationError({"status": limit_error})
 
         # Si eligió tienda y no dirección, se usa la dirección de la tienda
         store = attrs.get("store")

@@ -157,6 +157,7 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
 
     permission_classes = [permissions.IsAuthenticated]
     lookup_field = "code"
+    throttle_scope = None  # Las acciones de entrega usan el scope "pickup"
     filterset_fields = ["status"]
     ordering = ["-created_at"]
 
@@ -195,9 +196,21 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
     def advance(self, request, code=None):
         return self._run(request, services.advance_order)
 
-    @action(detail=True, methods=["post"], url_path="confirm-pickup")
+    @action(detail=True, methods=["post"], url_path="confirm-pickup", throttle_scope="pickup")
     def confirm_pickup(self, request, code=None):
-        return self._run(request, services.confirm_pickup, request.data.get("token", ""))
+        return self._run(
+            request, services.confirm_pickup, request.data.get("token", ""), str(request.data.get("pickup_code", ""))
+        )
+
+    @action(detail=False, methods=["post"], url_path="pickup-by-code", throttle_scope="pickup")
+    def pickup_by_code(self, request):
+        """POST {pickup_code}: entrega sin escanear, solo con el código que dicta el comprador."""
+        try:
+            order = services.confirm_pickup_by_code(request.user, str(request.data.get("pickup_code", "")))
+        except services.OrderError as exc:
+            return _error(exc)
+        order = Order.objects.prefetch_related("items", "events").get(pk=order.pk)
+        return Response(OrderDetailSerializer(order, context={"request": request}).data)
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, code=None):

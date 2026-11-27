@@ -53,6 +53,13 @@ class Order(TimeStampedModel):
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     pickup_address = models.TextField("dónde recoger", blank=True)
     pickup_token = models.CharField(max_length=64, blank=True)
+    # Código numérico alterno al QR (para quien no puede escanear)
+    pickup_code = models.CharField("código de entrega", max_length=8, blank=True)
+    failed_pickup_attempts = models.PositiveSmallIntegerField(default=0)
+    # Monetización: comisión de la plataforma según el plan del vendedor
+    commission_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    seller_payout = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     paid_at = models.DateTimeField(null=True, blank=True)
     preparing_at = models.DateTimeField(null=True, blank=True)
     ready_at = models.DateTimeField(null=True, blank=True)

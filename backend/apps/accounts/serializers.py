@@ -41,11 +41,37 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            "id", "username", "email", "first_name", "last_name", "full_name", "phone",
-            "avatar", "role", "is_verified", "is_admin", "is_moderator", "stores_count",
+            "id", "username", "email", "first_name", "last_name", "full_name", "phone", "whatsapp",
+            "avatar", "plan", "role", "is_verified", "is_admin", "is_moderator", "stores_count",
             "has_password", "date_joined",
         ]
         read_only_fields = ["id", "username", "email", "role", "is_verified", "date_joined"]
+
+    plan = serializers.SerializerMethodField()
+
+    def get_plan(self, obj):
+        from apps.billing.services import get_plan
+
+        plan = get_plan(obj)
+        return {"code": plan.code, "name": plan.name, "has_badge": plan.has_badge}
+
+    def validate_avatar(self, value):
+        """Recorta a máx. 512 px, corrige orientación y quita metadatos de la foto de perfil."""
+        if not value:
+            return value
+        from django.conf import settings
+
+        from apps.common.utils import optimize_image
+
+        if value.size > settings.YP["MAX_IMAGE_MB"] * 1024 * 1024:
+            raise serializers.ValidationError(f"La foto debe pesar máximo {settings.YP['MAX_IMAGE_MB']} MB.")
+        return optimize_image(value, max_side=512)
+
+    def update(self, instance, validated_data):
+        # Si se reemplaza o se quita la foto, borra el archivo anterior
+        if "avatar" in validated_data and instance.avatar:
+            instance.avatar.delete(save=False)
+        return super().update(instance, validated_data)
 
     def get_stores_count(self, obj):
         return obj.stores.filter(is_active=True).count()

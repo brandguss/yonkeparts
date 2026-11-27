@@ -11,6 +11,19 @@ from apps.common.constants import MX_STATES
 from apps.common.permissions import IsOwnerOrAdmin
 
 from .filters import PartFilter
+
+
+def active_limit_error(user):
+    """Mensaje si el usuario ya llegó al límite de piezas activas de su plan."""
+    from apps.billing.services import can_add_active_part, get_plan
+
+    if can_add_active_part(user):
+        return None
+    plan = get_plan(user)
+    return (
+        f"Tu plan {plan.name} permite {plan.max_active_parts} piezas activas. "
+        "Pausa alguna o mejora tu plan para publicar más."
+    )
 from .models import Category, Make, Part, PartImage
 from .serializers import (
     CategorySerializer,
@@ -88,6 +101,13 @@ class PartViewSet(viewsets.ModelViewSet):
             return PartDetailSerializer
         return PartWriteSerializer
 
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        # Orden por defecto: primero las piezas destacadas (pagadas o del plan)
+        if self.action == "list" and not self.request.query_params.get("ordering"):
+            queryset = queryset.order_by("-is_boosted", "-created_at")
+        return queryset
+
     def _detail(self, part):
         part = Part.objects.with_listing_data().get(pk=part.pk)
         return PartDetailSerializer(part, context=self.get_serializer_context()).data
@@ -124,6 +144,10 @@ class PartViewSet(viewsets.ModelViewSet):
         new_status = request.data.get("status")
         if new_status not in Part.Status.values:
             return Response({"detail": "Estado inválido."}, status=status.HTTP_400_BAD_REQUEST)
+        if new_status == Part.Status.ACTIVE and part.status != Part.Status.ACTIVE:
+            limit_error = active_limit_error(part.seller)
+            if limit_error:
+                return Response({"detail": limit_error}, status=status.HTTP_400_BAD_REQUEST)
         part.status = new_status
         part.save(update_fields=["status", "updated_at"])
         return Response(self._detail(part))
