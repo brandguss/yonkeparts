@@ -1,0 +1,30 @@
+{% extends "notifications/email/base.html" %}
+{% block content %}
+<p style="margin:0 0 16px;">{{ body }}</p>
+<p style="margin:0 0 16px;">
+  <span style="display:inline-block;background:#DCEBEB;color:#215E61;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px;">{{ status }}</span>
+  <span style="font-size:13px;color:#666C76;">Pedido {{ order.code }}</span>
+</p>
+{% if has_qr %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#1D2128;border-radius:10px;margin-bottom:16px;">
+  <tr>
+    <td align="center" style="padding:20px;">
+      <img src="cid:qr" width="200" height="200" alt="Código QR de recolección" style="display:block;background:#ffffff;border-radius:8px;padding:6px;">
+      <p style="margin:14px 0 4px;color:#F4F2F2;font-size:13px;">¿Sin cámara? Dicta tu código de entrega:</p>
+      <p style="margin:0;color:#FF9E20;font-size:30px;font-weight:800;letter-spacing:6px;">{{ pickup_code }}</p>
+    </td>
+  </tr>
+</table>
+<p style="margin:0 0 12px;font-size:13px;"><strong>Recoger en:</strong> {{ order.pickup_address }}</p>
+<p style="margin:0 0 12px;font-size:13px;color:#666C76;">Revisa la pieza antes de entregar el QR o el código. No los compartas con nadie más.</p>
+{% endif %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E2DDDD;border-radius:10px;">
+  {% for item in items %}
+  <tr><td style="padding:8px 14px;{% if not forloop.first %}border-top:1px solid #E2DDDD;{% endif %}">{{ item.quantity }} × {{ item.title }}</td></tr>
+  {% endfor %}
+</table>
+{% if ask_review %}
+<p style="margin:16px 0 0;">Tu calificación ayuda a otros compradores a elegir bien.</p>
+{% endif %}
+{% endblock %}
+{% block button %}{% if ask_review %}Calificar al vendedor{% else %}Ver mi pedido{% endif %}{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "notifications/email/base.html" %}
+{% block content %}
+<p style="margin:0 0 16px;">{{ body }}</p>
+<p style="margin:0 0 16px;font-size:13px;color:#666C76;">
+  Pago con {{ payment.card_brand }} terminación {{ payment.card_last4 }} · Referencia {{ payment.provider_reference }}
+</p>
+{% for order in orders %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E2DDDD;border-radius:10px;margin-bottom:14px;">
+  <tr>
+    <td style="padding:12px 14px;background:#F4F2F2;border-radius:10px 10px 0 0;">
+      <strong>Ticket {{ order.code }}</strong> · {{ order.seller }}
+    </td>
+  </tr>
+  {% for item in order.items %}
+  <tr>
+    <td style="padding:8px 14px;border-top:1px solid #E2DDDD;">
+      {{ item.quantity }} × {{ item.title }}
+      <span style="float:right;font-weight:600;">${{ item.total }}</span>
+    </td>
+  </tr>
+  {% endfor %}
+  <tr>
+    <td style="padding:10px 14px;border-top:2px dashed #E2DDDD;">
+      <strong>Total</strong><span style="float:right;font-weight:800;">${{ order.total }}</span>
+    </td>
+  </tr>
+  {% if order.pickup_address %}
+  <tr>
+    <td style="padding:10px 14px;border-top:1px solid #E2DDDD;font-size:13px;">
+      <strong>Recoger en:</strong> {{ order.pickup_address }}<br>
+      <a href="{{ order.ticket_url }}" style="color:#215E61;font-weight:600;">Ver o imprimir ticket</a>
+    </td>
+  </tr>
+  {% endif %}
+</table>
+{% endfor %}
+<p style="margin:0;font-size:13px;color:#666C76;">
+  Tu código QR y tu código de entrega llegan cuando el vendedor marque la pieza como lista.
+</p>
+{% endblock %}
+{% block button %}Seguir mi pedido{% endblock %}

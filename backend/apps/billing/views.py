@@ -74,6 +74,14 @@ class SubscribeView(APIView):
             )
         except services.BillingError as exc:
             return Response({"detail": exc.message}, status=status.HTTP_402_PAYMENT_REQUIRED)
+        from apps.notifications.models import Notification
+        from apps.notifications.services import notify
+
+        notify(
+            request.user, Notification.Kind.PLAN, f"¡Bienvenido al plan {plan.name}!",
+            f"Vigente hasta el {timezone.localtime(sub.current_period_end):%d/%m/%Y}. Comisión de {plan.commission_percent}% por venta.",
+            link="/panel/plan", icon="fa-bolt",
+        )
         return Response(SubscriptionSerializer(sub).data)
 
 

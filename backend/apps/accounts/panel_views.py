@@ -56,6 +56,7 @@ class AdminStatsView(APIView):
         from apps.orders.models import Order
         from apps.reviews.models import Report
         from apps.stores.models import Store
+        from apps.vehicles.models import VehicleListing
 
         paid_statuses = Order.PAID_STATUSES
         orders = Order.objects.filter(status__in=paid_statuses)
@@ -65,6 +66,7 @@ class AdminStatsView(APIView):
                 "users_active": User.objects.filter(is_active=True).count(),
                 "stores": Store.objects.filter(is_active=True).count(),
                 "parts_active": Part.objects.filter(status=Part.Status.ACTIVE).count(),
+                "vehicles_active": VehicleListing.objects.filter(status="activa").count(),
                 "orders_paid": orders.count(),
                 "orders_in_progress": orders.filter(
                     status__in=[Order.Status.PAID, Order.Status.PREPARING, Order.Status.READY]

@@ -135,6 +135,28 @@ class Command(BaseCommand):
             for doc in LegalDocument.objects.filter(is_current=True, kind__in=LegalDocument.REQUIRED_KINDS):
                 Consent.objects.get_or_create(user=demo_user, document=doc, defaults={"method": "registro"})
 
+        # Garage, autos en venta y una alerta de búsqueda para probar
+        from apps.notifications.models import SavedSearch
+        from apps.vehicles.models import Vehicle, VehicleListing
+
+        buyer = User.objects.get(username="comprador")
+        nissan, vw, chevy = (Make.objects.get(slug=s) for s in ("nissan", "volkswagen", "chevrolet"))
+        Vehicle.objects.get_or_create(owner=buyer, make=nissan, model="Tsuru", year=2010, defaults={"nickname": "El Tsurito", "color": "Blanco"})
+        Vehicle.objects.get_or_create(owner=buyer, make=vw, model="Jetta A4", year=2012, defaults={"engine": "2.0L"})
+        VehicleListing.objects.get_or_create(
+            seller=seller, make=nissan, model="Tsuru", year=2005,
+            defaults={"store": seller_store, "address": seller_addr, "condition": "para_piezas", "documents": "solo_desarme",
+                      "price": Decimal("18000"), "mileage_km": 310000, "color": "Rojo",
+                      "description": "Ideal para desarme: motor completo, transmisión y puertas en buen estado."},
+        )
+        VehicleListing.objects.get_or_create(
+            seller=admin, make=chevy, model="Aveo", year=2014,
+            defaults={"store": official, "address": admin_addr, "condition": "funcional", "documents": "factura_original",
+                      "price": Decimal("98000"), "mileage_km": 128000, "transmission": "automatica", "negotiable": True,
+                      "description": "Un solo dueño, servicios al día."},
+        )
+        SavedSearch.objects.get_or_create(user=buyer, name="Piezas para mi Jetta", defaults={"params": {"make": "volkswagen", "model": "jetta"}})
+
         Banner.objects.get_or_create(
             title="Las piezas que buscas, cerca de ti",
             defaults={"subtitle": "Compra directo a yonkes y tiendas verificadas. Recoge con tu código QR.",

@@ -205,6 +205,10 @@ def process_payment(user, checkout_id, token, card_brand="", card_last4="", hold
         payment.save()
 
         CartItem.objects.filter(user=user, part_id__in=parts.keys()).delete()
+
+        from apps.notifications import events
+
+        events.payment_approved(payment, orders)
         return payment
 
 
@@ -253,6 +257,9 @@ def advance_order(order, user):
     setattr(order, date_field, timezone.now())
     order.save(update_fields=["status", date_field, "updated_at"])
     _event(order, new_status, user, note)
+    from apps.notifications import events
+
+    events.order_advanced(order)
     return order
 
 
@@ -280,6 +287,9 @@ def confirm_pickup(order, user, token="", code=""):
     order.delivered_at = timezone.now()
     order.save(update_fields=["status", "delivered_at", "updated_at"])
     _event(order, Order.Status.DELIVERED, user, "Pieza entregada al comprador. ¡Gracias por tu compra!")
+    from apps.notifications import events
+
+    events.order_delivered(order)
     return order
 
 
@@ -320,4 +330,7 @@ def cancel_order(order, user, reason=""):
         order.save(update_fields=["status", "cancelled_at", "cancel_reason", "updated_at"])
         note = "Pedido cancelado." + (" Reembolso simulado enviado." if was_paid else "")
         _event(order, Order.Status.CANCELLED, user, f"{note} {reason}".strip())
+        from apps.notifications import events
+
+        events.order_cancelled(order, user)
     return order

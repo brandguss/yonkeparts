@@ -119,6 +119,10 @@ class PartViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         part = serializer.save()
+        # Alertas de búsqueda y seguidores de la tienda/vendedor
+        from apps.notifications import events
+
+        events.part_published(part)
         return Response(self._detail(part), status=status.HTTP_201_CREATED)
 
     def update(self, request, *args, **kwargs):

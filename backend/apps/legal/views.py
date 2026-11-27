@@ -155,4 +155,13 @@ class AdminArcoViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
             arco.resolved_by = request.user
             arco.resolved_at = timezone.now()
         arco.save()
+        if arco.user and arco.user.is_active and new_status != "recibida":
+            from apps.notifications.models import Notification
+            from apps.notifications.services import notify
+
+            notify(
+                arco.user, Notification.Kind.ACCOUNT, f"Tu solicitud {arco.folio}: {arco.get_status_display()}",
+                text[:300], link="/panel/perfil#privacidad", icon="fa-user-shield",
+                email={"template": "generic", "subject": f"Solicitud {arco.folio}", "pref": None, "context": {}},
+            )
         return Response(self.get_serializer(arco).data)

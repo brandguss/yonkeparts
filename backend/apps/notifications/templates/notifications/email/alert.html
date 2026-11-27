@@ -1,0 +1,19 @@
+{% extends "notifications/email/base.html" %}
+{% block content %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E2DDDD;border-radius:10px;margin-bottom:16px;">
+  <tr>
+    <td style="padding:16px;">
+      <p style="margin:0 0 4px;color:#215E61;font-weight:700;font-size:14px;">
+        {% if part.make %}{{ part.make.name }} {% endif %}{{ part.vehicle_model }}{% if part.year_from %} {{ part.year_from }}{% if part.year_to and part.year_to != part.year_from %}–{{ part.year_to }}{% endif %}{% endif %}
+      </p>
+      <p style="margin:0 0 8px;font-size:17px;font-weight:600;">{{ part.title }}</p>
+      <p style="margin:0;font-size:22px;font-weight:800;">${{ part.price }}</p>
+      <p style="margin:6px 0 0;font-size:13px;color:#666C76;">{{ part.get_condition_display }} · {{ part.location_city|default:"Sin ubicación" }}{% if part.store %} · {{ part.store.name }}{% endif %}</p>
+    </td>
+  </tr>
+</table>
+{% if search %}
+<p style="margin:0;font-size:13px;color:#666C76;">Te avisamos porque tienes la alerta «{{ search.name }}». Puedes pausarla o borrarla en «Mis alertas».</p>
+{% endif %}
+{% endblock %}
+{% block button %}Ver la pieza{% endblock %}

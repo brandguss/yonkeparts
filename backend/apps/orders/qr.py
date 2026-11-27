@@ -13,3 +13,9 @@ def qr_data_url(data: str) -> str:
     buffer = BytesIO()
     img.save(buffer, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def qr_png_bytes(data: str) -> bytes:
+    """El mismo QR como PNG en bytes (para incrustarlo en correos)."""
+    url = qr_data_url(data)
+    return base64.b64decode(url.split(",", 1)[1])

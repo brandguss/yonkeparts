@@ -4,7 +4,8 @@ from pathlib import Path
 
 from django.db import migrations
 
-CONTENT_DIR = Path(__file__).resolve().parent.parent / "content"
+# v1.0 queda congelada en content/v1.0 (las versiones nuevas van en su propia carpeta)
+CONTENT_DIR = Path(__file__).resolve().parent.parent / "content" / "v1.0"
 
 DOCS = [
     (

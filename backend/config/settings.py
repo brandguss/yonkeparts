@@ -48,6 +48,8 @@ INSTALLED_APPS = [
     "apps.reviews",
     "apps.billing",
     "apps.legal",
+    "apps.notifications",
+    "apps.vehicles",
 ]
 
 MIDDLEWARE = [
@@ -223,6 +225,20 @@ YP = {
     "PENDING_ORDER_TTL_MINUTES": config("PENDING_ORDER_TTL_MINUTES", default=60, cast=int),
 }
 PAYMENT_GATEWAY = config("PAYMENT_GATEWAY", default="mock")
+
+# ---------------------------------------------------------------------------
+# Correo. En desarrollo los correos se imprimen en la terminal de Django.
+# En producción: EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend + datos SMTP
+# (Brevo, SendGrid, Amazon SES, Mailgun o Gmail con contraseña de aplicación).
+# ---------------------------------------------------------------------------
+EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = config("EMAIL_HOST", default="")
+EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
+EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="YonkeParts <no-responder@yonkeparts.mx>")
 
 # ---------------------------------------------------------------------------
 # Datos del responsable (aparecen en Términos y Aviso de Privacidad)

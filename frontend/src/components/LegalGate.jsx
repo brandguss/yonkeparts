@@ -38,7 +38,7 @@ export default function LegalGate() {
     }
   };
 
-  const isUpdate = pending.some((d) => d.version !== "1.0");
+  const isUpdate = pending.some((d) => d.is_update);
   const paths = { terminos: "/terminos", privacidad: "/privacidad" };
 
   return (

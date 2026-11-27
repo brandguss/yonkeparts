@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+</head>
+<body style="margin:0;padding:0;background:#F4F2F2;font-family:Poppins,Segoe UI,Arial,sans-serif;color:#1D2128;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F2F2;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;">
+        <tr>
+          <td style="background:#1D2128;padding:18px 24px;border-bottom:4px solid #FF9E20;">
+            <span style="font-size:20px;font-weight:800;color:#F4F2F2;">Yonke<span style="color:#FF9E20;">Parts</span></span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:28px 24px;font-size:15px;line-height:1.6;">
+            <p style="margin:0 0 6px;color:#666C76;">Hola {{ user.first_name|default:user.username }},</p>
+            <h1 style="margin:0 0 14px;font-size:22px;line-height:1.25;color:#1D2128;">{{ title }}</h1>
+            {% block content %}{% if body %}<p style="margin:0 0 16px;">{{ body }}</p>{% endif %}{% endblock %}
+            {% if link %}
+            <p style="margin:24px 0 0;">
+              <a href="{{ link }}" style="display:inline-block;background:#FF9E20;color:#1D2128;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:8px;">{% block button %}Ver en YonkeParts{% endblock %}</a>
+            </p>
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 24px;background:#F4F2F2;font-size:12px;color:#666C76;line-height:1.5;">
+            Recibes este correo por tu cuenta en YonkeParts. Puedes elegir qué correos recibir en
+            <a href="{{ site }}/notificaciones?tab=preferencias" style="color:#215E61;">tus preferencias de notificación</a>.
+            <br><a href="{{ site }}/privacidad" style="color:#215E61;">Aviso de Privacidad</a> · <a href="{{ site }}/terminos" style="color:#215E61;">Términos</a>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

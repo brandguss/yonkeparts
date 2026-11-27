@@ -10,6 +10,8 @@ from apps.catalog.serializers import CategorySerializer, PartListSerializer
 from apps.catalog.views import PUBLIC_Q
 from apps.common.permissions import IsAdminRole
 from apps.stores.models import Store
+from apps.vehicles.models import VehicleListing
+from apps.vehicles.serializers import VehicleListingListSerializer
 from apps.stores.serializers import StoreMiniSerializer
 
 from .models import Banner, Offer
@@ -45,6 +47,11 @@ class HomeView(APIView):
                     Store.objects.filter(is_active=True, is_official=True)[:4], many=True, context=ctx
                 ).data,
                 "categories": CategorySerializer(Category.objects.all(), many=True).data,
+                "vehicles": VehicleListingListSerializer(
+                    VehicleListing.objects.public().select_related("make", "store", "seller", "address").prefetch_related("images")[:4],
+                    many=True,
+                    context=ctx,
+                ).data,
             }
         )
 

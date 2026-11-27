@@ -55,9 +55,9 @@ class AdminReportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     ordering = ["-created_at"]
 
     def get_queryset(self):
-        return Report.objects.select_related("reporter", "part", "store", "reported_user", "review__author")
+        return Report.objects.select_related("reporter", "part", "store", "reported_user", "review__author", "vehicle__make")
 
-    ACTIONS = ["none", "pause_part", "hide_review", "deactivate_store", "suspend_user"]
+    ACTIONS = ["none", "pause_part", "hide_review", "deactivate_store", "suspend_user", "pause_vehicle"]
 
     @action(detail=True, methods=["post"])
     def resolve(self, request, pk=None):
@@ -77,12 +77,18 @@ class AdminReportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             Part.objects.filter(pk=report.part_id).update(status=Part.Status.PAUSED)
         elif sanction == "hide_review" and report.review:
             Review.objects.filter(pk=report.review_id).update(is_visible=False)
+        elif sanction == "pause_vehicle" and report.vehicle:
+            report.vehicle.status = "pausada"
+            report.vehicle.save(update_fields=["status", "updated_at"])
         elif sanction == "deactivate_store" and report.store:
             report.store.is_active = False
             report.store.save(update_fields=["is_active", "updated_at"])
         elif sanction == "suspend_user":
-            target = report.reported_user or (report.part and report.part.seller) or (
-                report.store and report.store.owner
+            target = (
+                report.reported_user
+                or (report.part and report.part.seller)
+                or (report.vehicle and report.vehicle.seller)
+                or (report.store and report.store.owner)
             )
             if target and not target.is_admin_role:
                 target.is_active = False

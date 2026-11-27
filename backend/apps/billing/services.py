@@ -51,6 +51,8 @@ def usage(user):
         "boosts_used": used_boosts,
         "boosts_included": plan.monthly_boosts,
         "boosts_left": max(plan.monthly_boosts - used_boosts, 0),
+        "vehicle_listings": user.vehicle_listings.filter(status="activa").count(),
+        "max_vehicle_listings": plan.max_vehicle_listings,
     }
 
 

@@ -25,6 +25,7 @@ class Plan(models.Model):
     max_active_parts = models.PositiveIntegerField("piezas activas máx.", null=True, blank=True, help_text="Vacío = ilimitadas")
     max_stores = models.PositiveSmallIntegerField("tiendas máx.", default=1)
     monthly_boosts = models.PositiveSmallIntegerField("destacados incluidos al mes", default=0)
+    max_vehicle_listings = models.PositiveSmallIntegerField("autos anunciados a la vez", default=1)
     has_badge = models.BooleanField("insignia en perfil", default=False)
     has_stats = models.BooleanField("estadísticas de ventas", default=False)
     is_active = models.BooleanField(default=True)

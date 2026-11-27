@@ -50,14 +50,14 @@ class ReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = Report
         fields = [
-            "id", "target_type", "part", "store", "reported_user", "review", "reason", "reason_label",
+            "id", "target_type", "part", "store", "reported_user", "review", "vehicle", "reason", "reason_label",
             "description", "status", "status_label", "resolution_note", "created_at",
         ]
         read_only_fields = ["id", "status", "resolution_note", "created_at"]
 
     def validate(self, attrs):
         target = attrs["target_type"]
-        field = {"part": "part", "store": "store", "user": "reported_user", "review": "review"}[target]
+        field = {"part": "part", "store": "store", "user": "reported_user", "review": "review", "vehicle": "vehicle"}[target]
         if not attrs.get(field):
             raise serializers.ValidationError({field: "Indica qué estás reportando."})
         user = self.context["request"].user
@@ -85,6 +85,8 @@ class AdminReportSerializer(ReportSerializer):
             return f"Tienda: {obj.store.name}"
         if obj.reported_user:
             return f"Usuario: {obj.reported_user.username}"
+        if obj.vehicle:
+            return f"Auto: {obj.vehicle.title}"
         if obj.review:
             return f"Calificación de {obj.review.author.username}: “{obj.review.comment[:60]}”"
         return "Elemento eliminado"

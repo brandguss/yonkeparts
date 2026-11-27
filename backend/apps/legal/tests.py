@@ -35,9 +35,10 @@ class LegalTests(APITestCase):
     def test_new_version_forces_reacceptance_and_blocks_checkout(self):
         token = self._register(accept_terms=True).data["tokens"]["access"]
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
-        LegalDocument.objects.create(kind="terminos", version="1.1", title="Términos", content="Nuevo", is_current=True)
+        LegalDocument.objects.create(kind="terminos", version="9.9", title="Términos", content="Nuevo", is_current=True)
         me = self.client.get("/api/auth/me/").data
-        self.assertEqual([d["version"] for d in me["pending_legal"]], ["1.1"])
+        self.assertEqual([d["version"] for d in me["pending_legal"]], ["9.9"])
+        self.assertTrue(me["pending_legal"][0]["is_update"])
         self.assertEqual(self.client.post("/api/checkout/").status_code, 403)
         self.assertEqual(self.client.post("/api/legal/accept/", {"accept": True}, format="json").status_code, 200)
         self.assertEqual(self.client.get("/api/auth/me/").data["pending_legal"], [])
@@ -46,7 +47,8 @@ class LegalTests(APITestCase):
 
     def test_documents_render_identity(self):
         doc = self.client.get("/api/legal/privacidad/").data
-        self.assertEqual(doc["version"], "1.0")
+        self.assertEqual(doc["version"], "1.1")
+        self.assertIn("Mi garage", self.client.get("/api/legal/terminos/").data["content"])
         self.assertIn("Secretaría Anticorrupción y Buen Gobierno", doc["content"])
         self.assertNotIn("{{", doc["content"])
 

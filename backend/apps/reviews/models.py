@@ -32,6 +32,7 @@ class Report(TimeStampedModel):
         STORE = "store", "Tienda"
         USER = "user", "Usuario"
         REVIEW = "review", "Calificación"
+        VEHICLE = "vehicle", "Auto en venta"
 
     class Reason(models.TextChoices):
         FRAUD = "fraude", "Posible fraude"
@@ -55,6 +56,9 @@ class Report(TimeStampedModel):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="reports_received"
     )
     review = models.ForeignKey(Review, on_delete=models.SET_NULL, null=True, blank=True, related_name="reports")
+    vehicle = models.ForeignKey(
+        "vehicles.VehicleListing", on_delete=models.SET_NULL, null=True, blank=True, related_name="reports"
+    )
     reason = models.CharField("motivo", max_length=20, choices=Reason.choices)
     description = models.TextField("detalle", max_length=1000, blank=True)
     status = models.CharField(max_length=15, choices=Status.choices, default=Status.OPEN, db_index=True)

@@ -55,7 +55,11 @@ class UserSerializer(serializers.ModelSerializer):
         from apps.legal.serializers import LegalDocumentSummarySerializer
         from apps.legal.services import pending_documents
 
-        return LegalDocumentSummarySerializer(pending_documents(obj), many=True).data
+        data = LegalDocumentSummarySerializer(pending_documents(obj), many=True).data
+        accepted_kinds = set(obj.consents.values_list("document__kind", flat=True))
+        for doc in data:
+            doc["is_update"] = doc["kind"] in accepted_kinds  # Ya había aceptado una versión anterior
+        return data
 
     def get_plan(self, obj):
         from apps.billing.services import get_plan

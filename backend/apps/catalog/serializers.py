@@ -122,12 +122,25 @@ class PartDetailSerializer(PartListSerializer):
     whatsapp_link = serializers.SerializerMethodField()
     is_favorite_store = serializers.SerializerMethodField()
     is_favorite_seller = serializers.SerializerMethodField()
+    fits_my_vehicles = serializers.SerializerMethodField()
+
+    def get_fits_my_vehicles(self, obj):
+        """Autos del garage del usuario con los que la pieza parece compatible."""
+        user = self._user()
+        if not user:
+            return None
+        vehicles = list(user.vehicles.select_related("make"))
+        if not vehicles:
+            return None
+        return [
+            {"id": v.id, "label": v.nickname or f"{v.make.name} {v.model} {v.year}"} for v in vehicles if v.fits(obj)
+        ]
 
     class Meta(PartListSerializer.Meta):
         fields = PartListSerializer.Meta.fields + [
             "description", "engine", "part_number", "position", "position_label", "images",
             "seller", "seller_rating", "location", "is_owner", "address_id", "store_id",
-            "whatsapp_link", "is_favorite_store", "is_favorite_seller", "updated_at",
+            "whatsapp_link", "is_favorite_store", "is_favorite_seller", "fits_my_vehicles", "updated_at",
         ]
 
     def get_seller_rating(self, obj):
