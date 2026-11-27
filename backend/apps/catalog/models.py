@@ -135,6 +135,10 @@ class Part(TimeStampedModel):
     location_city = models.CharField(max_length=80, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)
     views_count = models.PositiveIntegerField(default=0)
+    # Si la publicó un empleado de la tienda (el vendedor sigue siendo el dueño)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="parts_created"
+    )
 
     objects = PartQuerySet.as_manager()
 

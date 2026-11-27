@@ -174,12 +174,64 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
             return qs.filter(seller=user).exclude(status=Order.Status.PENDING).exclude(
                 status=Order.Status.CANCELLED, paid_at__isnull=True
             )
+        if self.action == "team":
+            from apps.team.services import stores_with_perm
+
+            qs = qs.filter(store__in=stores_with_perm(user, "can_manage_orders")).exclude(status=Order.Status.PENDING).exclude(
+                status=Order.Status.CANCELLED, paid_at__isnull=True
+            )
+            store = self.request.query_params.get("store")
+            scope = self.request.query_params.get("scope")
+            if store:
+                qs = qs.filter(store__slug=store)
+            if scope == "mine":
+                qs = qs.filter(assigned_to=user)
+            elif scope == "unassigned":
+                qs = qs.filter(assigned_to__isnull=True, status__in=services.OPEN_STATUSES)
+            return qs.select_related("assigned_to")
         if user.is_admin_role:
             return qs
-        return qs.filter(Q(buyer=user) | Q(seller=user))
+        from apps.team.services import stores_with_perm
+
+        return qs.filter(
+            Q(buyer=user) | Q(seller=user) | Q(store__in=stores_with_perm(user, "can_manage_orders"), paid_at__isnull=False)
+        )
 
     def get_serializer_class(self):
-        return OrderListSerializer if self.action in ("list", "sales") else OrderDetailSerializer
+        return OrderListSerializer if self.action in ("list", "sales", "team") else OrderDetailSerializer
+
+    @action(detail=False, methods=["get"])
+    def team(self, request):
+        """/api/orders/team/?store=<slug>&scope=mine|unassigned&status=  — pedidos de las tiendas donde trabajo."""
+        qs = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(qs)
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
+    @action(detail=True, methods=["post"])
+    def assign(self, request, code=None):
+        """POST {user: <id> | null | "me"}"""
+        from django.contrib.auth import get_user_model
+
+        target = request.data.get("user")
+        if target == "me":
+            assignee = request.user
+        elif target in (None, "", "null"):
+            assignee = None
+        else:
+            assignee = get_user_model().objects.filter(pk=target).first()
+            if assignee is None:
+                return Response({"detail": "Usuario no encontrado."}, status=400)
+        return self._run(request, services.assign_order, assignee)
+
+    @action(detail=True, methods=["get"])
+    def assignees(self, request, code=None):
+        """Personas a las que se puede asignar este pedido."""
+        from apps.team.services import order_assignees
+
+        order = self.get_object()
+        if not services.can_manage(order, request.user):
+            return Response({"detail": "Sin permiso."}, status=403)
+        return Response([{"id": u.id, "username": u.username, "name": u.first_name or u.username} for u in order_assignees(order)])
 
     @action(detail=False, methods=["get"])
     def sales(self, request):

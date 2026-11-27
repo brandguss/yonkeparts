@@ -8,7 +8,7 @@ class PlanSerializer(serializers.ModelSerializer):
         model = Plan
         fields = [
             "id", "code", "name", "tagline", "price_monthly", "commission_percent", "max_active_parts",
-            "max_stores", "monthly_boosts", "max_vehicle_listings", "has_badge", "has_stats",
+            "max_stores", "monthly_boosts", "max_vehicle_listings", "max_staff", "has_badge", "has_stats",
         ]
 
 

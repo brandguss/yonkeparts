@@ -66,6 +66,11 @@ class Order(TimeStampedModel):
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     cancel_reason = models.CharField(max_length=200, blank=True)
+    # Equipo: quién atiende el pedido dentro de la tienda
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="assigned_orders"
+    )
+    assigned_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "pedido"

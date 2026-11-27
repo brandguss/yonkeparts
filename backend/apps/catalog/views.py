@@ -8,7 +8,25 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.constants import MX_STATES
-from apps.common.permissions import IsOwnerOrAdmin
+from rest_framework.permissions import SAFE_METHODS, BasePermission
+
+
+class PartEditPermission(BasePermission):
+    """Lectura libre. Editar: vendedor, admin o empleado de la tienda con permiso de piezas."""
+
+    message = "No tienes permiso para modificar esta pieza."
+
+    def has_object_permission(self, request, view, obj):
+        if request.method in SAFE_METHODS:
+            return True
+        user = request.user
+        if not user.is_authenticated:
+            return False
+        if user.is_admin_role or obj.seller_id == user.id:
+            return True
+        from apps.team.services import store_perm
+
+        return bool(obj.store_id and store_perm(user, obj.store, "can_manage_parts"))
 
 from .filters import PartFilter
 
@@ -72,7 +90,7 @@ class PartViewSet(viewsets.ModelViewSet):
     /api/parts/<id>/images/<img_id>/  borrar foto
     """
 
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrAdmin]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, PartEditPermission]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
     filterset_class = PartFilter
     search_fields = []  # La búsqueda se hace con ?q= en PartFilter
@@ -85,14 +103,19 @@ class PartViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if self.action == "list":
             return qs.filter(PUBLIC_Q)
+        if not user.is_authenticated:
+            return qs.filter(PUBLIC_Q) if self.action == "retrieve" else qs.none()
+        from apps.team.services import stores_with_perm
+
+        mine_q = Q(seller=user) | Q(store__in=stores_with_perm(user, "can_manage_parts"))
         if self.action == "mine":
-            return qs.filter(seller=user)
-        if user.is_authenticated and user.is_admin_role:
+            return qs.filter(mine_q)
+        if user.is_admin_role:
             return qs
         if self.action == "retrieve":
-            return qs.filter(PUBLIC_Q | Q(seller=user)) if user.is_authenticated else qs.filter(PUBLIC_Q)
-        # Edición/borrado: solo mis piezas
-        return qs.filter(seller=user) if user.is_authenticated else qs.none()
+            return qs.filter(PUBLIC_Q | mine_q)
+        # Edición/borrado: mis piezas o las de tiendas donde tengo permiso
+        return qs.filter(mine_q)
 
     def get_serializer_class(self):
         if self.action in ("list", "mine"):

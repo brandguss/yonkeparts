@@ -56,11 +56,18 @@ class StoreSerializer(serializers.ModelSerializer):
     map_point = serializers.SerializerMethodField()
     whatsapp_link = serializers.SerializerMethodField()
     plan_badge = serializers.SerializerMethodField()
+    champions = serializers.SerializerMethodField()
+
+    def get_champions(self, obj):
+        from apps.team.serializers import ChampionSerializer
+
+        members = obj.members.filter(status="activo", is_champion=True, user__is_active=True).select_related("user")
+        return ChampionSerializer(members, many=True, context=self.context).data
 
     class Meta:
         model = Store
         fields = [
-            "id", "name", "slug", "description", "logo", "banner", "phone", "whatsapp", "email",
+            "champions", "id", "name", "slug", "description", "logo", "banner", "phone", "whatsapp", "email",
             "address", "location", "owner", "is_verified", "is_official", "is_active",
             "parts_count", "sales_completed", "favorites_count", "rating", "is_owner", "is_favorite",
             "map_point", "whatsapp_link", "plan_badge", "created_at",

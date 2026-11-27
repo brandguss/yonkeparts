@@ -200,9 +200,15 @@ class PartWriteSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get("request")
         if request and request.user.is_authenticated:
-            # Solo puedes usar TUS tiendas y TUS direcciones (o las del dueño si eres admin editando)
+            from django.db.models import Q
+
+            from apps.team.services import stores_with_perm
+
+            # Tiendas: las tuyas o donde eres empleado con permiso de piezas. Direcciones: las del vendedor.
             owner = self.instance.seller if isinstance(self.instance, Part) else request.user
-            self.fields["store"].queryset = Store.objects.filter(owner=owner, is_active=True)
+            self.fields["store"].queryset = Store.objects.filter(
+                Q(owner=owner) | Q(id__in=stores_with_perm(request.user, "can_manage_parts")), is_active=True
+            )
             self.fields["address"].queryset = Address.objects.filter(user=owner)
 
     def validate_title(self, value):
@@ -240,13 +246,20 @@ class PartWriteSerializer(serializers.ModelSerializer):
         if becomes_active and not was_active:
             from .views import active_limit_error
 
-            owner = self.instance.seller if self.instance else self.context["request"].user
+            store = attrs.get("store")
+            owner = self.instance.seller if self.instance else (store.owner if store else self.context["request"].user)
             limit_error = active_limit_error(owner)
             if limit_error:
                 raise serializers.ValidationError({"status": limit_error})
 
-        # Si eligió tienda y no dirección, se usa la dirección de la tienda
+        # Empleado publicando para la tienda de otro: la pieza es del dueño y se ubica en la tienda
         store = attrs.get("store")
+        request = self.context["request"]
+        if store and store.owner_id != request.user.id and self.instance is None:
+            if not store.address_id:
+                raise serializers.ValidationError({"store": "La tienda no tiene dirección registrada. Pídele al dueño que la agregue."})
+            attrs["address"] = store.address
+        # Si eligió tienda y no dirección, se usa la dirección de la tienda
         if not get("address") and store and store.address_id:
             attrs["address"] = store.address
         if not attrs.get("address", getattr(self.instance, "address", None)):
@@ -260,7 +273,10 @@ class PartWriteSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         images = validated_data.pop("uploaded_images", [])
-        part = Part.objects.create(seller=self.context["request"].user, **validated_data)
+        user = self.context["request"].user
+        store = validated_data.get("store")
+        seller = store.owner if store and store.owner_id != user.id else user
+        part = Part.objects.create(seller=seller, created_by=user if seller != user else None, **validated_data)
         self._save_images(part, images)
         return part
 

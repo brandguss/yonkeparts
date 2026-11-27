@@ -49,6 +49,7 @@ def payment_approved(payment, orders):
                 "context": {"order": order, "items": _items(order)},
             },
         )
+        notify_store_team(order)
 
 
 STATUS_COPY = {
@@ -147,4 +148,27 @@ def part_published(part):
             user, K.FOLLOW, f"{who} publicó una pieza nueva", part.title, link=link, icon="fa-heart",
             email={"template": "alert", "subject": f"{who} publicó: {part.title}", "pref": "email_follows",
                    "context": {"part": part, "who": who}},
+        )
+
+
+def order_assigned(order, actor):
+    notify(
+        order.assigned_to, K.SALE, f"Te asignaron el pedido {order.code}",
+        f"{actor.username} te asignó un pedido de {order.store.name if order.store else 'la tienda'}.",
+        link=f"/panel/ventas/{order.code}", icon="fa-user-tag",
+        email={"template": "generic", "subject": f"Te asignaron el pedido {order.code}", "pref": "email_sales", "context": {}},
+    )
+
+
+def notify_store_team(order):
+    """Avisa al equipo con permiso de atender pedidos que entró un pedido nuevo (solo en la app)."""
+    if not order.store_id:
+        return
+    from apps.team.models import StoreMember
+
+    for member in StoreMember.objects.filter(store_id=order.store_id, status="activo", can_manage_orders=True).select_related("user"):
+        notify(
+            member.user, K.SALE, f"Nuevo pedido en {order.store.name}",
+            f"Pedido {order.code} por ${order.total}. Tómalo desde el tablero de pedidos.",
+            link="/panel/pedidos-tienda", icon="fa-clipboard-list",
         )

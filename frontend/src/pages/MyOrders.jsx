@@ -49,6 +49,7 @@ export function OrderList({ fetcher, linkTo, emptyTitle, emptyText, showBuyer })
                   <strong>{o.first_item?.title}{o.items_count > 1 && ` y ${o.items_count - 1} más`}</strong>
                   <small className="muted">
                     Folio {o.code} · {formatDate(o.created_at)} · {showBuyer ? `Comprador: ${o.buyer_username}` : o.store_name || o.seller_username}
+                    {showBuyer && o.assigned_to_username && ` · Atiende: ${o.assigned_to_username}`}
                   </small>
                 </div>
                 <StatusBadge status={o.status} label={o.status_label} />

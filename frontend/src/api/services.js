@@ -72,6 +72,21 @@ export const orderApi = {
     api.post(`/orders/${code}/confirm-pickup/`, { pickup_code: pickupCode }).then((r) => r.data),
   pickupByCode: (pickupCode) => api.post("/orders/pickup-by-code/", { pickup_code: pickupCode }).then((r) => r.data),
   cancel: (code, reason) => api.post(`/orders/${code}/cancel/`, { reason }).then((r) => r.data),
+  // Equipos: pedidos de tiendas donde trabajo y asignación
+  team: (params) => api.get("/orders/team/", { params }).then((r) => r.data),
+  assign: (code, user) => api.post(`/orders/${code}/assign/`, { user }).then((r) => r.data),
+  assignees: (code) => api.get(`/orders/${code}/assignees/`).then((r) => r.data),
+};
+
+export const teamApi = {
+  members: (slug) => api.get(`/team/stores/${slug}/members/`).then((r) => r.data),
+  invite: (slug, payload) => api.post(`/team/stores/${slug}/members/`, payload).then((r) => r.data),
+  updateMember: (id, payload) => api.patch(`/team/members/${id}/`, payload).then((r) => r.data),
+  cancelInvite: (id) => api.delete(`/team/members/${id}/`),
+  dashboard: (slug, days = 30) => api.get(`/team/stores/${slug}/dashboard/`, { params: { days } }).then((r) => r.data),
+  myWork: () => api.get("/team/my-work/").then((r) => r.data),
+  respond: (id, accept) => api.post(`/team/invitations/${id}/respond/`, { accept }).then((r) => r.data),
+  leave: (id) => api.post(`/team/memberships/${id}/leave/`).then((r) => r.data),
 };
 
 export const offerApi = {

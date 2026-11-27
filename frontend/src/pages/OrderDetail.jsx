@@ -6,6 +6,7 @@ import { EmptyState, Loader, Modal, StatusBadge } from "../components/common";
 import OrderTimeline from "../components/OrderTimeline";
 import ReportModal from "../components/ReportModal";
 import { WhatsAppButton } from "../components/social";
+import { AssignControl } from "../components/team";
 import { useToast } from "../context/ToastContext";
 import { formatDate, formatMoney } from "../utils/format";
 
@@ -77,6 +78,9 @@ export default function OrderDetail() {
               </div>
             </section>
           )}
+
+          {/* Equipo de la tienda: quién atiende el pedido */}
+          {!isBuyer && order.store_slug && <AssignControl order={order} onChange={setOrder} />}
 
           {/* Acciones del vendedor */}
           {!isBuyer && (can("advance") || can("confirm_pickup")) && (

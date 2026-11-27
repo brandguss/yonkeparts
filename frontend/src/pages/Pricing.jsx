@@ -42,8 +42,15 @@ export default function Pricing() {
             <i className="fa-solid fa-hand-holding-dollar" aria-hidden="true" />
             <strong>¿Cuándo conviene Pro?</strong>
             <p className="muted">
-              Con el plan Gratis pagas 8% por venta y con Pro 5%. Si vendes más de unos $8,300 al mes, Pro ya te sale más barato, sin contar
-              los destacados.
+              Con el plan Gratis pagas 8% por venta y con Pro 5%. Si vendes más de unos $6,700 al mes, Pro ya te sale más barato, sin contar
+              los destacados ni los lugares para tu equipo. Yonke conviene sobre Pro desde unos $23,400 al mes.
+            </p>
+          </div>
+          <div>
+            <i className="fa-solid fa-people-group" aria-hidden="true" />
+            <strong>Trabaja en equipo</strong>
+            <p className="muted">
+              Invita a tus empleados con su propia cuenta, reparte los pedidos y decide quién ve las ganancias. Sin costo extra por persona.
             </p>
           </div>
           <div>

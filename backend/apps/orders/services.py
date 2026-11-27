@@ -225,8 +225,29 @@ NEXT_STATUS = {
 }
 
 
+def _team_perm(order, user, perm):
+    from apps.team.services import store_perm
+
+    return bool(order.store_id and store_perm(user, order.store, perm))
+
+
 def can_manage(order, user):
-    return user.is_authenticated and (order.seller_id == user.id or user.is_admin_role)
+    """Dueño, admin o miembro activo del equipo de la tienda con permiso de atender pedidos."""
+    if not user.is_authenticated:
+        return False
+    return order.seller_id == user.id or user.is_admin_role or _team_perm(order, user, "can_manage_orders")
+
+
+def can_cancel(order, user):
+    return order.seller_id == user.id or user.is_admin_role or _team_perm(order, user, "can_cancel_orders")
+
+
+def can_assign_others(order, user):
+    return order.seller_id == user.id or user.is_admin_role or _team_perm(order, user, "can_assign_orders")
+
+
+def can_see_finances(order, user):
+    return order.seller_id == user.id or user.is_admin_role or _team_perm(order, user, "can_view_finances")
 
 
 def allowed_actions(order, user):
@@ -237,8 +258,13 @@ def allowed_actions(order, user):
             actions.append("advance")
         if order.status == Order.Status.READY:
             actions.append("confirm_pickup")
-        if order.status in (Order.Status.PAID, Order.Status.PREPARING, Order.Status.READY):
-            actions.append("cancel")
+        if order.status in OPEN_STATUSES:
+            if can_cancel(order, user):
+                actions.append("cancel")
+            if order.assigned_to_id != user.id:
+                actions.append("assign_self")
+            if can_assign_others(order, user):
+                actions.append("assign")
     if order.buyer_id == user.id:
         if order.status == Order.Status.PENDING:
             actions.append("pay")
@@ -255,7 +281,12 @@ def advance_order(order, user):
     new_status, date_field, note = NEXT_STATUS[order.status]
     order.status = new_status
     setattr(order, date_field, timezone.now())
-    order.save(update_fields=["status", date_field, "updated_at"])
+    fields = ["status", date_field, "updated_at"]
+    if order.assigned_to_id is None:
+        # Quien empieza a atender un pedido sin asignar se lo queda
+        order.assigned_to, order.assigned_at = user, timezone.now()
+        fields += ["assigned_to", "assigned_at"]
+    order.save(update_fields=fields)
     _event(order, new_status, user, note)
     from apps.notifications import events
 
@@ -300,11 +331,44 @@ def confirm_pickup_by_code(user, code):
         raise OrderError("El código de entrega tiene 6 dígitos.")
     qs = Order.objects.filter(status=Order.Status.READY, pickup_code=code)
     if not user.is_admin_role:
-        qs = qs.filter(seller=user)
-    order = qs.first()
-    if order is None:
+        from django.db.models import Q
+
+        from apps.team.services import stores_with_perm
+
+        # Mis ventas o las de tiendas donde atiendo pedidos
+        qs = qs.filter(Q(seller=user) | Q(store__in=stores_with_perm(user, "can_manage_orders")))
+    matches = list(qs[:2])
+    if not matches:
         raise OrderError("No hay un pedido listo para recoger con ese código.")
+    if len(matches) > 1:
+        raise OrderError("Ese código coincide con pedidos de varias tiendas. Escanea el QR del comprador.")
+    order = matches[0]
     return confirm_pickup(order, user, code=code)
+
+
+def assign_order(order, actor, assignee):
+    """Asigna (o quita con assignee=None) el pedido a alguien del equipo."""
+    from apps.team.services import order_assignees
+
+    if order.status not in OPEN_STATUSES:
+        raise OrderError("Solo se pueden asignar pedidos pagados que no se han entregado.")
+    if assignee is not None and assignee.id == actor.id:
+        if not can_manage(order, actor):
+            raise OrderError("No puedes tomar este pedido.")
+    elif not can_assign_others(order, actor):
+        raise OrderError("No tienes permiso para asignar pedidos a otras personas.")
+    if assignee is not None and not order_assignees(order).filter(pk=assignee.pk).exists():
+        raise OrderError("Esa persona no puede atender pedidos de esta tienda.")
+    order.assigned_to = assignee
+    order.assigned_at = timezone.now() if assignee else None
+    order.save(update_fields=["assigned_to", "assigned_at", "updated_at"])
+    note = f"Asignado a {assignee.username}." if assignee else "Pedido sin asignar."
+    _event(order, order.status, actor, note)
+    if assignee and assignee.id != actor.id:
+        from apps.notifications import events
+
+        events.order_assigned(order, actor)
+    return order
 
 
 def cancel_order(order, user, reason=""):

@@ -38,6 +38,9 @@ import MyPlan from "./pages/panel/MyPlan";
 import Garage from "./pages/panel/Garage";
 import Alerts from "./pages/panel/Alerts";
 import MyVehicles, { VehicleListingForm } from "./pages/panel/MyVehicles";
+import Team from "./pages/panel/Team";
+import MyWork from "./pages/panel/MyWork";
+import StoreOrders from "./pages/panel/StoreOrders";
 
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminOverview from "./pages/admin/AdminOverview";
@@ -111,6 +114,9 @@ export default function App() {
             <Route path="autos" element={<MyVehicles />} />
             <Route path="autos/publicar" element={<VehicleListingForm />} />
             <Route path="autos/:id/editar" element={<VehicleListingForm />} />
+            <Route path="equipo" element={<Team />} />
+            <Route path="trabajo" element={<MyWork />} />
+            <Route path="pedidos-tienda" element={<StoreOrders />} />
           </Route>
 
           <Route path="/admin" element={<ProtectedRoute role="moderator"><AdminLayout /></ProtectedRoute>}>

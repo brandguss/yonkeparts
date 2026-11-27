@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { errorMessage, fieldErrors } from "../../api/client";
-import { addressApi, catalogApi, storeApi } from "../../api/services";
+import { addressApi, catalogApi, storeApi, teamApi } from "../../api/services";
 import AddressForm from "../../components/AddressForm";
 import { Field, Loader } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
@@ -35,6 +35,7 @@ const EMPTY = {
  */
 export default function PartWizard() {
   const { id } = useParams();
+  const [query] = useSearchParams();
   const editing = Boolean(id);
   const meta = useMeta();
   const toast = useToast();
@@ -53,12 +54,19 @@ export default function PartWizard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loads = [storeApi.mine(), addressApi.list()];
+    const loads = [storeApi.mine(), addressApi.list(), teamApi.myWork().catch(() => ({ stores: [] }))];
     if (editing) loads.push(catalogApi.part(id));
     Promise.all(loads)
-      .then(([myStores, myAddresses, part]) => {
-        setStores(myStores.filter((s) => s.is_active));
+      .then(([myStores, myAddresses, work, part]) => {
+        // Tiendas propias + tiendas donde tengo el privilegio de publicar piezas
+        const teamStores = work.stores
+          .filter((m) => m.can_manage_parts)
+          .map((m) => ({ id: m.store.id, slug: m.store.slug, name: m.store.name, owner: m.owner, team: true }));
+        const all = [...myStores.filter((s) => s.is_active), ...teamStores];
+        setStores(all);
         setAddresses(myAddresses);
+        const preset = all.find((s) => s.slug === query.get("tienda"));
+        if (!part && preset) setForm((f) => ({ ...f, store: preset.id, address: preset.address_detail?.id || "" }));
         if (part) {
           setForm({
             ...EMPTY,
@@ -112,7 +120,7 @@ export default function PartWizard() {
       e.year_to = "El año final no puede ser menor al inicial.";
     if (step === 2) {
       if (!form.price || Number(form.price) < 1) e.price = "Pon un precio.";
-      if (!form.address && !selectedStore?.address_detail) e.address = "Indica dónde está la pieza.";
+      if (!form.address && !selectedStore?.address_detail && !selectedStore?.team) e.address = "Indica dónde está la pieza.";
     }
     return e;
   };
@@ -332,12 +340,18 @@ export default function PartWizard() {
                     type="button"
                     key={s.id}
                     className={`choice-row ${String(form.store) === String(s.id) ? "selected" : ""}`}
-                    onClick={() => setForm({ ...form, store: s.id, address: form.address || s.address_detail?.id || "" })}
+                    onClick={() => setForm({ ...form, store: s.id, address: s.team ? "" : form.address || s.address_detail?.id || "" })}
                   >
-                    <i className="fa-solid fa-store" aria-hidden="true" />
+                    <i className={`fa-solid ${s.team ? "fa-id-badge" : "fa-store"}`} aria-hidden="true" />
                     <span>
                       <strong>{s.name}</strong>
-                      <small>{s.address_detail ? `${s.address_detail.city}, ${s.address_detail.state}` : "Sin dirección"}</small>
+                      <small>
+                        {s.team
+                          ? `Como parte del equipo de @${s.owner}`
+                          : s.address_detail
+                            ? `${s.address_detail.city}, ${s.address_detail.state}`
+                            : "Sin dirección"}
+                      </small>
                     </span>
                   </button>
                 ))}
@@ -351,6 +365,12 @@ export default function PartWizard() {
               </div>
             </Field>
 
+            {selectedStore?.team ? (
+              <p className="note-box">
+                <i className="fa-solid fa-location-dot" aria-hidden="true" /> La pieza se publica a nombre de {selectedStore.name} y se ubica en la
+                dirección de la tienda.
+              </p>
+            ) : (
             <Field label="¿Dónde está la pieza?" error={errors.address} hint="Los compradores solo ven ciudad y colonia. La dirección exacta se comparte después del pago.">
               {addresses.length > 0 && !newAddress && (
                 <div className="choice-list">
@@ -383,6 +403,7 @@ export default function PartWizard() {
                 />
               )}
             </Field>
+            )}
 
             <Field label="Descripción" htmlFor="desc" optional hint="Estado, detalles, si incluye arnés o tornillería, garantía…">
               <textarea id="desc" rows={4} value={form.description} onChange={set("description")} />

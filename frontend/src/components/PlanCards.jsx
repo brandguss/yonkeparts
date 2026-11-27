@@ -7,6 +7,7 @@ const perks = (p) => [
   `${p.max_stores} tienda${p.max_stores > 1 ? "s" : ""}`,
   p.monthly_boosts ? `${p.monthly_boosts} destacados al mes incluidos` : "Destacados por separado",
   `${p.max_vehicle_listings} auto${p.max_vehicle_listings > 1 ? "s" : ""} en venta a la vez`,
+  `${p.max_staff} persona${p.max_staff > 1 ? "s" : ""} en tu equipo`,
   ...(p.has_badge ? [`Insignia ${p.name} en tu perfil y publicaciones`] : []),
   ...(p.has_stats ? ["Resumen de ganancias y comisiones"] : []),
 ];

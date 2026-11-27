@@ -129,6 +129,29 @@ export default function StorePage() {
       />
 
       <div className="container">
+        {store.champions?.length > 0 && (
+          <section className="champions" aria-labelledby="champions-title">
+            <h2 id="champions-title">
+              <i className="fa-solid fa-medal" aria-hidden="true" /> Nuestro equipo
+            </h2>
+            <ul>
+              {store.champions.map((c) => (
+                <li key={c.id}>
+                  <Link to={`/vendedores/${c.username}`} className="champion">
+                    <span className="avatar-sm">{c.avatar ? <img src={c.avatar} alt="" /> : <span>{c.name[0].toUpperCase()}</span>}</span>
+                    <span>
+                      <strong>{c.name}</strong>
+                      <small>
+                        {c.title}
+                        {c.specialty && ` · ${c.specialty}`}
+                      </small>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <nav className="tabs profile-tabs" role="tablist">
           {[
             ["catalogo", "Catálogo", "fa-boxes-stacked"],

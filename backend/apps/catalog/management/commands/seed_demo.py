@@ -131,7 +131,18 @@ class Command(BaseCommand):
         # Los usuarios demo ya aceptaron los documentos legales vigentes
         from apps.legal.models import Consent, LegalDocument
 
-        for demo_user in (admin, seller, User.objects.get(username="comprador")):
+        # Empleado demo en la tienda del vendedor (plan Pro: hasta 3 personas)
+        from apps.team.models import StoreMember
+
+        staff = self._user("empleado", "empleado@yonkeparts.mx", pwd)
+        StoreMember.objects.get_or_create(
+            store=seller_store, user=staff,
+            defaults={"title": "Encargado de mostrador", "is_champion": True, "specialty": "Sistema eléctrico",
+                      "status": "activo", "joined_at": timezone.now(), "invited_by": seller,
+                      "can_manage_orders": True, "can_assign_orders": True, "can_manage_parts": True},
+        )
+
+        for demo_user in (admin, seller, User.objects.get(username="comprador"), staff):
             for doc in LegalDocument.objects.filter(is_current=True, kind__in=LegalDocument.REQUIRED_KINDS):
                 Consent.objects.get_or_create(user=demo_user, document=doc, defaults={"method": "registro"})
 
@@ -163,7 +174,7 @@ class Command(BaseCommand):
                       "cta_text": "Ver ofertas", "link_url": "/buscar?on_offer=true", "created_by": admin},
         )
         self.stdout.write(self.style.SUCCESS(
-            f"Demo lista: {created} piezas nuevas. Usuarios admin / vendedor / comprador con contraseña «{pwd}»."
+            f"Demo lista: {created} piezas nuevas. Usuarios admin / vendedor / comprador / empleado con contraseña «{pwd}»."
         ))
 
     def _user(self, username, email, pwd, role=User.Role.USER, superuser=False):

@@ -69,6 +69,8 @@ class OrderListSerializer(serializers.ModelSerializer):
     buyer_username = serializers.CharField(source="buyer.username", read_only=True)
     seller_username = serializers.CharField(source="seller.username", read_only=True)
     seller_id = serializers.IntegerField(read_only=True)
+    assigned_to_username = serializers.CharField(source="assigned_to.username", read_only=True, default=None)
+    store_slug = serializers.CharField(source="store.slug", read_only=True, default=None)
     store_name = serializers.CharField(source="store.name", read_only=True, default=None)
     items_count = serializers.SerializerMethodField()
     first_item = serializers.SerializerMethodField()
@@ -77,6 +79,7 @@ class OrderListSerializer(serializers.ModelSerializer):
         model = Order
         fields = [
             "code", "checkout_id", "status", "status_label", "buyer_username", "seller_username", "seller_id",
+            "assigned_to_username", "assigned_at", "store_slug",
             "store_name", "total", "items_count", "first_item", "created_at", "paid_at",
         ]
 
@@ -128,8 +131,10 @@ class OrderDetailSerializer(OrderListSerializer):
         return None
 
     def get_commission(self, obj):
-        # El vendedor y el admin ven cuánto se queda la plataforma y cuánto recibe el vendedor
-        if obj.buyer_id == self._user().id and obj.seller_id != self._user().id:
+        # Solo dueño, admin o empleado con privilegio de finanzas ven comisión y ganancia
+        from .services import can_see_finances
+
+        if not can_see_finances(obj, self._user()):
             return None
         return {"percent": obj.commission_percent, "amount": obj.commission_amount, "payout": obj.seller_payout}
 
@@ -153,7 +158,7 @@ class OrderDetailSerializer(OrderListSerializer):
             return "buyer"
         if obj.seller_id == user.id:
             return "seller"
-        return "admin"
+        return "admin" if user.is_admin_role else "staff"
 
     def get_actions(self, obj):
         return allowed_actions(obj, self._user())

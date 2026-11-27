@@ -97,6 +97,12 @@ export default function Navbar() {
                   <Link to="/panel/tiendas">
                     <i className="fa-solid fa-store" aria-hidden="true" /> Mis tiendas
                   </Link>
+                  <Link to="/panel/equipo">
+                    <i className="fa-solid fa-people-group" aria-hidden="true" /> Mi equipo
+                  </Link>
+                  <Link to="/panel/trabajo">
+                    <i className="fa-solid fa-id-badge" aria-hidden="true" /> Donde trabajo
+                  </Link>
                   <Link to="/panel/garage">
                     <i className="fa-solid fa-warehouse" aria-hidden="true" /> Mi garage
                   </Link>

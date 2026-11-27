@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.legal",
     "apps.notifications",
     "apps.vehicles",
+    "apps.team",
 ]
 
 MIDDLEWARE = [
@@ -215,7 +216,7 @@ CORS_ALLOWED_ORIGINS = config(
 # ---------------------------------------------------------------------------
 YP = {
     # Destacado pagado: precio en MXN y días que dura
-    "BOOST_PRICE": config("BOOST_PRICE", default=39, cast=int),
+    "BOOST_PRICE": config("BOOST_PRICE", default=29, cast=int),
     "BOOST_DAYS": config("BOOST_DAYS", default=7, cast=int),
     # Intentos fallidos de código de entrega antes de bloquear el pedido
     "MAX_PICKUP_ATTEMPTS": 8,

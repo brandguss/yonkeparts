@@ -58,13 +58,14 @@ python manage.py seed_demo          # catálogo + usuarios y piezas de prueba
 python manage.py runserver
 ```
 
-`seed_demo` crea tres usuarios con la contraseña `Demo12345!`:
+`seed_demo` crea cuatro usuarios con la contraseña `Demo12345!`:
 
 | Usuario     | Rol                                         |
 |-------------|---------------------------------------------|
 | `admin`     | Administrador (superusuario, tienda oficial) |
 | `vendedor`  | Usuario con la tienda «Yonke El Güero»       |
 | `comprador` | Usuario comprador                            |
+| `empleado`  | Empleado y champion de «Yonke El Güero»      |
 
 Si prefieres empezar vacío: `python manage.py seed_catalog` y `python manage.py createsuperuser`.
 
@@ -226,6 +227,17 @@ python manage.py expire_pending_orders    # cada 15 min: cancela pedidos sin pag
 - **Mi garage** (`/panel/garage`): el usuario registra sus autos (marca, modelo, año, versión, motor, foto y NIV opcional y privado). En el inicio y en el buscador aparecen como accesos rápidos («Buscar para: El Tsurito»), y si no tiene autos se ofrece agregar uno sin salir de la página. En cada pieza se muestra si parece compatible con sus autos.
 - **Autos en venta** (`/autos`): clasificados de autos funcionales, siniestrados o para desarme, con filtros, fotos, mapa y contacto por WhatsApp o teléfono. Son **solo publicidad**: YonkeParts no cobra ni intermedia la compraventa. Límite de anuncios activos por plan: Gratis 1, Pro 5 y Yonke 30. Un auto sin documentos para circular solo se puede anunciar «para desarme».
 
+## Equipos de tienda
+
+- **Mi equipo** (`/panel/equipo`, dueño): invita por usuario o correo, define el puesto, la especialidad y si es *champion*, y activa privilegios por persona: atender pedidos, asignar pedidos, publicar piezas, cancelar pedidos y ver ganancias. Ves a cada persona con sus pedidos en proceso, completados del mes y totales, y puedes darla de baja o de alta. Al dar de baja, sus pedidos abiertos quedan sin asignar.
+- **Donde trabajo** (`/panel/trabajo`, empleado): aceptar o rechazar invitaciones, ver sus tiendas, privilegios y métricas, y salir del equipo. Una persona puede trabajar en varias tiendas.
+- **Pedidos de tiendas** (`/panel/pedidos-tienda`): tablero con pestañas *Sin asignar*, *Mis pedidos* y *Todos*. Cualquiera con «Atender pedidos» puede tomar un pedido; el dueño o quien tiene «Asignar pedidos» lo asigna a otra persona. Quien avanza un pedido sin asignar se lo queda.
+- **Ganancias:** la comisión y lo que recibe la tienda solo los ven el dueño y quien tiene «Ver ganancias», tanto en el pedido como en el tablero.
+- **Piezas:** un empleado con «Publicar piezas» publica a nombre de la tienda; el vendedor es el dueño, la ubicación es la de la tienda y se guarda quién la publicó (`created_by`).
+- **Champions:** aparecen en la página pública de la tienda.
+- **Notificaciones:** invitación, aceptada o rechazada, baja y alta, cambio de privilegios, pedido asignado y pedido nuevo para todo el equipo que atiende pedidos.
+- Lugares por plan (personas distintas en todas tus tiendas): Gratis 1, Pro 3, Yonke 15.
+
 ---
 
 ## Legal y privacidad
@@ -298,6 +310,10 @@ Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
 | `/api/alerts/`                                 | Alertas de búsqueda                      |
 | `/api/garage/` · `/api/garage/<id>/primary/`   | Mi garage                                |
 | `/api/vehicles/` · `/api/vehicles/mine/` · `/api/vehicles/meta/` | Autos en venta         |
+| `/api/team/stores/<slug>/members/` · `dashboard/` | Equipo de la tienda y tablero (dueño)  |
+| `PATCH /api/team/members/<id>/`                | Privilegios, champion, alta y baja       |
+| `GET /api/team/my-work/` · `POST /api/team/invitations/<id>/respond/` · `/api/team/memberships/<id>/leave/` | Donde trabajo e invitaciones |
+| `GET /api/orders/team/` · `POST /api/orders/<folio>/assign/` · `GET assignees/` | Pedidos del equipo y asignación |
 | `/api/panel/...`                               | Administración (users, stores, reports, reviews, banners, orders, stats, revenue, arco) |
 
 Filtros de `/api/parts/`: `has_location`, `q`, `category`, `make`, `model`, `year`, `condition`, `state`, `city`, `price_min`, `price_max`, `store`, `seller`, `on_offer`, `official`, `ordering`, `page`.

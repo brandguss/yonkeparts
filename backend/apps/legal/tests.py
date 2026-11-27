@@ -47,7 +47,7 @@ class LegalTests(APITestCase):
 
     def test_documents_render_identity(self):
         doc = self.client.get("/api/legal/privacidad/").data
-        self.assertEqual(doc["version"], "1.1")
+        self.assertEqual(doc["version"], "1.2")
         self.assertIn("Mi garage", self.client.get("/api/legal/terminos/").data["content"])
         self.assertIn("Secretaría Anticorrupción y Buen Gobierno", doc["content"])
         self.assertNotIn("{{", doc["content"])

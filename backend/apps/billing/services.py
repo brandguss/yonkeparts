@@ -11,6 +11,12 @@ from apps.orders.gateway import get_gateway
 from .models import Boost, Charge, Plan, Subscription
 
 
+def staff_seats_used(user):
+    from apps.team.services import staff_seats_used as seats
+
+    return seats(user)
+
+
 class BillingError(Exception):
     def __init__(self, message):
         self.message = message
@@ -53,6 +59,8 @@ def usage(user):
         "boosts_left": max(plan.monthly_boosts - used_boosts, 0),
         "vehicle_listings": user.vehicle_listings.filter(status="activa").count(),
         "max_vehicle_listings": plan.max_vehicle_listings,
+        "staff": staff_seats_used(user),
+        "max_staff": plan.max_staff,
     }
 
 
