@@ -17,6 +17,8 @@ import StorePage from "./pages/StorePage";
 import SellerPage from "./pages/SellerPage";
 import StoresDirectory from "./pages/StoresDirectory";
 import Pricing from "./pages/Pricing";
+import Notifications from "./pages/Notifications";
+import VehiclesPage, { VehicleDetail } from "./pages/Vehicles";
 import NotFound from "./pages/NotFound";
 import { ArcoRequestPage, LegalDocumentPage } from "./pages/Legal";
 import LegalGate, { StorageNotice } from "./components/LegalGate";
@@ -33,6 +35,9 @@ import Profile from "./pages/panel/Profile";
 import MyOffers from "./pages/panel/MyOffers";
 import Favorites from "./pages/panel/Favorites";
 import MyPlan from "./pages/panel/MyPlan";
+import Garage from "./pages/panel/Garage";
+import Alerts from "./pages/panel/Alerts";
+import MyVehicles, { VehicleListingForm } from "./pages/panel/MyVehicles";
 
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminOverview from "./pages/admin/AdminOverview";
@@ -70,6 +75,9 @@ export default function App() {
           <Route path="/tiendas/:slug" element={<StorePage />} />
           <Route path="/vendedores/:username" element={<SellerPage />} />
           <Route path="/vender" element={<Pricing />} />
+          <Route path="/autos" element={<VehiclesPage />} />
+          <Route path="/autos/:id" element={<VehicleDetail />} />
+          <Route path="/notificaciones" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
           <Route path="/terminos" element={<LegalDocumentPage kind="terminos" />} />
           <Route path="/privacidad" element={<LegalDocumentPage kind="privacidad" />} />
           <Route path="/privacidad/derechos-arco" element={<ArcoRequestPage />} />
@@ -98,6 +106,11 @@ export default function App() {
             <Route path="perfil" element={<Profile />} />
             <Route path="favoritos" element={<Favorites />} />
             <Route path="plan" element={<MyPlan />} />
+            <Route path="garage" element={<Garage />} />
+            <Route path="alertas" element={<Alerts />} />
+            <Route path="autos" element={<MyVehicles />} />
+            <Route path="autos/publicar" element={<VehicleListingForm />} />
+            <Route path="autos/:id/editar" element={<VehicleListingForm />} />
           </Route>
 
           <Route path="/admin" element={<ProtectedRoute role="moderator"><AdminLayout /></ProtectedRoute>}>

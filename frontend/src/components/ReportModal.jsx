@@ -20,7 +20,7 @@ export default function ReportModal({ open, onClose, target }) {
   const [description, setDescription] = useState("");
   const [sending, setSending] = useState(false);
 
-  const field = { part: "part", store: "store", user: "reported_user", review: "review" }[target?.type];
+  const field = { part: "part", store: "store", user: "reported_user", review: "review", vehicle: "vehicle" }[target?.type];
 
   const submit = async (e) => {
     e.preventDefault();

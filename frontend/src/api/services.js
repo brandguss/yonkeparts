@@ -117,6 +117,41 @@ export const legalApi = {
   arco: (payload) => api.post("/legal/arco/", payload).then((r) => r.data),
 };
 
+export const notifApi = {
+  list: (params) => api.get("/notifications/", { params }).then((r) => r.data),
+  summary: () => api.get("/notifications/summary/").then((r) => r.data),
+  read: (ids) => api.post("/notifications/read/", ids ? { ids } : {}).then((r) => r.data),
+  preferences: () => api.get("/notifications/preferences/").then((r) => r.data),
+  updatePreferences: (payload) => api.patch("/notifications/preferences/", payload).then((r) => r.data),
+};
+
+export const alertApi = {
+  list: () => api.get("/alerts/").then((r) => r.data),
+  create: (payload) => api.post("/alerts/", payload).then((r) => r.data),
+  update: (id, payload) => api.patch(`/alerts/${id}/`, payload).then((r) => r.data),
+  remove: (id) => api.delete(`/alerts/${id}/`),
+};
+
+export const garageApi = {
+  list: () => api.get("/garage/").then((r) => r.data),
+  create: (values) => api.post("/garage/", toFormData(values)).then((r) => r.data),
+  update: (id, values) => api.patch(`/garage/${id}/`, toFormData(values)).then((r) => r.data),
+  remove: (id) => api.delete(`/garage/${id}/`),
+  primary: (id) => api.post(`/garage/${id}/primary/`).then((r) => r.data),
+};
+
+export const vehicleApi = {
+  meta: () => api.get("/vehicles/meta/").then((r) => r.data),
+  list: (params) => api.get("/vehicles/", { params }).then((r) => r.data),
+  get: (id) => api.get(`/vehicles/${id}/`).then((r) => r.data),
+  mine: (params) => api.get("/vehicles/mine/", { params }).then((r) => r.data),
+  create: (values) => api.post("/vehicles/", toFormData(values)).then((r) => r.data),
+  update: (id, values) => api.patch(`/vehicles/${id}/`, toFormData(values)).then((r) => r.data),
+  remove: (id) => api.delete(`/vehicles/${id}/`),
+  setStatus: (id, status) => api.post(`/vehicles/${id}/status/`, { status }).then((r) => r.data),
+  deleteImage: (id, imageId) => api.delete(`/vehicles/${id}/images/${imageId}/`).then((r) => r.data),
+};
+
 export const panelApi = {
   arco: (params) => api.get("/panel/arco/", { params }).then((r) => r.data),
   respondArco: (id, payload) => api.post(`/panel/arco/${id}/respond/`, payload).then((r) => r.data),

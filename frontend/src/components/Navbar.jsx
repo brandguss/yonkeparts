@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
+import NotificationBell from "./NotificationBell";
 
 export function Logo() {
   return (
@@ -56,6 +57,9 @@ export default function Navbar() {
           <NavLink to="/tiendas" className="nav-link">
             <i className="fa-solid fa-map-location-dot" aria-hidden="true" /> Tiendas
           </NavLink>
+          <NavLink to="/autos" className="nav-link">
+            <i className="fa-solid fa-car-side" aria-hidden="true" /> Autos
+          </NavLink>
           <NavLink to="/panel/publicar" className="btn btn-accent btn-sm nav-publish">
             <i className="fa-solid fa-plus" aria-hidden="true" /> Publicar pieza
           </NavLink>
@@ -67,6 +71,7 @@ export default function Navbar() {
               </span>
             )}
           </Link>
+          {user && <NotificationBell />}
           {user ? (
             <div className="user-menu" ref={menuRef}>
               <button className="user-btn" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen}>
@@ -91,6 +96,15 @@ export default function Navbar() {
                   </Link>
                   <Link to="/panel/tiendas">
                     <i className="fa-solid fa-store" aria-hidden="true" /> Mis tiendas
+                  </Link>
+                  <Link to="/panel/garage">
+                    <i className="fa-solid fa-warehouse" aria-hidden="true" /> Mi garage
+                  </Link>
+                  <Link to="/panel/alertas">
+                    <i className="fa-solid fa-bell" aria-hidden="true" /> Mis alertas
+                  </Link>
+                  <Link to="/panel/autos">
+                    <i className="fa-solid fa-car-side" aria-hidden="true" /> Mis autos en venta
                   </Link>
                   <Link to="/panel/favoritos">
                     <i className="fa-solid fa-heart" aria-hidden="true" /> Favoritos
@@ -139,6 +153,7 @@ export function Footer() {
           <Link to="/panel/publicar">Vender una pieza</Link>
           <Link to="/panel/tiendas">Abrir mi tienda</Link>
           <Link to="/tiendas">Directorio de tiendas</Link>
+          <Link to="/autos">Autos en venta</Link>
           <Link to="/vender">Planes para vendedores</Link>
         </div>
         <div className="footer-links">

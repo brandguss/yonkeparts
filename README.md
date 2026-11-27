@@ -7,7 +7,8 @@ Marketplace de autopartes nuevas y usadas: vendedores particulares y tiendas (yo
 - **Mapas:** OpenStreetMap con Leaflet (react-leaflet); búsqueda de direcciones con Nominatim.
 - **Despliegue:** Docker Compose (PostgreSQL + Gunicorn + nginx).
 
-Funciones principales: catálogo con filtros y vista de mapa, perfiles de tienda y vendedor con calificaciones,
+Funciones principales: notificaciones en la app y por correo (ticket, estatus, QR y código), alertas de búsqueda,
+reporte mensual, «Mi garage» para buscar piezas compatibles, clasificados de autos, catálogo con filtros y vista de mapa, perfiles de tienda y vendedor con calificaciones,
 favoritos, WhatsApp, carrito, pago de pruebas, ticket, QR **o código de 6 dígitos** para la entrega, planes para
 vendedores con comisión y destacados (ver [docs/MONETIZACION.md](docs/MONETIZACION.md)) y panel de administración.
 
@@ -28,7 +29,9 @@ yonkeparts/
 │       ├── orders/          carrito, checkout, pasarela simulada, pedidos, QR y código de entrega
 │       ├── reviews/         calificaciones (5 estrellas) y reportes
 │       ├── billing/         planes, suscripciones, comisiones, destacados e ingresos
-│       └── legal/           términos, aviso de privacidad, consentimientos y derechos ARCO
+│       ├── legal/           términos, aviso de privacidad, consentimientos y derechos ARCO
+│       ├── notifications/   notificaciones, correos HTML, alertas de búsqueda y reportes
+│       └── vehicles/        Mi garage y clasificados de autos
 ├── frontend/                React + Vite
 │   └── src/
 │       ├── api/             cliente axios con refresh automático de JWT y servicios
@@ -200,6 +203,31 @@ Para conectar una pasarela real (Stripe, Mercado Pago, Conekta, OpenPay) sigue l
 
 ---
 
+## Notificaciones y correo
+
+- **En la app:** campana con contador en la barra superior y bandeja en `/notificaciones` (filtros por tipo, marcar como leídas).
+- **Por correo** (cada usuario elige cuáles en *Notificaciones → Preferencias*):
+  - Comprador: compra confirmada con ticket, «alistando», **«lista para recoger» con el QR incrustado y el código de 6 dígitos**, entregado (con invitación a calificar) y cancelaciones.
+  - Vendedor: nueva venta con su ganancia neta, entrega confirmada, cancelaciones y aviso de vencimiento del plan.
+  - Alertas de búsqueda, novedades de tiendas que sigue y reporte mensual.
+- En desarrollo los correos **se imprimen en la terminal de Django**. Para enviarlos de verdad, llena las variables `EMAIL_*` de `backend/.env` con un proveedor SMTP (Brevo, SendGrid, Amazon SES o Gmail con contraseña de aplicación).
+- **Alertas:** en el buscador, aplica filtros y toca *Crear alerta*; se administran en *Mi panel → Mis alertas*.
+
+Tareas programadas (cron del servidor o *Programador de tareas* de Windows):
+
+```bash
+python manage.py notifications_daily      # diario: plan por vencer y pedidos sin recoger
+python manage.py send_monthly_reports     # día 1 de cada mes: resumen del mes anterior
+python manage.py expire_pending_orders    # cada 15 min: cancela pedidos sin pagar
+```
+
+## Mi garage y autos en venta
+
+- **Mi garage** (`/panel/garage`): el usuario registra sus autos (marca, modelo, año, versión, motor, foto y NIV opcional y privado). En el inicio y en el buscador aparecen como accesos rápidos («Buscar para: El Tsurito»), y si no tiene autos se ofrece agregar uno sin salir de la página. En cada pieza se muestra si parece compatible con sus autos.
+- **Autos en venta** (`/autos`): clasificados de autos funcionales, siniestrados o para desarme, con filtros, fotos, mapa y contacto por WhatsApp o teléfono. Son **solo publicidad**: YonkeParts no cobra ni intermedia la compraventa. Límite de anuncios activos por plan: Gratis 1, Pro 5 y Yonke 30. Un auto sin documentos para circular solo se puede anunciar «para desarme».
+
+---
+
 ## Legal y privacidad
 
 - Páginas: `/terminos`, `/privacidad`, `/privacidad/derechos-arco` y `/cookies` (enlazadas en el pie de página).
@@ -266,6 +294,10 @@ Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
 | `GET /api/legal/` · `/api/legal/<terminos|privacidad|cookies>/` | Documentos legales vigentes |
 | `POST /api/legal/accept/` · `GET/PATCH /api/legal/me/` · `GET /api/legal/my-data/` | Aceptación, privacidad y exportación de datos |
 | `POST /api/legal/arco/`                        | Solicitud de derechos ARCO               |
+| `/api/notifications/` · `summary/` · `read/` · `preferences/` | Notificaciones y preferencias de correo |
+| `/api/alerts/`                                 | Alertas de búsqueda                      |
+| `/api/garage/` · `/api/garage/<id>/primary/`   | Mi garage                                |
+| `/api/vehicles/` · `/api/vehicles/mine/` · `/api/vehicles/meta/` | Autos en venta         |
 | `/api/panel/...`                               | Administración (users, stores, reports, reviews, banners, orders, stats, revenue, arco) |
 
 Filtros de `/api/parts/`: `has_location`, `q`, `category`, `make`, `model`, `year`, `condition`, `state`, `city`, `price_min`, `price_max`, `store`, `seller`, `on_offer`, `official`, `ordering`, `page`.

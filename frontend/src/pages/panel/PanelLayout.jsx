@@ -6,6 +6,9 @@ const LINKS = [
   ["/panel/publicar", "fa-plus", "Publicar pieza"],
   ["/panel/piezas", "fa-boxes-stacked", "Mis piezas"],
   ["/panel/ventas", "fa-cash-register", "Mis ventas"],
+  ["/panel/garage", "fa-warehouse", "Mi garage"],
+  ["/panel/alertas", "fa-bell", "Mis alertas"],
+  ["/panel/autos", "fa-car-side", "Mis autos en venta"],
   ["/panel/tiendas", "fa-store", "Mis tiendas"],
   ["/panel/ofertas", "fa-tags", "Mis ofertas"],
   ["/panel/plan", "fa-bolt", "Mi plan"],
@@ -28,6 +31,9 @@ export default function PanelLayout() {
             <i className={`fa-solid ${icon}`} aria-hidden="true" /> {label}
           </NavLink>
         ))}
+        <NavLink to="/notificaciones">
+          <i className="fa-solid fa-inbox" aria-hidden="true" /> Notificaciones
+        </NavLink>
         <NavLink to="/mis-compras">
           <i className="fa-solid fa-bag-shopping" aria-hidden="true" /> Mis compras
         </NavLink>

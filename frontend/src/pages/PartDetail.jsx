@@ -223,6 +223,20 @@ export default function PartDetail() {
             <p className="muted">Esta pieza no está disponible por ahora.</p>
           )}
 
+          {part.fits_my_vehicles !== null && part.fits_my_vehicles !== undefined && !part.is_owner && (
+            <div className={`fit-box ${part.fits_my_vehicles.length ? "ok" : "no"}`}>
+              <i className={`fa-solid ${part.fits_my_vehicles.length ? "fa-circle-check" : "fa-circle-question"}`} aria-hidden="true" />
+              <div>
+                {part.fits_my_vehicles.length ? (
+                  <strong>Parece compatible con tu {part.fits_my_vehicles.map((v) => v.label).join(", ")}</strong>
+                ) : (
+                  <strong>No coincide con los autos de tu garage</strong>
+                )}
+                <small>Compatibilidad orientativa según marca, modelo y años. Confirma el número de parte con el vendedor.</small>
+              </div>
+            </div>
+          )}
+
           <div className="pickup-note">
             <i className="fa-solid fa-location-dot" aria-hidden="true" />
             <div>

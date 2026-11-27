@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { catalogApi } from "../api/services";
 import { EmptyState, Pagination, SkeletonGrid } from "../components/common";
 import MapView from "../components/MapView";
+import { CreateAlertButton, VehiclePicker } from "../components/garage";
 import { PartGrid } from "../components/PartCard";
 import { fitment, formatMoney } from "../utils/format";
 import useMeta from "../utils/useMeta";
@@ -77,6 +78,20 @@ export default function Search() {
             ))}
           </select>
         </div>
+      </div>
+
+      <div className="search-extras">
+        <VehiclePicker
+          activeParams={Object.fromEntries(params)}
+          onPick={(p) => {
+            const base = Object.fromEntries([...params.entries()].filter(([k]) => !["make", "model", "year", "page"].includes(k)));
+            apply(p ? { ...base, ...p } : base);
+          }}
+        />
+        <CreateAlertButton
+          params={Object.fromEntries(params)}
+          suggestedName={[params.get("q"), params.get("make"), params.get("model"), params.get("year")].filter(Boolean).join(" ")}
+        />
       </div>
 
       <div className="search-layout">

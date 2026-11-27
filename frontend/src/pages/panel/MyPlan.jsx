@@ -97,6 +97,7 @@ export default function MyPlan() {
           <Meter label="Piezas activas" used={usage.active_parts} max={usage.max_active_parts} />
           <Meter label="Tiendas" used={usage.stores} max={usage.max_stores} />
           <Meter label="Destacados del mes" used={usage.boosts_used} max={usage.boosts_included || 0} />
+          <Meter label="Autos en venta" used={usage.vehicle_listings} max={usage.max_vehicle_listings} />
         </div>
       </div>
 

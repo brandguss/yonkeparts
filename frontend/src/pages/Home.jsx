@@ -4,6 +4,8 @@ import { catalogApi } from "../api/services";
 import { EmptyState, SkeletonGrid, VerifiedBadge } from "../components/common";
 import { PartGrid } from "../components/PartCard";
 import useMeta from "../utils/useMeta";
+import { VehiclePicker } from "../components/garage";
+import { VehicleGrid } from "./Vehicles";
 
 /** Buscador en forma de frase: "Busco ___ para un ___ ___ año ___". */
 function VehicleSearch() {
@@ -11,6 +13,11 @@ function VehicleSearch() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ q: "", make: "", model: "", year: "" });
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+
+  const pickVehicle = (p) => {
+    if (!p) return setForm({ ...form, make: "", model: "", year: "" });
+    navigate(`/buscar?${new URLSearchParams({ ...(form.q ? { q: form.q } : {}), ...p })}`);
+  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -43,6 +50,7 @@ function VehicleSearch() {
       <button className="btn btn-accent">
         <i className="fa-solid fa-magnifying-glass" aria-hidden="true" /> Buscar
       </button>
+      <VehiclePicker onPick={pickVehicle} variant="on-dark" />
     </form>
   );
 }
@@ -161,6 +169,18 @@ export default function Home() {
             <h2>Más ofertas</h2>
           </div>
           <PartGrid parts={data.offers} />
+        </section>
+      )}
+
+      {data.vehicles?.length > 0 && (
+        <section className="container section">
+          <div className="section-head">
+            <h2>Autos en venta</h2>
+            <Link to="/autos" className="link">
+              Ver todos los autos
+            </Link>
+          </div>
+          <VehicleGrid items={data.vehicles} />
         </section>
       )}
 

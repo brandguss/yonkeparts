@@ -22,6 +22,7 @@ export default function AdminOverview() {
     ["Usuarios", stats.users, "/admin/usuarios"],
     ["Tiendas activas", stats.stores, "/admin/tiendas"],
     ["Piezas activas", stats.parts_active, "/buscar"],
+    ["Autos en venta", stats.vehicles_active, "/autos"],
     ["Pedidos en proceso", stats.orders_in_progress],
     ["Ventas cobradas", formatMoney(stats.revenue)],
   ];
