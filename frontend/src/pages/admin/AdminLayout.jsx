@@ -12,6 +12,7 @@ export default function AdminLayout() {
     ["/admin/tiendas", "fa-store", "Tiendas"],
     ...(user.is_admin
       ? [
+          ["/admin/ingresos", "fa-sack-dollar", "Ingresos"],
           ["/admin/publicidad", "fa-bullhorn", "Banners del home"],
           ["/admin/ofertas", "fa-tags", "Ofertas y destacados"],
         ]

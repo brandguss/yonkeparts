@@ -68,6 +68,9 @@ export const orderApi = {
   get: (code) => api.get(`/orders/${code}/`).then((r) => r.data),
   advance: (code) => api.post(`/orders/${code}/advance/`).then((r) => r.data),
   confirmPickup: (code, token) => api.post(`/orders/${code}/confirm-pickup/`, { token }).then((r) => r.data),
+  confirmWithCode: (code, pickupCode) =>
+    api.post(`/orders/${code}/confirm-pickup/`, { pickup_code: pickupCode }).then((r) => r.data),
+  pickupByCode: (pickupCode) => api.post("/orders/pickup-by-code/", { pickup_code: pickupCode }).then((r) => r.data),
   cancel: (code, reason) => api.post(`/orders/${code}/cancel/`, { reason }).then((r) => r.data),
 };
 
@@ -80,6 +83,7 @@ export const offerApi = {
 
 export const reviewApi = {
   list: (part) => api.get("/reviews/", { params: { part } }).then((r) => r.data),
+  listBy: (params) => api.get("/reviews/", { params }).then((r) => r.data),
   create: (payload) => api.post("/reviews/", payload).then((r) => r.data),
   update: (id, payload) => api.patch(`/reviews/${id}/`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/reviews/${id}/`),
@@ -89,7 +93,22 @@ export const reportApi = {
   create: (payload) => api.post("/reports/", payload).then((r) => r.data),
 };
 
+export const socialApi = {
+  seller: (username) => api.get(`/sellers/${username}/`).then((r) => r.data),
+  favorites: () => api.get("/favorites/").then((r) => r.data),
+  toggleFavorite: (payload) => api.post("/favorites/toggle/", payload).then((r) => r.data),
+};
+
+export const billingApi = {
+  plans: () => api.get("/plans/").then((r) => r.data),
+  me: () => api.get("/billing/me/").then((r) => r.data),
+  subscribe: (payload) => api.post("/billing/subscribe/", payload).then((r) => r.data),
+  cancel: () => api.post("/billing/cancel/").then((r) => r.data),
+  boost: (payload) => api.post("/billing/boosts/", payload).then((r) => r.data),
+};
+
 export const panelApi = {
+  revenue: (days = 30) => api.get("/panel/revenue/", { params: { days } }).then((r) => r.data),
   stats: () => api.get("/panel/stats/").then((r) => r.data),
   users: (params) => api.get("/panel/users/", { params }).then((r) => r.data),
   updateUser: (id, payload) => api.patch(`/panel/users/${id}/`, payload).then((r) => r.data),

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { catalogApi } from "../api/services";
-import { EmptyState, Loader, Pagination } from "../components/common";
+import { EmptyState, Pagination, SkeletonGrid } from "../components/common";
+import MapView from "../components/MapView";
 import { PartGrid } from "../components/PartCard";
+import { fitment, formatMoney } from "../utils/format";
 import useMeta from "../utils/useMeta";
 
 const FILTER_KEYS = ["q", "category", "make", "model", "year", "condition", "state", "city", "price_min", "price_max", "on_offer", "ordering"];
@@ -15,6 +17,7 @@ export default function Search() {
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
   const page = Number(params.get("page") || 1);
+  const mapMode = params.get("vista") === "mapa";
 
   // Borrador local de filtros (se aplica al presionar "Aplicar")
   const [draft, setDraft] = useState({});
@@ -24,7 +27,9 @@ export default function Search() {
 
   useEffect(() => {
     setLoading(true);
-    const query = Object.fromEntries([...params.entries()].filter(([, v]) => v));
+    const query = Object.fromEntries([...params.entries()].filter(([k, v]) => v && k !== "vista"));
+    // En vista de mapa traemos hasta 60 piezas que tengan ubicación
+    if (params.get("vista") === "mapa") Object.assign(query, { has_location: true, page_size: 60, page: 1 });
     catalogApi
       .parts(query)
       .then(setResult)
@@ -49,6 +54,14 @@ export default function Search() {
       <div className="search-head">
         <h1>{params.get("q") ? `Resultados para “${params.get("q")}”` : "Catálogo de autopartes"}</h1>
         <div className="search-tools">
+          <div className="view-toggle" role="group" aria-label="Vista">
+            <button className={!mapMode ? "active" : ""} onClick={() => apply({ ...Object.fromEntries(params), vista: "" })}>
+              <i className="fa-solid fa-grip" aria-hidden="true" /> Lista
+            </button>
+            <button className={mapMode ? "active" : ""} onClick={() => apply({ ...Object.fromEntries(params), vista: "mapa", page: "" })}>
+              <i className="fa-solid fa-map-location-dot" aria-hidden="true" /> Mapa
+            </button>
+          </div>
           <button className="btn btn-ghost filters-toggle" onClick={() => setShowFilters((s) => !s)}>
             <i className="fa-solid fa-sliders" aria-hidden="true" /> Filtros {activeCount > 0 && `(${activeCount})`}
           </button>
@@ -71,7 +84,7 @@ export default function Search() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              apply({ ...draft, page: "" });
+              apply({ ...draft, vista: params.get("vista") || "", page: "" });
             }}
             className="stack"
           >
@@ -152,7 +165,26 @@ export default function Search() {
 
         <section className="search-results">
           {loading ? (
-            <Loader />
+            <SkeletonGrid count={9} />
+          ) : mapMode ? (
+            <div className="search-map">
+              <p className="muted">
+                {result.count} pieza{result.count !== 1 && "s"} con ubicación. Las de tiendas se ven con pin; las de vendedores particulares, como un área aproximada.
+              </p>
+              <MapView
+                height={520}
+                points={result.results.map((p) => ({
+                  id: p.id,
+                  ...p.map_point,
+                  kind: p.store ? (p.store.is_official ? "official" : "store") : "part",
+                  title: p.title,
+                  subtitle: `${formatMoney(p.final_price)} · ${fitment(p)}`,
+                  image: p.main_image,
+                  link: `/partes/${p.id}`,
+                }))}
+              />
+              <PartGrid parts={result.results.slice(0, 12)} />
+            </div>
           ) : result?.results.length ? (
             <>
               <p className="muted">{result.count} pieza{result.count !== 1 && "s"} encontrada{result.count !== 1 && "s"}</p>

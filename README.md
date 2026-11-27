@@ -4,7 +4,12 @@ Marketplace de autopartes nuevas y usadas: vendedores particulares y tiendas (yo
 
 - **Backend:** Django 5 + Django REST Framework + JWT (SimpleJWT), Argon2 para contraseñas.
 - **Frontend:** React 18 + Vite + React Router, Poppins y Font Awesome.
+- **Mapas:** OpenStreetMap con Leaflet (react-leaflet); búsqueda de direcciones con Nominatim.
 - **Despliegue:** Docker Compose (PostgreSQL + Gunicorn + nginx).
+
+Funciones principales: catálogo con filtros y vista de mapa, perfiles de tienda y vendedor con calificaciones,
+favoritos, WhatsApp, carrito, pago de pruebas, ticket, QR **o código de 6 dígitos** para la entrega, planes para
+vendedores con comisión y destacados (ver [docs/MONETIZACION.md](docs/MONETIZACION.md)) y panel de administración.
 
 ---
 
@@ -20,8 +25,9 @@ yonkeparts/
 │       ├── stores/          tiendas (un usuario puede tener varias)
 │       ├── catalog/         categorías, marcas, piezas, fotos, filtros
 │       ├── marketing/       banners del home y ofertas
-│       ├── orders/          carrito, checkout, pasarela simulada, pedidos y QR
-│       └── reviews/         calificaciones (5 estrellas) y reportes
+│       ├── orders/          carrito, checkout, pasarela simulada, pedidos, QR y código de entrega
+│       ├── reviews/         calificaciones (5 estrellas) y reportes
+│       └── billing/         planes, suscripciones, comisiones, destacados e ingresos
 ├── frontend/                React + Vite
 │   └── src/
 │       ├── api/             cliente axios con refresh automático de JWT y servicios
@@ -77,6 +83,24 @@ python manage.py test apps
 ```
 
 Cubren registro y login, publicación con foto, búsqueda con filtros, pago rechazado y aprobado, avance del pedido, QR, entrega, calificación verificada, reportes y cambio de roles.
+
+---
+
+## Actualizar una copia que ya tenías
+
+```powershell
+cd C:\Proyectos\yonkeparts
+git pull
+cd C:\Proyectos\yonkeparts\backend
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo
+cd C:\Proyectos\yonkeparts\frontend
+npm install
+```
+
+Si quieres los datos demo nuevos (ubicaciones en el mapa, plan Pro del vendedor, pieza destacada) desde cero, borra
+`backend\db.sqlite3` antes de `migrate`.
 
 ---
 
@@ -148,6 +172,10 @@ docker compose exec backend python manage.py expire_pending_orders
 
 El vendedor o el admin pueden cancelar un pedido pagado (reembolso simulado y regreso de stock). El comprador puede cancelar mientras siga en **Pagado**.
 
+Si el comprador no puede mostrar el QR (sin cámara o sin datos), dicta su **código de entrega de 6 dígitos**. El
+vendedor lo escribe en el pedido o en *Mis ventas → Entregar con código*. Tras 8 intentos fallidos la entrega se
+bloquea y hay que contactar a soporte.
+
 ### Tarjetas de prueba
 
 Cualquier fecha futura y cualquier CVC:
@@ -160,6 +188,14 @@ Cualquier fecha futura y cualquier CVC:
 | `4000 0000 0000 0069` | Tarjeta vencida        |
 
 Para conectar una pasarela real (Stripe, Mercado Pago, Conekta, OpenPay) sigue las instrucciones en `backend/apps/orders/gateway.py`.
+
+---
+
+## Mapas
+
+- Cada dirección se puede ubicar en el mapa: botón *Ubicar dirección* (busca con Nominatim), *Usar mi ubicación*, o clic/arrastre del pin.
+- **Tiendas:** el pin se muestra exacto. **Vendedores particulares:** el público ve un punto redondeado a ~1 km, para no exponer su domicilio. La dirección exacta solo aparece en el ticket después de pagar.
+- Los mosaicos vienen de `tile.openstreetmap.org`, que está bien para desarrollo y poco tráfico. En producción cambia `VITE_MAP_TILE_URL` a un proveedor con API key.
 
 ---
 
@@ -207,6 +243,10 @@ Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
 | `/api/orders/` · `/api/orders/sales/`          | Compras y ventas                         |
 | `POST /api/orders/<folio>/advance/` · `confirm-pickup/` · `cancel/` | Proceso del pedido  |
 | `/api/reviews/` · `/api/reports/`              | Calificaciones y reportes                |
-| `/api/panel/...`                               | Administración (users, stores, reports, reviews, banners, orders, stats) |
+| `POST /api/orders/pickup-by-code/`             | Entrega con el código de 6 dígitos       |
+| `GET /api/sellers/<usuario>/`                  | Perfil público de vendedor               |
+| `GET /api/favorites/` · `POST /api/favorites/toggle/` | Favoritos (tiendas y vendedores)  |
+| `GET /api/plans/` · `/api/billing/me/` · `subscribe/` · `cancel/` · `boosts/` | Planes y destacados |
+| `/api/panel/...`                               | Administración (users, stores, reports, reviews, banners, orders, stats, revenue) |
 
-Filtros de `/api/parts/`: `q`, `category`, `make`, `model`, `year`, `condition`, `state`, `city`, `price_min`, `price_max`, `store`, `seller`, `on_offer`, `official`, `ordering`, `page`.
+Filtros de `/api/parts/`: `has_location`, `q`, `category`, `make`, `model`, `year`, `condition`, `state`, `city`, `price_min`, `price_max`, `store`, `seller`, `on_offer`, `official`, `ordering`, `page`.

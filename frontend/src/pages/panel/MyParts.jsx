@@ -4,6 +4,7 @@ import { errorMessage } from "../../api/client";
 import { catalogApi } from "../../api/services";
 import { EmptyState, Loader, Pagination, StatusBadge } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
+import { BoostModal } from "./MyPlan";
 import { fitment, formatMoney } from "../../utils/format";
 
 export default function MyParts() {
@@ -12,6 +13,7 @@ export default function MyParts() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
+  const [boosting, setBoosting] = useState(null);
 
   const load = () => catalogApi.myParts({ status: status || undefined, q: q || undefined, page }).then(setData);
   useEffect(() => {
@@ -97,9 +99,15 @@ export default function MyParts() {
                     <td>{p.stock}</td>
                     <td>
                       <StatusBadge status={p.status} label={p.status_label} />
+                      {p.is_boosted && <span className="badge badge-orange">Destacada</span>}
                     </td>
                     <td>{p.views_count}</td>
                     <td className="row-actions">
+                      {p.status === "activa" && (
+                        <button className={`icon-btn ${p.is_boosted ? "boosted" : ""}`} onClick={() => setBoosting(p)} aria-label={p.is_boosted ? "Extender destacado" : "Destacar"} title={p.is_boosted ? "Destacada: extender" : "Destacar"}>
+                          <i className="fa-solid fa-rocket" aria-hidden="true" />
+                        </button>
+                      )}
                       <Link to={`/panel/piezas/${p.id}/editar`} className="icon-btn" aria-label="Editar">
                         <i className="fa-solid fa-pen" aria-hidden="true" />
                       </Link>
@@ -124,6 +132,7 @@ export default function MyParts() {
           <Pagination page={page} count={data.count} onChange={setPage} />
         </>
       )}
+      <BoostModal part={boosting} onClose={() => setBoosting(null)} onDone={load} />
     </div>
   );
 }

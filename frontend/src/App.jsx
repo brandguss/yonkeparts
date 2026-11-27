@@ -14,6 +14,9 @@ import MyOrders from "./pages/MyOrders";
 import OrderDetail from "./pages/OrderDetail";
 import Ticket from "./pages/Ticket";
 import StorePage from "./pages/StorePage";
+import SellerPage from "./pages/SellerPage";
+import StoresDirectory from "./pages/StoresDirectory";
+import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
 
 import PanelLayout from "./pages/panel/PanelLayout";
@@ -26,6 +29,8 @@ import Sales from "./pages/panel/Sales";
 import DeliverOrder from "./pages/panel/DeliverOrder";
 import Profile from "./pages/panel/Profile";
 import MyOffers from "./pages/panel/MyOffers";
+import Favorites from "./pages/panel/Favorites";
+import MyPlan from "./pages/panel/MyPlan";
 
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminOverview from "./pages/admin/AdminOverview";
@@ -34,6 +39,7 @@ import AdminStores from "./pages/admin/AdminStores";
 import AdminReports from "./pages/admin/AdminReports";
 import AdminReviews from "./pages/admin/AdminReviews";
 import AdminBanners from "./pages/admin/AdminBanners";
+import AdminRevenue from "./pages/admin/AdminRevenue";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -52,11 +58,15 @@ export default function App() {
       <ScrollToTop />
       {!bare && <Navbar />}
       <main className={bare ? "" : "app-main"}>
+        <div className="page-transition" key={pathname.split("/").slice(0, 3).join("/")}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/buscar" element={<Search />} />
           <Route path="/partes/:id" element={<PartDetail />} />
+          <Route path="/tiendas" element={<StoresDirectory />} />
           <Route path="/tiendas/:slug" element={<StorePage />} />
+          <Route path="/vendedores/:username" element={<SellerPage />} />
+          <Route path="/vender" element={<Pricing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Register />} />
 
@@ -79,6 +89,8 @@ export default function App() {
             <Route path="entregar/:code" element={<DeliverOrder />} />
             <Route path="ofertas" element={<MyOffers />} />
             <Route path="perfil" element={<Profile />} />
+            <Route path="favoritos" element={<Favorites />} />
+            <Route path="plan" element={<MyPlan />} />
           </Route>
 
           <Route path="/admin" element={<ProtectedRoute role="moderator"><AdminLayout /></ProtectedRoute>}>
@@ -88,12 +100,14 @@ export default function App() {
             <Route path="reportes" element={<AdminReports />} />
             <Route path="calificaciones" element={<AdminReviews />} />
             <Route path="publicidad" element={<AdminBanners />} />
+            <Route path="ingresos" element={<AdminRevenue />} />
             <Route path="ofertas" element={<MyOffers admin />} />
           </Route>
 
           <Route path="/inicio" element={<Navigate to="/" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </div>
       </main>
       {!bare && <Footer />}
     </>

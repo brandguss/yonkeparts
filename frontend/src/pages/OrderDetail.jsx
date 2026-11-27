@@ -4,6 +4,7 @@ import { errorMessage } from "../api/client";
 import { orderApi } from "../api/services";
 import { EmptyState, Loader, Modal, StatusBadge } from "../components/common";
 import OrderTimeline from "../components/OrderTimeline";
+import { WhatsAppButton } from "../components/social";
 import { useToast } from "../context/ToastContext";
 import { formatDate, formatMoney } from "../utils/format";
 
@@ -66,8 +67,11 @@ export default function OrderDetail() {
               <img src={order.qr.image} alt={`Código QR para recoger el pedido ${order.code}`} />
               <div>
                 <h2>Tu pieza está lista</h2>
-                <p>Muestra este código al vendedor cuando recojas. Al escanearlo, el pedido se marcará como entregado.</p>
-                <p className="muted small">Folio {order.code}. No compartas este código con nadie más.</p>
+                <p>Muestra este QR al vendedor cuando recojas. Si no puede escanearlo, díctale tu código de entrega:</p>
+                <p className="pickup-code" aria-label={`Código de entrega ${order.qr.code.split("").join(" ")}`}>
+                  {order.qr.code.slice(0, 3)} {order.qr.code.slice(3)}
+                </p>
+                <p className="muted small">Folio {order.code}. No compartas el QR ni el código con nadie más.</p>
               </div>
             </section>
           )}
@@ -84,22 +88,33 @@ export default function OrderDetail() {
               {can("confirm_pickup") && (
                 <div className="stack">
                   <p>
-                    Escanea el QR del comprador con la cámara de tu celular: se abrirá la página de entrega. Si no puedes
-                    escanearlo, pega aquí el enlace o código que te muestre.
+                    Escanea el QR del comprador con la cámara de tu celular: se abrirá la página de entrega. Si no se
+                    puede escanear, pídele su <strong>código de entrega de 6 dígitos</strong>.
                   </p>
-                  <div className="row">
-                    <input placeholder="Enlace o código del QR" value={pickupToken} onChange={(e) => setPickupToken(e.target.value)} />
-                    <button
-                      className="btn btn-dark"
-                      disabled={busy || !pickupToken}
-                      onClick={() => {
-                        const token = pickupToken.includes("t=") ? new URL(pickupToken).searchParams.get("t") : pickupToken.trim();
-                        run(() => orderApi.confirmPickup(order.code, token), "Entrega confirmada.");
+                  <form
+                    className="row"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const digits = pickupToken.replace(/\D/g, "");
+                      run(() => orderApi.confirmWithCode(order.code, digits), "Entrega confirmada.");
+                    }}
+                  >
+                    <input
+                      className="code-input"
+                      inputMode="numeric"
+                      maxLength={7}
+                      placeholder="000 000"
+                      value={pickupToken}
+                      onChange={(e) => {
+                        const d = e.target.value.replace(/\D/g, "").slice(0, 6);
+                        setPickupToken(d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d);
                       }}
-                    >
+                      aria-label="Código de entrega"
+                    />
+                    <button className="btn btn-dark" disabled={busy || pickupToken.replace(/\D/g, "").length !== 6}>
                       Confirmar entrega
                     </button>
-                  </div>
+                  </form>
                 </div>
               )}
             </section>
@@ -138,6 +153,33 @@ export default function OrderDetail() {
         </div>
 
         <aside className="stack">
+          {order.contact_whatsapp && (
+            <WhatsAppButton
+              href={order.contact_whatsapp}
+              label={isBuyer ? "Escribir al vendedor" : "Escribir al comprador"}
+              block
+            />
+          )}
+          {order.commission && (
+            <section className="card">
+              <h2>Tu ganancia</h2>
+              <div className="summary-row">
+                <span>Venta</span>
+                <span>{formatMoney(order.total)}</span>
+              </div>
+              <div className="summary-row">
+                <span>Comisión YonkeParts ({Number(order.commission.percent)}%)</span>
+                <span>−{formatMoney(order.commission.amount)}</span>
+              </div>
+              <div className="summary-row total">
+                <span>Recibes</span>
+                <strong>{formatMoney(order.commission.payout)}</strong>
+              </div>
+              <Link to="/panel/plan" className="link small">
+                Baja tu comisión con un plan Pro
+              </Link>
+            </section>
+          )}
           {order.pickup_address && (
             <section className="card">
               <h2>Dónde recoger</h2>

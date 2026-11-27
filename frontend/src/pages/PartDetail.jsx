@@ -3,7 +3,9 @@ import { Link, useParams } from "react-router-dom";
 import { errorMessage } from "../api/client";
 import { catalogApi, reviewApi } from "../api/services";
 import { EmptyState, Field, Loader, StarRating, StatusBadge, VerifiedBadge } from "../components/common";
+import MapView from "../components/MapView";
 import ReportModal from "../components/ReportModal";
+import { FavoriteButton, PlanBadge, WhatsAppButton } from "../components/social";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
@@ -237,15 +239,34 @@ export default function PartDetail() {
                 <i className="fa-solid fa-store" aria-hidden="true" /> {part.store.name}
               </Link>
             ) : (
-              <span className="seller-name">
-                <i className="fa-solid fa-user" aria-hidden="true" /> {part.seller.username}
-              </span>
+              <Link to={`/vendedores/${part.seller.username}`} className="seller-name">
+                <i className="fa-solid fa-user" aria-hidden="true" /> {part.seller.first_name || part.seller.username}
+              </Link>
             )}
             {(part.store?.is_verified || part.store?.is_official || part.seller.is_verified) && (
               <VerifiedBadge official={part.store?.is_official} />
             )}
+            <PlanBadge name={part.seller_badge} />
             {part.seller_rating.count > 0 && <StarRating value={part.seller_rating.avg} count={part.seller_rating.count} size="sm" />}
-            <small className="muted">Vende en YonkeParts desde {formatDate(part.seller.date_joined)}</small>
+            <small className="muted">
+              Vende en YonkeParts desde {formatDate(part.seller.date_joined)}
+              {part.store && (
+                <>
+                  {" · "}
+                  <Link to={`/vendedores/${part.seller.username}`}>Ver perfil del vendedor</Link>
+                </>
+              )}
+            </small>
+            {!part.is_owner && (
+              <div className="seller-actions-row">
+                <WhatsAppButton href={part.whatsapp_link} label="Preguntar por WhatsApp" />
+                {part.store ? (
+                  <FavoriteButton store={part.store.slug} initial={part.is_favorite_store} compact />
+                ) : (
+                  <FavoriteButton seller={part.seller.username} initial={part.is_favorite_seller} compact />
+                )}
+              </div>
+            )}
           </div>
 
           {user && !part.is_owner && (
@@ -271,6 +292,33 @@ export default function PartDetail() {
             <h3>Descripción del vendedor</h3>
             <p>{part.description}</p>
           </div>
+        )}
+      </section>
+
+      <section className="part-location">
+        <h2>Dónde está la pieza</h2>
+        {part.map_point ? (
+          <>
+            <MapView
+              height={340}
+              points={[
+                {
+                  id: part.id,
+                  ...part.map_point,
+                  kind: part.store ? (part.store.is_official ? "official" : "store") : "part",
+                  title: part.store ? part.store.name : part.title,
+                  subtitle: part.location ? `${part.location.neighborhood ? part.location.neighborhood + ", " : ""}${part.location.city}` : "",
+                },
+              ]}
+            />
+            <small className="muted">
+              {part.map_point.approx
+                ? "Ubicación aproximada (1 km a la redonda). La dirección exacta aparece en tu ticket al pagar."
+                : "Ubicación de la tienda. La dirección completa también aparece en tu ticket al pagar."}
+            </small>
+          </>
+        ) : (
+          <p className="muted">El vendedor no marcó la ubicación en el mapa.</p>
         )}
       </section>
 

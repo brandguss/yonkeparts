@@ -79,7 +79,10 @@ export default function Ticket() {
         {order.qr ? (
           <div className="ticket-qr">
             <img src={order.qr.image} alt="Código QR de recolección" />
-            <small>Presenta este código al recoger tu pieza.</small>
+            <small>Presenta este QR al recoger tu pieza, o dicta tu código de entrega:</small>
+            <strong className="pickup-code small">
+              {order.qr.code.slice(0, 3)} {order.qr.code.slice(3)}
+            </strong>
           </div>
         ) : order.status === "entregada" ? (
           <p className="ticket-note">

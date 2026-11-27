@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { catalogApi } from "../api/services";
-import { EmptyState, Loader, VerifiedBadge } from "../components/common";
+import { EmptyState, SkeletonGrid, VerifiedBadge } from "../components/common";
 import { PartGrid } from "../components/PartCard";
 import useMeta from "../utils/useMeta";
 
@@ -67,6 +67,14 @@ function Hero({ banner }) {
             </Link>
           ))}
         <VehicleSearch />
+        <div className="hero-links">
+          <Link to="/tiendas" className="btn btn-outline-light">
+            <i className="fa-solid fa-map-location-dot" aria-hidden="true" /> Ver tiendas en el mapa
+          </Link>
+          <Link to="/buscar?vista=mapa" className="btn btn-outline-light">
+            <i className="fa-solid fa-location-crosshairs" aria-hidden="true" /> Piezas cerca de mí
+          </Link>
+        </div>
       </div>
     </section>
   );
@@ -88,7 +96,12 @@ export default function Home() {
         </EmptyState>
       </div>
     );
-  if (!data) return <Loader />;
+  if (!data)
+    return (
+      <div className="container section">
+        <SkeletonGrid />
+      </div>
+    );
 
   const [mainBanner, ...otherBanners] = data.banners;
 
@@ -108,7 +121,7 @@ export default function Home() {
       {data.featured.length > 0 && (
         <section className="container section">
           <div className="section-head">
-            <h2>Ofertas destacadas</h2>
+            <h2>Destacados</h2>
             <Link to="/buscar?on_offer=true" className="link">
               Ver todas las ofertas
             </Link>
@@ -155,6 +168,9 @@ export default function Home() {
         <section className="container section">
           <div className="section-head">
             <h2>Tiendas oficiales</h2>
+            <Link to="/tiendas" className="link">
+              Ver todas las tiendas en el mapa
+            </Link>
           </div>
           <div className="store-row">
             {data.official_stores.map((s) => (
@@ -174,9 +190,14 @@ export default function Home() {
             <h2>¿Tienes piezas paradas en el patio?</h2>
             <p>Publícalas en tres pasos. Tú decides si van a tu nombre o a una de tus tiendas.</p>
           </div>
-          <Link to="/panel/publicar" className="btn btn-accent btn-lg">
-            Publicar una pieza
-          </Link>
+          <div className="row">
+            <Link to="/panel/publicar" className="btn btn-accent btn-lg">
+              Publicar una pieza
+            </Link>
+            <Link to="/vender" className="btn btn-outline-light btn-lg">
+              Ver planes
+            </Link>
+          </div>
         </div>
       </section>
     </>

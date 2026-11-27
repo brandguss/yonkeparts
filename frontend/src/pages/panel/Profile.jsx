@@ -1,26 +1,101 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { errorMessage, fieldErrors } from "../../api/client";
 import { authApi } from "../../api/services";
 import { Field, PasswordInput, PasswordStrength, VerifiedBadge } from "../../components/common";
+import { PlanBadge } from "../../components/social";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { ROLE_LABELS } from "../../utils/format";
 
+/** Foto de perfil: vista previa inmediata, cambiar o quitar. */
+function AvatarUploader() {
+  const { user, setUser } = useAuth();
+  const toast = useToast();
+  const inputRef = useRef(null);
+  const [file, setFile] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
+
+  const pick = (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!f.type.startsWith("image/")) return toast.error("Elige una imagen (JPG, PNG o WEBP).");
+    if (f.size > 5 * 1024 * 1024) return toast.error("La foto debe pesar máximo 5 MB.");
+    setFile(f);
+  };
+
+  const save = async (avatar) => {
+    setSaving(true);
+    try {
+      setUser(await authApi.updateMe({ avatar }));
+      setFile(null);
+      toast.success(avatar ? "Foto de perfil actualizada." : "Foto de perfil eliminada.");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const shown = preview || user.avatar;
+
+  return (
+    <div className="avatar-uploader">
+      <button type="button" className="avatar-circle" onClick={() => inputRef.current.click()} aria-label="Cambiar foto de perfil">
+        {shown ? <img src={shown} alt="" /> : <span>{user.username[0].toUpperCase()}</span>}
+        <span className="avatar-overlay">
+          <i className="fa-solid fa-camera" aria-hidden="true" />
+        </span>
+      </button>
+      <input ref={inputRef} type="file" accept="image/*" hidden onChange={pick} />
+      <div className="stack-sm">
+        <strong>Foto de perfil</strong>
+        <small className="muted">Aparece en tus publicaciones, reseñas y en tu perfil público. JPG, PNG o WEBP de hasta 5 MB.</small>
+        <div className="row">
+          {file ? (
+            <>
+              <button type="button" className="btn btn-accent btn-sm" disabled={saving} onClick={() => save(file)}>
+                {saving ? "Subiendo…" : "Guardar foto"}
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFile(null)}>
+                Cancelar
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn btn-dark btn-sm" onClick={() => inputRef.current.click()}>
+                <i className="fa-solid fa-upload" aria-hidden="true" /> {user.avatar ? "Cambiar foto" : "Subir foto"}
+              </button>
+              {user.avatar && (
+                <button type="button" className="btn btn-ghost btn-sm danger" disabled={saving} onClick={() => save("")}>
+                  Quitar
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Profile() {
   const { user, setUser } = useAuth();
   const toast = useToast();
-  const [form, setForm] = useState({ first_name: user.first_name, last_name: user.last_name, phone: user.phone, avatar: null });
+  const [form, setForm] = useState({ first_name: user.first_name, last_name: user.last_name, phone: user.phone, whatsapp: user.whatsapp || "" });
   const [pwd, setPwd] = useState({ current_password: "", new_password: "", new_password2: "" });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   const saveProfile = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...form };
-      if (!payload.avatar) delete payload.avatar;
-      setUser(await authApi.updateMe(payload));
+      setUser(await authApi.updateMe(form));
       toast.success("Perfil actualizado.");
     } catch (err) {
       toast.error(errorMessage(err));
@@ -43,24 +118,32 @@ export default function Profile() {
 
   return (
     <div className="stack">
-      <h1>Mi perfil</h1>
+      <div className="page-head">
+        <h1>Mi perfil</h1>
+        <Link to={`/vendedores/${user.username}`} className="btn btn-ghost btn-sm">
+          <i className="fa-regular fa-eye" aria-hidden="true" /> Ver mi perfil público
+        </Link>
+      </div>
       <div className="card">
-        <p>
-          <strong>@{user.username}</strong> · {user.email} · {ROLE_LABELS[user.role]} {user.is_verified && <VerifiedBadge />}
+        <AvatarUploader />
+        <p className="profile-line">
+          <strong>@{user.username}</strong> <span className="muted">{user.email}</span> <span className="badge badge-muted">{ROLE_LABELS[user.role]}</span>
+          {user.is_verified && <VerifiedBadge />}
+          {user.plan?.has_badge && <PlanBadge name={user.plan.name} />}
         </p>
         <form onSubmit={saveProfile} className="stack">
           <div className="grid-2">
             <Field label="Nombre" htmlFor="fn">
-              <input id="fn" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} />
+              <input id="fn" value={form.first_name} onChange={set("first_name")} />
             </Field>
             <Field label="Apellidos" htmlFor="ln">
-              <input id="ln" value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} />
+              <input id="ln" value={form.last_name} onChange={set("last_name")} />
             </Field>
-            <Field label="Teléfono" htmlFor="ph" hint="Se comparte con tus compradores cuando pagan.">
-              <input id="ph" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <Field label="Teléfono" htmlFor="ph" optional hint="Se comparte con tus compradores cuando pagan.">
+              <input id="ph" inputMode="tel" value={form.phone} onChange={set("phone")} />
             </Field>
-            <Field label="Foto de perfil" htmlFor="av">
-              <input id="av" type="file" accept="image/*" onChange={(e) => setForm({ ...form, avatar: e.target.files[0] })} />
+            <Field label="WhatsApp" htmlFor="wa" optional hint="10 dígitos. Si lo llenas, tus publicaciones muestran un botón para escribirte.">
+              <input id="wa" inputMode="tel" placeholder="656 123 4567" value={form.whatsapp} onChange={set("whatsapp")} />
             </Field>
           </div>
           <button className="btn btn-dark" disabled={saving}>

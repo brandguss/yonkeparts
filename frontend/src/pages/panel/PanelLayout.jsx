@@ -8,6 +8,8 @@ const LINKS = [
   ["/panel/ventas", "fa-cash-register", "Mis ventas"],
   ["/panel/tiendas", "fa-store", "Mis tiendas"],
   ["/panel/ofertas", "fa-tags", "Mis ofertas"],
+  ["/panel/plan", "fa-bolt", "Mi plan"],
+  ["/panel/favoritos", "fa-heart", "Favoritos"],
   ["/panel/direcciones", "fa-location-dot", "Direcciones"],
   ["/panel/perfil", "fa-user-gear", "Mi perfil"],
 ];

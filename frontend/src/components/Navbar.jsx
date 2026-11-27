@@ -53,12 +53,19 @@ export default function Navbar() {
           />
         </form>
         <nav className="nav-actions">
+          <NavLink to="/tiendas" className="nav-link">
+            <i className="fa-solid fa-map-location-dot" aria-hidden="true" /> Tiendas
+          </NavLink>
           <NavLink to="/panel/publicar" className="btn btn-accent btn-sm nav-publish">
             <i className="fa-solid fa-plus" aria-hidden="true" /> Publicar pieza
           </NavLink>
           <Link to="/carrito" className="icon-btn cart-btn" aria-label={`Carrito, ${cart.count} piezas`}>
             <i className="fa-solid fa-cart-shopping" aria-hidden="true" />
-            {cart.count > 0 && <span className="cart-count">{cart.count}</span>}
+            {cart.count > 0 && (
+              <span className="cart-count" key={cart.count}>
+                {cart.count}
+              </span>
+            )}
           </Link>
           {user ? (
             <div className="user-menu" ref={menuRef}>
@@ -84,6 +91,12 @@ export default function Navbar() {
                   </Link>
                   <Link to="/panel/tiendas">
                     <i className="fa-solid fa-store" aria-hidden="true" /> Mis tiendas
+                  </Link>
+                  <Link to="/panel/favoritos">
+                    <i className="fa-solid fa-heart" aria-hidden="true" /> Favoritos
+                  </Link>
+                  <Link to="/panel/plan">
+                    <i className="fa-solid fa-bolt" aria-hidden="true" /> Mi plan {user.plan?.has_badge && <span className="plan-badge">{user.plan.name}</span>}
                   </Link>
                   {user.is_moderator && (
                     <Link to="/admin">
@@ -125,6 +138,8 @@ export function Footer() {
           <Link to="/buscar?on_offer=true">Ofertas</Link>
           <Link to="/panel/publicar">Vender una pieza</Link>
           <Link to="/panel/tiendas">Abrir mi tienda</Link>
+          <Link to="/tiendas">Directorio de tiendas</Link>
+          <Link to="/vender">Planes para vendedores</Link>
         </div>
         <small>© {new Date().getFullYear()} YonkeParts</small>
       </div>

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { fitment, formatMoney } from "../utils/format";
 import { StarRating, VerifiedBadge } from "./common";
+import { PlanBadge } from "./social";
 
 /**
  * Tarjeta de pieza con forma de etiqueta de inventario de yonke:
@@ -19,6 +20,11 @@ export default function PartCard({ part }) {
           </div>
         )}
         {hasOffer && <span className="offer-ribbon">-{part.offer.discount_percent}%</span>}
+        {part.is_boosted && (
+          <span className="boost-chip">
+            <i className="fa-solid fa-rocket" aria-hidden="true" /> Destacado
+          </span>
+        )}
         <span className={`condition-chip cond-${part.condition}`}>{part.condition_label}</span>
       </div>
       <div className="part-tag-body">
@@ -39,6 +45,7 @@ export default function PartCard({ part }) {
           <div className="part-store">
             <i className="fa-solid fa-store" aria-hidden="true" /> {part.store.name}
             {(part.store.is_verified || part.store.is_official) && <VerifiedBadge official={part.store.is_official} />}
+            <PlanBadge name={part.seller_badge} />
           </div>
         )}
       </div>
@@ -49,8 +56,10 @@ export default function PartCard({ part }) {
 export function PartGrid({ parts }) {
   return (
     <div className="part-grid">
-      {parts.map((p) => (
-        <PartCard key={p.id} part={p} />
+      {parts.map((p, i) => (
+        <div key={p.id} className="grid-item" style={{ "--i": Math.min(i, 11) }}>
+          <PartCard part={p} />
+        </div>
       ))}
     </div>
   );
