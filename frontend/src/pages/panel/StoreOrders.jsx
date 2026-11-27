@@ -52,7 +52,7 @@ export default function StoreOrders() {
     setBusy(order.code);
     try {
       await orderApi.assign(order.code, "me");
-      toast.success(`Tomaste el pedido ${order.code}.`);
+      toast.success(`Tomaste el pedido ${order.code}.`, "take");
       load();
     } catch (err) {
       toast.error(errorMessage(err));

@@ -3,13 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { notifApi } from "../api/services";
 import { timeAgo } from "../utils/format";
+import { playSound } from "../utils/sound";
 
 export default function NotificationBell() {
   const [data, setData] = useState({ unread_count: 0, latest: [] });
   const [open, setOpen] = useState(false);
   const [ring, setRing] = useState(false);
   const ref = useRef(null);
-  const prevCount = useRef(0);
+  const prevCount = useRef(null); // null = primera carga: no suena por avisos viejos
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -17,7 +18,8 @@ export default function NotificationBell() {
     notifApi
       .summary()
       .then((d) => {
-        if (d.unread_count > prevCount.current) {
+        if (prevCount.current !== null && d.unread_count > prevCount.current) {
+          playSound("notify");
           setRing(true);
           setTimeout(() => setRing(false), 1000);
         }

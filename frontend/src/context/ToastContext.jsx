@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useState } from "react";
+import { playSound } from "../utils/sound";
 
 const ToastContext = createContext(null);
 
@@ -12,10 +13,17 @@ export function ToastProvider({ children }) {
     setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 4200);
   }, []);
 
+  // El segundo argumento cambia el sonido ("cart", "complete", "take"…) o lo quita con false
   const toast = {
     info: (m) => push(m, "info"),
-    success: (m) => push(m, "success"),
-    error: (m) => push(m, "error"),
+    success: (m, sound = "success") => {
+      if (sound) playSound(sound);
+      push(m, "success");
+    },
+    error: (m, sound = "error") => {
+      if (sound) playSound(sound);
+      push(m, "error");
+    },
   };
 
   const icons = { info: "fa-circle-info", success: "fa-circle-check", error: "fa-triangle-exclamation" };

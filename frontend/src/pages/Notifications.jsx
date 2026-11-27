@@ -5,6 +5,7 @@ import { notifApi } from "../api/services";
 import { EmptyState, Loader, Pagination } from "../components/common";
 import { useToast } from "../context/ToastContext";
 import { formatDate, timeAgo } from "../utils/format";
+import { setSoundEnabled, soundEnabled } from "../utils/sound";
 
 const KINDS = [
   ["", "Todas"],
@@ -23,6 +24,33 @@ const PREFS = [
   ["email_follows", "Tiendas y vendedores que sigo", "Cuando publican piezas nuevas."],
   ["email_monthly", "Reporte mensual", "Resumen de tus compras, ventas y ganancias del mes."],
 ];
+
+/** Sonidos de la interfaz: se guardan en este dispositivo. */
+function SoundPreference() {
+  const [on, setOn] = useState(soundEnabled());
+  return (
+    <div className="card">
+      <h2>Sonidos</h2>
+      <label className="check privacy-toggle">
+        <span className="switch">
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={() => {
+              setSoundEnabled(!on);
+              setOn(!on);
+            }}
+          />
+          <span aria-hidden="true" />
+        </span>
+        <span>
+          <strong>Sonidos en la app</strong>
+          <small className="muted">Al agregar al carrito, pagar, recibir una notificación, tomar o entregar un pedido. Solo en este dispositivo.</small>
+        </span>
+      </label>
+    </div>
+  );
+}
 
 function Preferences() {
   const toast = useToast();
@@ -103,7 +131,10 @@ export default function Notifications() {
         </div>
       </div>
       {tab === "preferencias" ? (
-        <Preferences />
+        <div className="stack">
+          <SoundPreference />
+          <Preferences />
+        </div>
       ) : (
         <>
           <div className="toolbar">

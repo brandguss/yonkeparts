@@ -1,17 +1,24 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { orderApi } from "../api/services";
 import { Loader } from "../components/common";
 import { formatMoney } from "../utils/format";
+import { playSound } from "../utils/sound";
 
 /** Confirmación de pago (aprobado) o aviso de rechazo con opción de reintentar. */
 export default function CheckoutResult() {
   const { checkoutId } = useParams();
   const [data, setData] = useState(null);
 
+  const { state } = useLocation();
+
   useEffect(() => {
-    orderApi.checkoutDetail(checkoutId).then(setData);
-  }, [checkoutId]);
+    orderApi.checkoutDetail(checkoutId).then((d) => {
+      setData(d);
+      // Suena solo al venir del pago, no al volver a abrir la página
+      if (state?.justPaid) playSound(d.payment.status === "aprobado" ? "payment" : "error");
+    });
+  }, [checkoutId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <Loader />;
   const { payment, orders } = data;

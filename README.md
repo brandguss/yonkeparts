@@ -227,6 +227,10 @@ python manage.py expire_pending_orders    # cada 15 min: cancela pedidos sin pag
 - **Mi garage** (`/panel/garage`): el usuario registra sus autos (marca, modelo, año, versión, motor, foto y NIV opcional y privado). En el inicio y en el buscador aparecen como accesos rápidos («Buscar para: El Tsurito»), y si no tiene autos se ofrece agregar uno sin salir de la página. En cada pieza se muestra si parece compatible con sus autos.
 - **Autos en venta** (`/autos`): clasificados de autos funcionales, siniestrados o para desarme, con filtros, fotos, mapa y contacto por WhatsApp o teléfono. Son **solo publicidad**: YonkeParts no cobra ni intermedia la compraventa. Límite de anuncios activos por plan: Gratis 1, Pro 5 y Yonke 30. Un auto sin documentos para circular solo se puede anunciar «para desarme».
 
+## Sonidos
+
+Generados con Web Audio API en `frontend/src/utils/sound.js` (sin archivos de audio): agregar al carrito, pago aprobado o rechazado, notificación nueva, tomar un pedido, entrega confirmada y avisos de éxito o error. Se apagan en *Notificaciones → Preferencias → Sonidos* (se guarda por dispositivo).
+
 ## Equipos de tienda
 
 - **Mi equipo** (`/panel/equipo`, dueño): invita por usuario o correo, define el puesto, la especialidad y si es *champion*, y activa privilegios por persona: atender pedidos, asignar pedidos, publicar piezas, cancelar pedidos y ver ganancias. Ves a cada persona con sus pedidos en proceso, completados del mes y totales, y puedes darla de baja o de alta. Al dar de baja, sus pedidos abiertos quedan sin asignar.

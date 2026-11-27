@@ -29,12 +29,12 @@ export function CartProvider({ children }) {
     refresh();
   }, [refresh]);
 
-  const run = async (fn, successMessage) => {
+  const run = async (fn, successMessage, sound) => {
     setBusy(true);
     try {
       const data = await fn();
       setCart(data);
-      if (successMessage) toast.success(successMessage);
+      if (successMessage) toast.success(successMessage, sound);
       return true;
     } catch (err) {
       toast.error(errorMessage(err));
@@ -50,7 +50,7 @@ export function CartProvider({ children }) {
       navigate("/login", { state: { from: window.location.pathname } });
       return Promise.resolve(false);
     }
-    return run(() => cartApi.add(partId, quantity), "Pieza agregada al carrito.");
+    return run(() => cartApi.add(partId, quantity), "Pieza agregada al carrito.", "cart");
   };
 
   return (

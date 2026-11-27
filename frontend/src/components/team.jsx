@@ -67,7 +67,7 @@ export function AssignControl({ order, onChange }) {
     setBusy(true);
     try {
       const updated = await orderApi.assign(order.code, user);
-      toast.success(updated.assigned_to_username ? `Asignado a ${updated.assigned_to_username}.` : "Pedido sin asignar.");
+      toast.success(updated.assigned_to_username ? `Asignado a ${updated.assigned_to_username}.` : "Pedido sin asignar.", user === "me" ? "take" : "success");
       onChange(updated);
     } catch (err) {
       toast.error(errorMessage(err));

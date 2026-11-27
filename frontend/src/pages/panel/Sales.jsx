@@ -18,7 +18,7 @@ function DeliverByCode() {
     setBusy(true);
     try {
       const order = await orderApi.pickupByCode(digits);
-      toast.success(`Pedido ${order.code} entregado.`);
+      toast.success(`Pedido ${order.code} entregado.`, "complete");
       navigate(`/panel/ventas/${order.code}`);
     } catch (err) {
       toast.error(errorMessage(err));

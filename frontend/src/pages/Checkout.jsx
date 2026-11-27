@@ -42,9 +42,9 @@ export default function Checkout() {
     try {
       await orderApi.pay(checkoutId, payload);
       refresh();
-      navigate(`/checkout/${checkoutId}/resultado`, { replace: true });
+      navigate(`/checkout/${checkoutId}/resultado`, { replace: true, state: { justPaid: true } });
     } catch (err) {
-      if (err?.response?.status === 402) navigate(`/checkout/${checkoutId}/resultado`);
+      if (err?.response?.status === 402) navigate(`/checkout/${checkoutId}/resultado`, { state: { justPaid: true } });
       else toast.error(errorMessage(err));
     } finally {
       setPaying(false);

@@ -4,6 +4,7 @@ import { errorMessage } from "../../api/client";
 import { orderApi } from "../../api/services";
 import { EmptyState, Loader } from "../../components/common";
 import { formatMoney } from "../../utils/format";
+import { playSound } from "../../utils/sound";
 
 /**
  * Página que abre el vendedor al escanear el QR del comprador.
@@ -33,6 +34,7 @@ export default function DeliverOrder() {
     try {
       setOrder(await orderApi.confirmPickup(code, token));
       setDone(true);
+      playSound("complete");
     } catch (err) {
       setError(errorMessage(err));
     } finally {

@@ -31,11 +31,11 @@ export default function OrderDetail() {
   if (error) return <div className="container"><EmptyState icon="fa-receipt" title="No encontramos este pedido" /></div>;
   if (!order) return <Loader />;
 
-  const run = async (fn, message) => {
+  const run = async (fn, message, sound) => {
     setBusy(true);
     try {
       setOrder(await fn());
-      toast.success(message);
+      toast.success(message, sound);
       return true;
     } catch (err) {
       toast.error(errorMessage(err));
@@ -102,7 +102,7 @@ export default function OrderDetail() {
                     onSubmit={(e) => {
                       e.preventDefault();
                       const digits = pickupToken.replace(/\D/g, "");
-                      run(() => orderApi.confirmWithCode(order.code, digits), "Entrega confirmada.");
+                      run(() => orderApi.confirmWithCode(order.code, digits), "Entrega confirmada.", "complete");
                     }}
                   >
                     <input
