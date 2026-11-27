@@ -30,8 +30,8 @@ def payment_approved(payment, orders):
     ]
     first = orders[0]
     notify(
-        buyer, K.PURCHASE, "¡Compra confirmada!",
-        f"Pagaste ${payment.amount}. Te avisaremos cuando tu pieza esté lista para recoger.",
+        buyer, K.PURCHASE, "Pagado · tu compra está confirmada",
+        f"Pagaste ${payment.amount}. Te avisaremos cuando el vendedor empiece a alistar tu pieza.",
         link=f"/pedidos/{first.code}" if len(orders) == 1 else "/mis-compras",
         icon="fa-receipt",
         email={
@@ -41,7 +41,7 @@ def payment_approved(payment, orders):
     )
     for order in orders:
         notify(
-            order.seller, K.SALE, f"¡Vendiste! Pedido {order.code}",
+            order.seller, K.SALE, f"Pagado · ¡vendiste! Pedido {order.code}",
             f"{order.buyer.username} pagó ${order.total}. Alista la pieza y márcala como lista.",
             link=f"/panel/ventas/{order.code}", icon="fa-cash-register",
             email={
@@ -53,12 +53,28 @@ def payment_approved(payment, orders):
 
 
 STATUS_COPY = {
-    "alistando": ("Tu pieza se está alistando", "El vendedor ya está preparando tu pedido {code}.", "fa-screwdriver-wrench"),
-    "lista": ("Tu pieza está lista para recoger", "Presenta tu QR o dicta tu código de entrega al recoger el pedido {code}.", "fa-qrcode"),
+    "alistando": ("Alistando · tu pieza se está preparando", "El vendedor ya está preparando tu pedido {code}.", "fa-screwdriver-wrench"),
+    "lista": ("Lista · ya puedes recoger tu pieza", "Presenta tu QR o dicta tu código de entrega al recoger el pedido {code}.", "fa-qrcode"),
 }
+SELLER_STATUS = {"alistando": "Alistando", "lista": "Lista para recoger", "entregada": "Entregada"}
 
 
-def order_advanced(order):
+def _notify_store_side(order, actor, status):
+    """Si un empleado movió el pedido, avisa al dueño (y al encargado asignado si no fue él)."""
+    if actor is None:
+        return
+    label = SELLER_STATUS[status]
+    targets = {order.seller}
+    if order.assigned_to_id:
+        targets.add(order.assigned_to)
+    for user in targets - {actor}:
+        notify(
+            user, K.SALE, f"{label} · pedido {order.code}", f"{actor.username} marcó el pedido como «{label.lower()}».",
+            link=f"/panel/ventas/{order.code}", icon="fa-clipboard-check",
+        )
+
+
+def order_advanced(order, actor=None):
     from apps.orders.qr import qr_png_bytes
 
     title, body, icon = STATUS_COPY[order.status]
@@ -72,21 +88,25 @@ def order_advanced(order):
         order.buyer, K.PURCHASE, title, body.format(code=order.code), link=f"/pedidos/{order.code}", icon=icon,
         email={"template": "status", "subject": title, "pref": "email_purchases", "context": context, "inline_images": inline},
     )
+    _notify_store_side(order, actor, order.status)
 
 
-def order_delivered(order):
+def order_delivered(order, actor=None):
     notify(
-        order.buyer, K.PURCHASE, "Pedido entregado",
-        f"Recibiste tu pedido {order.code}. ¿Qué tal la pieza? Califica al vendedor.",
-        link=f"/pedidos/{order.code}", icon="fa-handshake",
+        order.buyer, K.PURCHASE, "Entregada · ¿qué tal tu pieza?",
+        f"Recibiste tu pedido {order.code}. Califica al vendedor y deja tu reseña.",
+        link=f"/pedidos/{order.code}?calificar=1", icon="fa-star",
         email={"template": "status", "subject": f"Entregamos tu pedido {order.code}", "pref": "email_purchases",
                "context": {"order": order, "items": _items(order), "status": "Entregado", "ask_review": True}},
     )
+    receives = f"Recibes ${order.seller_payout}." if not order.commission_amount else f"Recibes ${order.seller_payout} (comisión ${order.commission_amount})."
     notify(
-        order.seller, K.SALE, f"Entrega confirmada · {order.code}",
-        f"Venta cerrada. Recibes ${order.seller_payout} (comisión ${order.commission_amount}).",
+        order.seller, K.SALE, f"Entregada · pedido {order.code}", f"Venta cerrada. {receives}",
         link=f"/panel/ventas/{order.code}", icon="fa-sack-dollar",
     )
+    if order.assigned_to_id and order.assigned_to_id not in (order.seller_id, getattr(actor, "id", None)):
+        notify(order.assigned_to, K.SALE, f"Entregada · pedido {order.code}", "Pedido cerrado. ¡Buen trabajo!",
+               link=f"/panel/ventas/{order.code}", icon="fa-sack-dollar")
 
 
 def order_cancelled(order, by_user):

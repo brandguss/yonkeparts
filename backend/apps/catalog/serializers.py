@@ -11,7 +11,7 @@ from apps.common.utils import map_point, optimize_image, whatsapp_number
 from apps.stores.models import Store
 from apps.stores.serializers import StoreMiniSerializer, rating_summary
 
-from .models import Category, Make, Part, PartImage
+from .models import Bundle, BundleItem, Category, Make, Part, PartImage
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -126,6 +126,15 @@ class PartDetailSerializer(PartListSerializer):
     fits_my_vehicles = serializers.SerializerMethodField()
     contact_phone = serializers.SerializerMethodField()
     directions_url = serializers.SerializerMethodField()
+    bundles = serializers.SerializerMethodField()
+
+    def get_bundles(self, obj):
+        """Paquetes activos que incluyen esta pieza."""
+        return [
+            {"id": b.id, "title": b.title, "price": str(b.price)}
+            for b in Bundle.objects.filter(items__part=obj, status=Bundle.Status.ACTIVE).distinct()[:5]
+            if b.available_quantity
+        ]
 
     def get_contact_phone(self, obj):
         """Teléfono para el botón Llamar: el de la tienda o el del vendedor."""
@@ -154,7 +163,7 @@ class PartDetailSerializer(PartListSerializer):
             "description", "engine", "part_number", "position", "position_label", "images",
             "seller", "seller_rating", "location", "is_owner", "address_id", "store_id",
             "whatsapp_link", "is_favorite_store", "is_favorite_seller", "fits_my_vehicles", "contact_phone",
-            "directions_url", "updated_at",
+            "directions_url", "accepts_online_payment", "bundles", "updated_at",
         ]
 
     def get_seller_rating(self, obj):
@@ -207,7 +216,7 @@ class PartWriteSerializer(serializers.ModelSerializer):
         fields = [
             "title", "category", "make", "vehicle_model", "year_from", "year_to", "engine",
             "part_number", "condition", "position", "description", "price", "stock", "store",
-            "address", "status", "uploaded_images",
+            "address", "status", "uploaded_images", "accepts_online_payment",
         ]
 
     def __init__(self, *args, **kwargs):
@@ -298,4 +307,158 @@ class PartWriteSerializer(serializers.ModelSerializer):
         images = validated_data.pop("uploaded_images", [])
         instance = super().update(instance, validated_data)
         self._save_images(instance, images)
+        return instance
+
+
+# ---------------------------------------------------------------------------
+# Paquetes
+# ---------------------------------------------------------------------------
+def _image_url(context, image):
+    if not image:
+        return None
+    request = context.get("request")
+    url = image.image.url
+    return request.build_absolute_uri(url) if request and url.startswith("/") else url
+
+
+class BundleItemSerializer(serializers.ModelSerializer):
+    title = serializers.CharField(source="part.title", read_only=True)
+    price = serializers.DecimalField(source="part.final_price", max_digits=10, decimal_places=2, read_only=True)
+    stock = serializers.IntegerField(source="part.stock", read_only=True)
+    image = serializers.SerializerMethodField()
+    fitment = serializers.SerializerMethodField()
+
+    class Meta:
+        model = BundleItem
+        fields = ["part", "quantity", "title", "price", "stock", "image", "fitment"]
+
+    def get_image(self, obj):
+        return _image_url(self.context, obj.part.main_image)
+
+    def get_fitment(self, obj):
+        p = obj.part
+        bits = [p.make.name if p.make else "", p.vehicle_model]
+        years = f"{p.year_from}–{p.year_to}" if p.year_from and p.year_to else str(p.year_from or p.year_to or "")
+        return " ".join(b for b in bits + [years] if b) or "Universal"
+
+
+class BundleSerializer(serializers.ModelSerializer):
+    """Lectura: tarjeta y detalle de paquete."""
+
+    items = BundleItemSerializer(many=True, read_only=True)
+    store = StoreMiniSerializer(read_only=True)
+    seller_username = serializers.CharField(source="seller.username", read_only=True)
+    available_quantity = serializers.IntegerField(read_only=True)
+    regular_price = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    savings = serializers.SerializerMethodField()
+    online_payment = serializers.BooleanField(read_only=True)
+    main_image = serializers.SerializerMethodField()
+    whatsapp_link = serializers.SerializerMethodField()
+    contact_phone = serializers.SerializerMethodField()
+    location_city = serializers.SerializerMethodField()
+    is_owner = serializers.SerializerMethodField()
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = Bundle
+        fields = [
+            "id", "title", "description", "price", "regular_price", "savings", "status", "status_label",
+            "available_quantity", "online_payment", "accepts_online_payment", "items", "store", "seller_username",
+            "main_image", "whatsapp_link", "contact_phone", "location_city", "is_owner", "created_at",
+        ]
+
+    def get_savings(self, obj):
+        diff = obj.regular_price - obj.price
+        return str(diff) if diff > 0 else "0"
+
+    def get_main_image(self, obj):
+        return _image_url(self.context, obj.main_image)
+
+    def get_whatsapp_link(self, obj):
+        number = whatsapp_number((obj.store.whatsapp if obj.store else "") or obj.seller.whatsapp)
+        if not number:
+            return None
+        text = f"Hola, me interesa tu paquete «{obj.title}» en YonkeParts ({settings.FRONTEND_URL}/paquetes/{obj.id}). ¿Sigue disponible?"
+        return f"https://wa.me/{number}?text={quote(text)}"
+
+    def get_contact_phone(self, obj):
+        return (obj.store.phone if obj.store else "") or obj.seller.phone or obj.seller.whatsapp or None
+
+    def get_location_city(self, obj):
+        lines = obj.lines()
+        address = lines[0].part.address if lines else None
+        return address.city if address else None
+
+    def get_is_owner(self, obj):
+        request = self.context.get("request")
+        return bool(request and request.user.is_authenticated and obj.seller_id == request.user.id)
+
+
+class BundleWriteSerializer(serializers.ModelSerializer):
+    """Alta/edición: items = [{"part": id, "quantity": n}, ...] (mínimo 2 piezas del mismo vendedor y tienda)."""
+
+    items = serializers.ListField(child=serializers.DictField(), write_only=True)
+    store = serializers.PrimaryKeyRelatedField(queryset=Store.objects.all(), required=False, allow_null=True)
+
+    class Meta:
+        model = Bundle
+        fields = ["title", "description", "price", "status", "store", "accepts_online_payment", "items"]
+
+    def validate_items(self, items):
+        clean = {}
+        for raw in items:
+            try:
+                part_id, qty = int(raw.get("part")), int(raw.get("quantity", 1))
+            except (TypeError, ValueError):
+                raise serializers.ValidationError("Cada pieza necesita su id y cantidad.") from None
+            if qty < 1:
+                raise serializers.ValidationError("La cantidad mínima por pieza es 1.")
+            clean[part_id] = clean.get(part_id, 0) + qty
+        if len(clean) < 2:
+            raise serializers.ValidationError("Un paquete necesita al menos 2 piezas distintas.")
+        return clean
+
+    def validate(self, attrs):
+        from apps.team.services import store_perm
+
+        request = self.context["request"]
+        items = attrs.get("items")
+        store = attrs.get("store", getattr(self.instance, "store", None))
+        if store and not store_perm(request.user, store, "can_manage_parts"):
+            raise serializers.ValidationError({"store": "No puedes crear paquetes en esta tienda."})
+        seller = store.owner if store else (self.instance.seller if self.instance else request.user)
+        if items is not None:
+            parts = {p.id: p for p in Part.objects.filter(id__in=list(items))}
+            if len(parts) != len(items):
+                raise serializers.ValidationError({"items": "Alguna pieza ya no existe."})
+            for part in parts.values():
+                if part.seller_id != seller.id or part.store_id != (store.id if store else None):
+                    raise serializers.ValidationError(
+                        {"items": f"«{part.title}» no es de {'la tienda ' + store.name if store else 'tus piezas a tu nombre'}. "
+                                  "Todas las piezas del paquete deben ser del mismo lugar."}
+                    )
+            attrs["_parts"] = parts
+        attrs["_seller"] = seller
+        return attrs
+
+    def _save_items(self, bundle, items):
+        bundle.items.all().delete()
+        BundleItem.objects.bulk_create([BundleItem(bundle=bundle, part_id=pid, quantity=qty) for pid, qty in items.items()])
+
+    def create(self, validated_data):
+        items = validated_data.pop("items")
+        validated_data.pop("_parts", None)
+        seller = validated_data.pop("_seller")
+        user = self.context["request"].user
+        bundle = Bundle.objects.create(seller=seller, created_by=user if user != seller else None, **validated_data)
+        self._save_items(bundle, items)
+        return bundle
+
+    def update(self, instance, validated_data):
+        items = validated_data.pop("items", None)
+        validated_data.pop("_parts", None)
+        validated_data.pop("_seller", None)
+        instance = super().update(instance, validated_data)
+        if items is not None:
+            self._save_items(instance, items)
         return instance

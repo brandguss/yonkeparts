@@ -95,3 +95,64 @@ class AdsModelTests(BaseAPITest):
         local.refresh_from_db()
         national.refresh_from_db()
         self.assertEqual((local.impressions, local.clicks, national.impressions), (1, 1, 2))
+
+
+@override_settings(MEDIA_ROOT="/tmp/yp-test-media")
+class BundleAndPartPaymentTests(BaseAPITest):
+    """Paquetes ligados al inventario y forma de pago por pieza."""
+
+    def setUp(self):
+        super().setUp()
+        self.seller = self.register("taller")
+        self.buyer = self.register("cliente")
+        self.part_a = self._publish(self.seller)
+        self.store = Store.objects.get(owner__username="taller")
+        b = Part.objects.get(pk=self.part_a)
+        self.part_b = Part.objects.create(seller=b.seller, store=self.store, title="Bujías NGK juego", category=b.category,
+                                          price=Decimal("400"), stock=5, address=b.address).pk
+
+    def test_part_payment_override(self):
+        part = Part.objects.get(pk=self.part_a)
+        part.accepts_online_payment = False  # La tienda acepta, pero esta pieza es solo pago por fuera
+        part.save()
+        self.auth(self.buyer)
+        self.assertEqual(self.client.post("/api/cart/", {"part": self.part_a}, format="json").status_code, 400)
+        self.auth(self.seller)
+        res = self.client.patch(f"/api/parts/{self.part_a}/", {"accepts_online_payment": True}, format="json")
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertTrue(Part.objects.get(pk=self.part_a).online_payment)
+
+    def test_bundle_sells_and_discounts_each_part(self):
+        self.auth(self.seller)
+        res = self.client.post("/api/bundles/", {
+            "title": "Afinación básica", "price": "1250", "store": self.store.id,
+            "items": [{"part": self.part_a, "quantity": 1}, {"part": self.part_b, "quantity": 2}],
+        }, format="json")
+        self.assertEqual(res.status_code, 201, res.data)
+        bundle_id = res.data["id"]
+        self.assertEqual(res.data["available_quantity"], 1)  # El alternador solo tiene 1
+        self.assertEqual(Decimal(res.data["savings"]), Decimal("550.00"))  # 1000 + 2×400 − 1250
+        # No se puede mezclar con piezas de otro vendedor
+        other = self.register("otro")
+        other_part = self._publish(other)
+        self.auth(self.seller)
+        bad = self.client.post("/api/bundles/", {"title": "Mezcla", "price": "100", "items": [
+            {"part": self.part_a, "quantity": 1}, {"part": other_part, "quantity": 1}]}, format="json")
+        self.assertEqual(bad.status_code, 400)
+
+        self.auth(self.buyer)
+        cart = self.client.post("/api/cart/", {"bundle": bundle_id}, format="json")
+        self.assertEqual(cart.status_code, 201, cart.data)
+        self.assertEqual(Decimal(cart.data["total"]), Decimal("1250"))
+        checkout = self.client.post("/api/checkout/").data
+        pay = self.client.post(f"/api/checkout/{checkout['payment']['checkout_id']}/pay/", {"token": "tok_approved"}, format="json")
+        self.assertEqual(pay.status_code, 200, pay.data)
+        a, b = Part.objects.get(pk=self.part_a), Part.objects.get(pk=self.part_b)
+        self.assertEqual((a.stock, a.status, b.stock), (0, "vendida", 3))
+        self.assertEqual(self.client.get(f"/api/bundles/{bundle_id}/").data["available_quantity"], 0)
+        # Cancelar devuelve la existencia de cada pieza
+        self.auth(self.seller)
+        code = checkout["orders"][0]["code"]
+        self.assertEqual(self.client.post(f"/api/orders/{code}/cancel/", {"reason": "Prueba"}, format="json").status_code, 200)
+        a, b = Part.objects.get(pk=self.part_a), Part.objects.get(pk=self.part_b)
+        self.assertEqual((a.stock, a.status, b.stock), (1, "activa", 5))

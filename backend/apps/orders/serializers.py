@@ -13,28 +13,40 @@ from .services import allowed_actions
 
 class CartItemSerializer(serializers.ModelSerializer):
     part = PartListSerializer(read_only=True)
+    bundle = serializers.SerializerMethodField()
     subtotal = serializers.SerializerMethodField()
     available = serializers.SerializerMethodField()
+    max_quantity = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = CartItem
-        fields = ["id", "part", "quantity", "subtotal", "available", "added_at"]
+        fields = ["id", "part", "bundle", "quantity", "max_quantity", "subtotal", "available", "added_at"]
+
+    def get_bundle(self, obj):
+        if not obj.bundle_id:
+            return None
+        from apps.catalog.serializers import BundleSerializer
+
+        return BundleSerializer(obj.bundle, context=self.context).data
 
     def get_subtotal(self, obj):
-        return str(obj.part.final_price * obj.quantity)
+        return str(obj.unit_price * obj.quantity)
 
     def get_available(self, obj):
-        return obj.part.is_purchasable and obj.quantity <= obj.part.stock
+        return obj.product.is_purchasable and obj.quantity <= obj.max_quantity
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
+    # Paquetes: piezas incluidas (copia al momento de comprar)
+    components = serializers.JSONField(read_only=True)
+
     image = serializers.SerializerMethodField()
 
     class Meta:
         model = OrderItem
         fields = [
             "id", "part", "title", "image", "unit_price", "discount_percent", "final_unit_price",
-            "quantity", "line_total",
+            "quantity", "line_total", "bundle", "components",
         ]
 
     def get_image(self, obj):

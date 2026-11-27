@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { errorMessage, fieldErrors } from "../../api/client";
 import { addressApi, catalogApi, storeApi, teamApi } from "../../api/services";
 import AddressForm from "../../components/AddressForm";
+import MoneyInput from "../../components/MoneyInput";
 import { Field, Loader } from "../../components/common";
+import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { formatMoney } from "../../utils/format";
 import useMeta from "../../utils/useMeta";
@@ -27,7 +29,15 @@ const EMPTY = {
   stock: 1,
   store: "",
   address: "",
+  // "" = como la tienda o mi perfil · "true" = en línea (Pago protegido) · "false" = pago por fuera
+  accepts_online_payment: "",
 };
+
+const PAYMENT_OPTIONS = [
+  ["", "Como mi tienda o perfil", "Usa el ajuste de Pago protegido de la tienda o de tu perfil.", "fa-sliders"],
+  ["false", "Pago por fuera", "El comprador te contacta y acuerdan efectivo o transferencia.", "fa-handshake"],
+  ["true", "Pago en línea", "Además del contacto, puede pagar con Pago protegido y recoger con QR.", "fa-shield-halved"],
+];
 
 /**
  * Publicar / editar pieza en 3 pasos cortos.
@@ -39,6 +49,7 @@ export default function PartWizard() {
   const editing = Boolean(id);
   const meta = useMeta();
   const toast = useToast();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [step, setStep] = useState(0);
@@ -75,6 +86,7 @@ export default function PartWizard() {
             make: part.make?.id || "",
             store: part.store_id || "",
             address: part.address_id || "",
+            accepts_online_payment: part.accepts_online_payment === null || part.accepts_online_payment === undefined ? "" : String(part.accepts_online_payment),
           });
           setUniversal(!part.make && !part.vehicle_model);
           setExisting(part.images);
@@ -92,6 +104,9 @@ export default function PartWizard() {
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const selectedStore = stores.find((s) => String(s.id) === String(form.store));
+  const selectedAddress = addresses.find((a) => String(a.id) === String(form.address)) || (selectedStore && !selectedStore.team ? selectedStore.address_detail : null);
+  // Ajuste heredado: el de la tienda elegida o el del perfil del vendedor
+  const inheritedOnline = selectedStore ? Boolean(selectedStore.accepts_online_payment) : Boolean(user?.accepts_online_payment);
 
   const addPhotos = (files) => {
     const room = MAX_PHOTOS - existing.length - photos.length;
@@ -316,10 +331,7 @@ export default function PartWizard() {
           <div className="stack">
             <div className="grid-2">
               <Field label="Precio (MXN)" htmlFor="price" error={errors.price}>
-                <div className="input-prefix">
-                  <span>$</span>
-                  <input id="price" type="number" min="1" step="0.01" inputMode="decimal" value={form.price} onChange={set("price")} />
-                </div>
+                <MoneyInput id="price" value={form.price} onValue={(price) => setForm({ ...form, price })} />
               </Field>
               <Field label="Piezas disponibles" htmlFor="stock" error={errors.stock}>
                 <input id="stock" type="number" min="0" value={form.stock} onChange={set("stock")} />
@@ -340,7 +352,7 @@ export default function PartWizard() {
                     type="button"
                     key={s.id}
                     className={`choice-row ${String(form.store) === String(s.id) ? "selected" : ""}`}
-                    onClick={() => setForm({ ...form, store: s.id, address: s.team ? "" : form.address || s.address_detail?.id || "" })}
+                    onClick={() => setForm({ ...form, store: s.id, address: s.team ? "" : s.address_detail?.id || form.address })}
                   >
                     <i className={`fa-solid ${s.team ? "fa-id-badge" : "fa-store"}`} aria-hidden="true" />
                     <span>
@@ -372,6 +384,16 @@ export default function PartWizard() {
               </p>
             ) : (
             <Field label="¿Dónde está la pieza?" error={errors.address} hint="Los compradores solo ven ciudad y colonia. La dirección exacta se comparte después del pago.">
+              {selectedAddress ? (
+                <p className="note-box selected-address">
+                  <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                  <span>
+                    <strong>{selectedAddress.label}</strong> · {selectedAddress.full_text}
+                  </span>
+                </p>
+              ) : (
+                <p className="muted small">Elige una dirección o agrega una nueva.</p>
+              )}
               {addresses.length > 0 && !newAddress && (
                 <div className="choice-list">
                   {addresses.map((a) => (
@@ -404,6 +426,28 @@ export default function PartWizard() {
               )}
             </Field>
             )}
+
+            <Field label="¿Cómo te pueden pagar esta pieza?">
+              <div className="choice-list payment-choice">
+                {PAYMENT_OPTIONS.map(([value, label, help, icon]) => (
+                  <button
+                    type="button"
+                    key={value || "auto"}
+                    className={`choice-row ${form.accepts_online_payment === value ? "selected" : ""}`}
+                    onClick={() => setForm({ ...form, accepts_online_payment: value })}
+                    aria-pressed={form.accepts_online_payment === value}
+                  >
+                    <i className={`fa-solid ${icon}`} aria-hidden="true" />
+                    <span>
+                      <strong>{label}</strong>
+                      <small>
+                        {value === "" ? `${help} Hoy: ${inheritedOnline ? "acepta pago en línea" : "solo pago por fuera"}.` : help}
+                      </small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Field>
 
             <Field label="Descripción" htmlFor="desc" optional hint="Estado, detalles, si incluye arnés o tornillería, garantía…">
               <textarea id="desc" rows={4} value={form.description} onChange={set("description")} />

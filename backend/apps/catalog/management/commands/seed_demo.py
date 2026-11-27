@@ -146,6 +146,19 @@ class Command(BaseCommand):
                       "can_manage_orders": True, "can_assign_orders": True, "can_manage_parts": True},
         )
 
+        # Paquete demo en la tienda del vendedor (descuenta la existencia de cada pieza al venderse)
+        from apps.catalog.models import Bundle, BundleItem
+
+        store_parts = list(Part.objects.filter(store=seller_store, status="activa", stock__gt=0).order_by("price")[:3])
+        if len(store_parts) >= 2 and not Bundle.objects.filter(seller=seller).exists():
+            regular = sum(p.price for p in store_parts)
+            bundle = Bundle.objects.create(
+                seller=seller, store=seller_store, title="Paquete de mantenimiento",
+                description="Las piezas que más se cambian juntas, a mejor precio que por separado.",
+                price=(regular * Decimal("0.85")).quantize(Decimal("1")),
+            )
+            BundleItem.objects.bulk_create([BundleItem(bundle=bundle, part=p, quantity=1) for p in store_parts])
+
         # Contactos de ejemplo de los últimos 30 días para ver la página de Estadísticas
         import random
 

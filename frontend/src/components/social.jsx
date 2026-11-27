@@ -94,7 +94,7 @@ export function RatingSummary({ rating }) {
 export function PlanBadge({ name }) {
   if (!name) return null;
   return (
-    <span className="plan-badge" title={`Vendedor con plan ${name}`}>
+    <span className="plan-badge" title={`Plan ${name}: el vendedor paga un plan de YonkeParts. Indica que vende de forma constante, no que esté verificado.`}>
       <i className="fa-solid fa-bolt" aria-hidden="true" /> {name}
     </span>
   );

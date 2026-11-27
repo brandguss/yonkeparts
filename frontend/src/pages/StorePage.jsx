@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { catalogApi, leadApi, reviewApi, storeApi } from "../api/services";
+import { bundleApi, catalogApi, leadApi, reviewApi, storeApi } from "../api/services";
+import { BundleGrid } from "../components/BundleCard";
 import ContactButtons from "../components/ContactButtons";
 import { EmptyState, Loader, Pagination, StarRating } from "../components/common";
 import MapView from "../components/MapView";
@@ -77,6 +78,19 @@ export function ProfileCatalog({ filter }) {
         <EmptyState icon="fa-box-open" title={onlyOffers ? "No hay ofertas activas" : "Aún no hay piezas publicadas"} />
       )}
     </>
+  );
+}
+
+function StoreBundles({ slug }) {
+  const [bundles, setBundles] = useState(null);
+  useEffect(() => {
+    bundleApi.list({ store: slug }).then(setBundles);
+  }, [slug]);
+  if (!bundles) return <Loader />;
+  return bundles.length ? (
+    <BundleGrid bundles={bundles} />
+  ) : (
+    <EmptyState icon="fa-boxes-packing" title="Esta tienda aún no tiene paquetes" />
   );
 }
 
@@ -167,6 +181,7 @@ export default function StorePage() {
         <nav className="tabs profile-tabs" role="tablist">
           {[
             ["catalogo", "Catálogo", "fa-boxes-stacked"],
+            ["paquetes", "Paquetes", "fa-boxes-packing"],
             ["resenas", `Calificaciones (${store.rating.count})`, "fa-star"],
             ["ubicacion", "Ubicación", "fa-location-dot"],
           ].map(([key, label, icon]) => (
@@ -178,6 +193,7 @@ export default function StorePage() {
 
         <div className="tab-panel" key={tab}>
           {tab === "catalogo" && <ProfileCatalog filter={{ store: store.slug }} />}
+          {tab === "paquetes" && <StoreBundles slug={store.slug} />}
           {tab === "resenas" && <ProfileReviews params={{ store: store.slug }} rating={store.rating} />}
           {tab === "ubicacion" && (
             <div className="location-panel">

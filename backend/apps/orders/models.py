@@ -19,7 +19,9 @@ from apps.common.models import TimeStampedModel
 
 class CartItem(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cart_items")
-    part = models.ForeignKey("catalog.Part", on_delete=models.CASCADE, related_name="+")
+    # Una pieza suelta o un paquete (exactamente uno de los dos)
+    part = models.ForeignKey("catalog.Part", on_delete=models.CASCADE, related_name="+", null=True, blank=True)
+    bundle = models.ForeignKey("catalog.Bundle", on_delete=models.CASCADE, related_name="+", null=True, blank=True)
     quantity = models.PositiveIntegerField(default=1)
     added_at = models.DateTimeField(auto_now_add=True)
 
@@ -27,7 +29,22 @@ class CartItem(models.Model):
         verbose_name = "artículo en carrito"
         verbose_name_plural = "carritos"
         ordering = ["-added_at"]
-        constraints = [models.UniqueConstraint(fields=["user", "part"], name="unique_cart_part")]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "part"], name="unique_cart_part"),
+            models.UniqueConstraint(fields=["user", "bundle"], name="unique_cart_bundle"),
+        ]
+
+    @property
+    def product(self):
+        return self.part or self.bundle
+
+    @property
+    def unit_price(self):
+        return self.part.final_price if self.part_id else self.bundle.price
+
+    @property
+    def max_quantity(self):
+        return self.part.stock if self.part_id else self.bundle.available_quantity
 
 
 class Order(TimeStampedModel):
@@ -97,6 +114,9 @@ class OrderItem(models.Model):
     final_unit_price = models.DecimalField(max_digits=10, decimal_places=2)
     quantity = models.PositiveIntegerField(default=1)
     line_total = models.DecimalField(max_digits=12, decimal_places=2)
+    # Paquete: piezas que incluye al momento de comprar [{"part": id, "quantity": n, "title": "..."}]
+    bundle = models.ForeignKey("catalog.Bundle", on_delete=models.SET_NULL, null=True, blank=True, related_name="order_items")
+    components = models.JSONField(default=list, blank=True)
 
     class Meta:
         verbose_name = "artículo de pedido"

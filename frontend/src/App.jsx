@@ -43,6 +43,9 @@ import MyWork from "./pages/panel/MyWork";
 import StoreOrders from "./pages/panel/StoreOrders";
 import Stats from "./pages/panel/Stats";
 import ImportParts from "./pages/panel/ImportParts";
+import MyBundles from "./pages/panel/MyBundles";
+import BundleDetail from "./pages/BundleDetail";
+import BadgesPage from "./pages/Badges";
 
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminOverview from "./pages/admin/AdminOverview";
@@ -82,6 +85,8 @@ export default function App() {
           <Route path="/vender" element={<Pricing />} />
           <Route path="/autos" element={<VehiclesPage />} />
           <Route path="/autos/:id" element={<VehicleDetail />} />
+          <Route path="/paquetes/:id" element={<BundleDetail />} />
+          <Route path="/insignias" element={<BadgesPage />} />
           <Route path="/notificaciones" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
           <Route path="/terminos" element={<LegalDocumentPage kind="terminos" />} />
           <Route path="/privacidad" element={<LegalDocumentPage kind="privacidad" />} />
@@ -121,6 +126,7 @@ export default function App() {
             <Route path="pedidos-tienda" element={<StoreOrders />} />
             <Route path="estadisticas" element={<Stats />} />
             <Route path="importar" element={<ImportParts />} />
+            <Route path="paquetes" element={<MyBundles />} />
           </Route>
 
           <Route path="/admin" element={<ProtectedRoute role="moderator"><AdminLayout /></ProtectedRoute>}>

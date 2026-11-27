@@ -8,6 +8,7 @@ import { EmptyState, Field, Loader, StatusBadge } from "../../components/common"
 import { useToast } from "../../context/ToastContext";
 import { formatMoney } from "../../utils/format";
 import useMeta from "../../utils/useMeta";
+import MoneyInput from "../../components/MoneyInput";
 
 export default function MyVehicles() {
   const toast = useToast();
@@ -225,10 +226,7 @@ export function VehicleListingForm() {
         <h2>Precio y fotos</h2>
         <div className="grid-2">
           <Field label="Precio (MXN)" htmlFor="v-price" error={errors.price}>
-            <div className="input-prefix">
-              <span>$</span>
-              <input id="v-price" type="number" min="1000" value={form.price} onChange={set("price")} required />
-            </div>
+            <MoneyInput id="v-price" value={form.price} onValue={(price) => setForm({ ...form, price })} required />
           </Field>
           <label className="check" style={{ alignSelf: "end" }}>
             <input type="checkbox" checked={form.negotiable} onChange={set("negotiable")} /> Precio negociable

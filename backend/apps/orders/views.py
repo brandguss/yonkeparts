@@ -36,11 +36,11 @@ class CartView(APIView):
     def _payload(self, request):
         items = (
             CartItem.objects.filter(user=request.user)
-            .select_related("part", "part__store", "part__seller", "part__category", "part__make")
-            .prefetch_related("part__images")
+            .select_related("part", "part__store", "part__seller", "part__category", "part__make", "bundle", "bundle__store", "bundle__seller")
+            .prefetch_related("part__images", "bundle__items__part__images")
         )
         data = CartItemSerializer(items, many=True, context={"request": request}).data
-        total = sum(i.part.final_price * i.quantity for i in items if i.part.is_purchasable)
+        total = sum(i.unit_price * i.quantity for i in items if i.product.is_purchasable)
         fee = services.protected_fee(total)
         return {
             "items": data, "count": sum(i.quantity for i in items), "total": str(total),
@@ -51,6 +51,8 @@ class CartView(APIView):
         return Response(self._payload(request))
 
     def post(self, request):
+        if request.data.get("bundle"):
+            return self._add_bundle(request)
         part = get_object_or_404(Part, pk=request.data.get("part"))
         try:
             quantity = max(1, int(request.data.get("quantity", 1)))
@@ -70,6 +72,26 @@ class CartView(APIView):
         item.save()
         return Response(self._payload(request), status=status.HTTP_201_CREATED if created else 200)
 
+    def _add_bundle(self, request):
+        from apps.catalog.models import Bundle
+
+        bundle = get_object_or_404(Bundle.objects.select_related("store", "seller"), pk=request.data.get("bundle"))
+        try:
+            quantity = max(1, int(request.data.get("quantity", 1)))
+        except (TypeError, ValueError):
+            quantity = 1
+        if bundle.seller_id == request.user.id:
+            return Response({"detail": "No puedes comprar tus propios paquetes."}, status=400)
+        available = bundle.available_quantity
+        if not available:
+            return Response({"detail": "Este paquete no está disponible."}, status=400)
+        if not bundle.online_payment:
+            return Response({"detail": "Este vendedor no acepta Pago protegido. Contáctalo por WhatsApp o teléfono."}, status=400)
+        item, created = CartItem.objects.get_or_create(user=request.user, bundle=bundle, defaults={"quantity": 0})
+        item.quantity = min(item.quantity + quantity, available)
+        item.save()
+        return Response(self._payload(request), status=status.HTTP_201_CREATED if created else 200)
+
     def delete(self, request):
         CartItem.objects.filter(user=request.user).delete()
         return Response(self._payload(request))
@@ -81,12 +103,12 @@ class CartItemView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def patch(self, request, pk):
-        item = get_object_or_404(CartItem.objects.select_related("part"), pk=pk, user=request.user)
+        item = get_object_or_404(CartItem.objects.select_related("part", "bundle"), pk=pk, user=request.user)
         try:
             quantity = int(request.data.get("quantity", 1))
         except (TypeError, ValueError):
             return Response({"detail": "Cantidad inválida."}, status=400)
-        item.quantity = max(1, min(quantity, item.part.stock or 1))
+        item.quantity = max(1, min(quantity, item.max_quantity or 1))
         item.save()
         return Response(CartView()._payload(request))
 

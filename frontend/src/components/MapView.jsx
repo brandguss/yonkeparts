@@ -4,7 +4,7 @@
  * - approx=true se dibuja como círculo (~1 km) para no revelar el domicilio de un particular.
  */
 import { Fragment, useEffect, useMemo } from "react";
-import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Link } from "react-router-dom";
@@ -53,6 +53,7 @@ export default function MapView({ points = [], height = 380, className = "" }) {
               {/* Área de ~1 km (se ve al acercar) + punto fijo visible a cualquier zoom */}
               <Circle center={[p.lat, p.lng]} radius={700} pathOptions={{ color: "#215E61", fillColor: "#215E61", fillOpacity: 0.15, weight: 1 }} />
               <CircleMarker center={[p.lat, p.lng]} radius={11} pathOptions={{ color: "#fff", weight: 3, fillColor: "#1D2128", fillOpacity: 0.85 }}>
+                <HoverCard point={p} />
                 <Popup>
                   <MapPopup point={p} />
                 </Popup>
@@ -60,6 +61,7 @@ export default function MapView({ points = [], height = 380, className = "" }) {
             </Fragment>
           ) : (
             <Marker key={p.id} position={[p.lat, p.lng]} icon={pinIcon(p.kind, p.active)}>
+              <HoverCard point={p} />
               <Popup>
                 <MapPopup point={p} />
               </Popup>
@@ -69,6 +71,23 @@ export default function MapView({ points = [], height = 380, className = "" }) {
       </MapContainer>
       {valid.length === 0 && <div className="map-empty">Sin ubicaciones para mostrar</div>}
     </div>
+  );
+}
+
+/** Vista previa al pasar el cursor (en celular aparece al tocar, junto con el detalle). */
+function HoverCard({ point }) {
+  return (
+    <Tooltip direction="auto" offset={[0, point.approx ? -6 : -24]} opacity={1} className="map-hover">
+      <div className="map-hover-card">
+        {point.image ? <img src={point.image} alt="" /> : <span className="map-hover-icon"><i className="fa-solid fa-store" aria-hidden="true" /></span>}
+        <span>
+          <strong>{point.title}</strong>
+          {point.subtitle && <small>{point.subtitle}</small>}
+          {point.price && <b>{point.price}</b>}
+          <em>{point.approx ? "Zona aproximada · clic para ver más" : "Clic para ver detalle"}</em>
+        </span>
+      </div>
+    </Tooltip>
   );
 }
 

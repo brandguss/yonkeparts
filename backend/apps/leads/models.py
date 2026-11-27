@@ -22,6 +22,7 @@ class LeadEvent(models.Model):
     part = models.ForeignKey("catalog.Part", on_delete=models.CASCADE, null=True, blank=True, related_name="leads")
     store = models.ForeignKey("stores.Store", on_delete=models.CASCADE, null=True, blank=True, related_name="leads")
     vehicle = models.ForeignKey("vehicles.VehicleListing", on_delete=models.CASCADE, null=True, blank=True, related_name="leads")
+    bundle = models.ForeignKey("catalog.Bundle", on_delete=models.CASCADE, null=True, blank=True, related_name="leads")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     visitor = models.CharField(max_length=64, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)

@@ -1,7 +1,12 @@
-/** Campana de notificaciones con contador y lista rápida. Se actualiza cada 60 s y al cambiar de página. */
+/**
+ * Campana de notificaciones con contador y lista rápida.
+ * Revisa cada 20 s (solo con la pestaña visible) y al cambiar de página. Cada aviso nuevo suena
+ * y aparece como toast: pagos y ventas con el sonido de "cobro", lo demás con la campanita.
+ */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { notifApi } from "../api/services";
+import { useToast } from "../context/ToastContext";
 import { timeAgo } from "../utils/format";
 import { playSound } from "../utils/sound";
 
@@ -11,28 +16,49 @@ export default function NotificationBell() {
   const [ring, setRing] = useState(false);
   const ref = useRef(null);
   const prevCount = useRef(null); // null = primera carga: no suena por avisos viejos
+  const lastSeenId = useRef(null); // id de la notificación más reciente ya avisada
   const location = useLocation();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const load = useCallback(() => {
     notifApi
       .summary()
       .then((d) => {
-        if (prevCount.current !== null && d.unread_count > prevCount.current) {
-          playSound("notify");
+        const newest = d.latest[0];
+        const fresh =
+          prevCount.current !== null && newest && !newest.is_read && newest.id !== lastSeenId.current && d.unread_count >= prevCount.current;
+        if (fresh) {
+          // Pagos y ventas suenan a "cobro"; estatus, alertas y cuenta, a campanita
+          const isMoney = newest.kind === "venta" || /pagad|pago/i.test(newest.title);
+          toast.notify({
+            title: newest.title,
+            body: newest.body,
+            sound: isMoney ? "payment" : "notify",
+            onClick: () => {
+              notifApi.read([newest.id]).catch(() => {});
+              if (newest.link) navigate(newest.link);
+            },
+          });
           setRing(true);
           setTimeout(() => setRing(false), 1000);
         }
+        if (newest) lastSeenId.current = newest.id;
         prevCount.current = d.unread_count;
         setData(d);
       })
       .catch(() => {});
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     load();
-    const timer = setInterval(() => document.visibilityState === "visible" && load(), 60000);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => document.visibilityState === "visible" && load(), 20000);
+    const onFocus = () => load();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [load]);
 
   useEffect(() => {
@@ -61,7 +87,7 @@ export default function NotificationBell() {
   return (
     <div className="bell" ref={ref}>
       <button
-        className={`icon-btn bell-btn ${ring ? "ring" : ""}`}
+        className={`icon-btn bell-btn ${ring ? "ring" : ""} ${data.unread_count > 0 ? "has-unread" : ""}`}
         onClick={() => setOpen((o) => !o)}
         aria-label={`Notificaciones, ${data.unread_count} sin leer`}
         aria-expanded={open}

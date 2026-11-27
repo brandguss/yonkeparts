@@ -2762,6 +2762,653 @@ a.seller-name:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* ==========================================================================
+   Ajustes nov 2026: tarjetas iguales, colores de condición, notificaciones,
+   buscador del home, direcciones, mapa, paquetes y animaciones de pago
+   ========================================================================== */
+
+/* --- Tarjetas del catálogo y de autos: todas del mismo tamaño --- */
+.part-grid {
+  grid-auto-rows: 1fr;
+}
+
+.part-grid > .grid-item,
+.part-grid > .part-tag {
+  display: flex;
+  min-width: 0;
+}
+
+.part-grid > .grid-item > .part-tag {
+  width: 100%;
+}
+
+.part-tag .part-fitment,
+.vehicle-specs {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 1.3em;
+}
+
+.part-tag .part-title,
+.part-tag .vehicle-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(2 * 1.35em);
+  line-height: 1.35;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.part-tag .part-meta {
+  min-height: 1.6em;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.part-tag .part-meta > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.part-tag .part-store {
+  min-height: 1.5em;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* --- Condición: usado naranja, nuevo verde, reconstruido teal; autos con su referencia --- */
+.condition-chip.cond-usado {
+  background: var(--orange);
+  color: var(--slate);
+}
+
+.condition-chip.cond-nuevo {
+  background: var(--green);
+  color: #fff;
+}
+
+.condition-chip.cond-reconstruido {
+  background: var(--teal);
+  color: #fff;
+}
+
+.cond-text-usado {
+  color: var(--orange-ink);
+  font-weight: 700;
+}
+
+.cond-text-nuevo {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.cond-text-reconstruido {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+/* --- Notificaciones: naranja para que resalten --- */
+.navbar .bell-btn.has-unread i {
+  color: var(--orange);
+}
+
+.navbar .bell .cart-count {
+  background: var(--orange);
+  color: var(--slate);
+  box-shadow: 0 0 0 2px var(--slate);
+}
+
+.bell-icon {
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+}
+
+.bell-item.unread,
+.notif-row.unread {
+  background: var(--orange-soft);
+  box-shadow: inset 3px 0 0 var(--orange);
+}
+
+.toast {
+  border-left-color: var(--orange);
+}
+
+.toast-success {
+  border-left-color: #5ec48c;
+}
+
+.toast-notify {
+  cursor: pointer;
+}
+
+.toast-notify strong {
+  display: block;
+}
+
+/* --- Buscador por auto del home: fondo claro, se distingue del buscador del encabezado --- */
+.sentence-search {
+  background: var(--paper);
+  color: var(--slate);
+  border: 0;
+  box-shadow: var(--shadow-lift);
+  position: relative;
+  padding-top: 30px;
+}
+
+.sentence-search::before {
+  content: "Busca por tu auto";
+  position: absolute;
+  top: 10px;
+  left: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--teal-ink);
+}
+
+.sentence-search input,
+.sentence-search select {
+  color: var(--orange-ink);
+  border-bottom-color: var(--orange);
+}
+
+.sentence-search input::placeholder {
+  color: var(--slate-3);
+}
+
+/* --- Formulario de dirección --- */
+.address-search {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.address-search > label {
+  font-weight: 600;
+}
+
+.address-suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  max-height: 260px;
+  overflow: auto;
+}
+
+.address-suggestions button {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.address-suggestions button:hover,
+.address-suggestions button:focus-visible {
+  background: var(--orange-soft);
+}
+
+.pin-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--teal-soft);
+  font-size: 0.88rem;
+}
+
+.selected-address {
+  margin-bottom: 8px;
+}
+
+/* --- Vista previa al pasar el cursor por el mapa --- */
+.leaflet-tooltip.map-hover {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lift);
+  background: var(--paper);
+}
+
+.map-hover-card {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px 8px 8px;
+  max-width: 260px;
+  white-space: normal;
+  font-family: var(--font);
+}
+
+.map-hover-card img,
+.map-hover-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex: none;
+  background: var(--cream-2);
+  display: grid;
+  place-items: center;
+  color: var(--teal);
+}
+
+.map-hover-card > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.map-hover-card strong {
+  font-size: 0.85rem;
+}
+
+.map-hover-card small {
+  color: var(--slate-3);
+}
+
+.map-hover-card em {
+  font-style: normal;
+  font-size: 0.72rem;
+  color: var(--orange-ink);
+  margin-top: 2px;
+}
+
+/* --- Mis piezas: columnas estables aunque cambie el contenido --- */
+.parts-table {
+  table-layout: fixed;
+  min-width: 720px;
+}
+
+.parts-table .col-part {
+  width: auto;
+}
+
+.parts-table .col-price {
+  width: 120px;
+}
+
+.parts-table .col-small {
+  width: 72px;
+}
+
+.parts-table .col-status {
+  width: 130px;
+}
+
+.parts-table .col-actions {
+  width: 196px;
+}
+
+.parts-table td {
+  vertical-align: middle;
+}
+
+.cell-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cell-title,
+.cell-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.parts-table .row-actions {
+  white-space: nowrap;
+}
+
+/* --- Pago: forma de pago por pieza y desglose de tarifa --- */
+.payment-choice .choice-row small {
+  white-space: normal;
+}
+
+.fee-breakdown {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--slate-2);
+}
+
+/* --- Paquetes --- */
+.bundle-chip {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--slate);
+  color: var(--orange);
+}
+
+.bundle-card .offer-ribbon {
+  font-size: 0.78rem;
+}
+
+.bundle-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 28px;
+  align-items: start;
+}
+
+.bundle-kicker {
+  margin: 0;
+  font-weight: 700;
+  color: var(--teal-ink);
+}
+
+.bundle-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bundle-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: inherit;
+}
+
+.bundle-item:hover {
+  border-color: var(--slate);
+}
+
+.bundle-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bundle-item-price {
+  font-weight: 700;
+}
+
+.big-price {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.bundle-hint {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--orange-soft);
+}
+
+.bundle-hint > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bundle-editor,
+.bundle-candidates {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bundle-editor li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.bundle-editor input[type="number"] {
+  width: 72px;
+}
+
+.bundle-candidates button {
+  background: none;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bundle-candidates button:hover {
+  border-color: var(--orange);
+  background: var(--orange-soft);
+}
+
+.bundle-math {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+  justify-content: center;
+}
+
+.bundle-math .ok {
+  color: var(--green);
+  font-weight: 700;
+}
+
+/* --- Insignias --- */
+.badge-list {
+  list-style: none;
+  margin: 20px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.badge-list li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.badge-list h2 {
+  font-size: 1.05rem;
+  margin: 0 0 4px;
+}
+
+.badge-list p {
+  margin: 0 0 4px;
+}
+
+/* --- Salir del equipo: botón del sistema y confirmación animada --- */
+.leave-btn {
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.leave-btn:hover {
+  background: var(--red-soft);
+  color: var(--red);
+  transform: translateX(2px);
+}
+
+.confirm-leave {
+  text-align: left;
+}
+
+.confirm-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 1.4rem;
+  animation: confirm-pop 0.45s var(--ease);
+}
+
+@keyframes confirm-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1);
+  }
+}
+
+/* --- Resultado del pago: animación de aprobado y de rechazado --- */
+.result-card.ok {
+  animation: result-rise 0.5s var(--ease);
+}
+
+.result-card.ok .result-icon i {
+  display: inline-block;
+  animation: result-pop 0.7s var(--ease) 0.1s both;
+}
+
+.result-card.ok .result-icon {
+  position: relative;
+}
+
+.result-card.ok .result-icon::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 3px solid var(--green);
+  animation: result-ring 0.9s ease-out 0.2s both;
+}
+
+.result-card.fail {
+  animation: result-shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  border-color: var(--orange);
+}
+
+.result-card.fail .result-icon i {
+  display: inline-block;
+  animation: result-pop 0.5s var(--ease) both;
+}
+
+.card-form.declined {
+  animation: result-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes result-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
+
+@keyframes result-pop {
+  0% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes result-ring {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes result-shake {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(4px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-8px);
+  }
+  40%,
+  60% {
+    transform: translateX(8px);
+  }
+}
+
+/* --- Reseña al recibir la pieza --- */
+.review-prompt {
+  border: 2px solid var(--orange);
+  background: var(--orange-soft);
+  animation: result-rise 0.45s var(--ease);
+}
+
+.review-prompt .review-part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px dashed var(--line);
+}
+
+@media (max-width: 960px) {
+  .bundle-layout {
+    grid-template-columns: 1fr;
+  }
+  .badge-list li {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -5844,4 +6491,35 @@ a.stat:hover,
 
 .align-start {
   align-self: flex-start;
+}
+
+/* Toast clicable (notificación nueva) */
+button.toast {
+  font: inherit;
+  text-align: left;
+  border: 0;
+  border-left: 4px solid var(--orange);
+  cursor: pointer;
+}
+
+button.toast:hover {
+  transform: translateY(-2px);
+}
+
+.toast span {
+  display: flex;
+  flex-direction: column;
+}
+
+/* En tablas, la celda de acciones debe seguir siendo celda (si no, se sale de la fila) */
+.table td.row-actions {
+  display: table-cell;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table td.row-actions > * {
+  display: inline-grid;
+  vertical-align: middle;
+  margin-left: 2px;
 }

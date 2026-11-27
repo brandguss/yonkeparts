@@ -36,7 +36,7 @@ class NotificationTests(BaseAPITest):
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(f"/api/orders/{code}/advance/")
             self.client.post(f"/api/orders/{code}/advance/")
-        ready = [m for m in mail.outbox if "lista para recoger" in m.subject]
+        ready = [m for m in mail.outbox if "puedes recoger" in m.subject]
         self.assertEqual(len(ready), 1)
         html = ready[0].alternatives[0][0]
         self.assertIn("cid:qr", html)  # QR incrustado

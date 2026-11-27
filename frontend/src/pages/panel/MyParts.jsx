@@ -69,15 +69,15 @@ export default function MyParts() {
       ) : (
         <>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table parts-table">
               <thead>
                 <tr>
-                  <th>Pieza</th>
-                  <th>Precio</th>
-                  <th>Stock</th>
-                  <th>Estado</th>
-                  <th>Vistas</th>
-                  <th aria-label="Acciones" />
+                  <th className="col-part">Pieza</th>
+                  <th className="num col-price">Precio</th>
+                  <th className="num col-small">Stock</th>
+                  <th className="col-status">Estado</th>
+                  <th className="num col-small">Vistas</th>
+                  <th className="col-actions" aria-label="Acciones" />
                 </tr>
               </thead>
               <tbody>
@@ -86,22 +86,24 @@ export default function MyParts() {
                     <td>
                       <div className="cell-part">
                         <div className="order-thumb">{p.main_image ? <img src={p.main_image} alt="" /> : <i className="fa-solid fa-box" aria-hidden="true" />}</div>
-                        <div>
-                          <Link to={`/partes/${p.id}`}>{p.title}</Link>
-                          <small className="muted">{fitment(p)}{p.store && ` · ${p.store.name}`}</small>
+                        <div className="cell-text">
+                          <Link to={`/partes/${p.id}`} className="cell-title" title={p.title}>{p.title}</Link>
+                          <small className="muted cell-sub">{fitment(p)}{p.store && ` · ${p.store.name}`}</small>
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td className="num nowrap">
                       {formatMoney(p.final_price)}
                       {p.offer && <small className="badge badge-orange">-{p.offer.discount_percent}%</small>}
                     </td>
-                    <td>{p.stock}</td>
+                    <td className="num">{p.stock}</td>
                     <td>
-                      <StatusBadge status={p.status} label={p.status_label} />
-                      {p.is_boosted && <span className="badge badge-orange">Destacada</span>}
+                      <div className="cell-badges">
+                        <StatusBadge status={p.status} label={p.status_label} />
+                        {p.is_boosted && <span className="badge badge-orange">Destacada</span>}
+                      </div>
                     </td>
-                    <td>{p.views_count}</td>
+                    <td className="num">{p.views_count}</td>
                     <td className="row-actions">
                       {p.status === "activa" && (
                         <button className={`icon-btn ${p.is_boosted ? "boosted" : ""}`} onClick={() => setBoosting(p)} aria-label={p.is_boosted ? "Extender destacado" : "Destacar"} title={p.is_boosted ? "Destacada: extender" : "Destacar"}>

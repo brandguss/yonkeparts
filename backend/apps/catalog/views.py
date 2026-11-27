@@ -245,3 +245,74 @@ class PartImportView(APIView):
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=400)
         return Response(result)
+
+
+class BundleViewSet(viewsets.ModelViewSet):
+    """
+    /api/bundles/            paquetes disponibles (?store=<slug>&seller=<usuario>)
+    /api/bundles/mine/       mis paquetes (y los de tiendas donde publico piezas)
+    POST/PATCH/DELETE        dueño, admin o empleado con permiso de piezas
+    """
+
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        from apps.team.services import stores_with_perm
+
+        from .models import Bundle
+
+        qs = Bundle.objects.select_related("store", "seller").prefetch_related("items__part__images", "items__part__make", "items__part__address")
+        user = self.request.user
+        if self.action == "list":
+            qs = qs.filter(status=Bundle.Status.ACTIVE, seller__is_active=True)
+            if self.request.query_params.get("store"):
+                qs = qs.filter(store__slug=self.request.query_params["store"])
+            if self.request.query_params.get("seller"):
+                qs = qs.filter(seller__username=self.request.query_params["seller"])
+            return qs
+        if self.action == "retrieve" and self.request.method == "GET":
+            return qs
+        if not user.is_authenticated:
+            return qs.none()
+        if user.is_admin_role:
+            return qs
+        return qs.filter(Q(seller=user) | Q(store__in=stores_with_perm(user, "can_manage_parts")))
+
+    def get_serializer_class(self):
+        from .serializers import BundleSerializer, BundleWriteSerializer
+
+        return BundleWriteSerializer if self.action in ("create", "update", "partial_update") else BundleSerializer
+
+    def list(self, request, *args, **kwargs):
+        # Solo se listan los paquetes que hoy se pueden surtir completos
+        from .serializers import BundleSerializer
+
+        items = [b for b in self.get_queryset()[:100] if b.available_quantity]
+        return Response(BundleSerializer(items, many=True, context={"request": request}).data)
+
+    @action(detail=False, methods=["get"])
+    def mine(self, request):
+        from .serializers import BundleSerializer
+
+        return Response(BundleSerializer(self.get_queryset(), many=True, context={"request": request}).data)
+
+    def create(self, request, *args, **kwargs):
+        from apps.legal.services import require_current_consent
+
+        from .serializers import BundleSerializer
+
+        require_current_consent(request.user)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        bundle = serializer.save()
+        return Response(BundleSerializer(bundle, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        from .serializers import BundleSerializer
+
+        partial = kwargs.pop("partial", False)
+        bundle = self.get_object()
+        serializer = self.get_serializer(bundle, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        bundle = serializer.save()
+        return Response(BundleSerializer(bundle, context={"request": request}).data)

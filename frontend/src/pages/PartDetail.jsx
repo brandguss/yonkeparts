@@ -12,6 +12,9 @@ import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { fitment, formatDate, formatMoney, timeAgo } from "../utils/format";
 
+/** Misma regla que el servidor: 5% del total con mínimo de $19. */
+const protectedFee = (amount) => (amount > 0 ? Math.max(Math.round(amount * 5) / 100, 19) : 0);
+
 function Reviews({ part }) {
   const { user } = useAuth();
   const toast = useToast();
@@ -144,7 +147,7 @@ export default function PartDetail() {
     ["Motor", part.engine],
     ["Número de parte", part.part_number],
     ["Posición", part.position ? part.position_label : null],
-    ["Condición", part.condition_label],
+    ["Condición", <span className={`cond-text-${part.condition}`}>{part.condition_label}</span>],
     ["Disponibles", part.stock],
   ].filter(([, v]) => v !== null && v !== undefined && v !== "");
 
@@ -226,8 +229,13 @@ export default function PartDetail() {
                 <i className="fa-solid fa-shield-halved" aria-hidden="true" /> <strong>Pago protegido disponible</strong>
               </p>
               <small className="muted">
-                Pagas en línea y recoges con código QR. Si no te entregan la pieza, te devolvemos todo. Tarifa de servicio de 5% (mínimo $19).
+                Pagas en línea y recoges con código QR. Si no te entregan la pieza, te devolvemos todo.
               </small>
+              <p className="fee-breakdown">
+                Pagarías <strong>{formatMoney(Number(part.final_price) * quantity + protectedFee(Number(part.final_price) * quantity))}</strong>:{" "}
+                {formatMoney(Number(part.final_price) * quantity)} de la pieza + {formatMoney(protectedFee(Number(part.final_price) * quantity))} de
+                tarifa de Pago protegido (5%, mínimo $19). Por contacto directo no hay tarifa.
+              </p>
               {part.stock > 1 && (
                 <label className="qty">
                   Cantidad
@@ -251,6 +259,20 @@ export default function PartDetail() {
             </div>
           ) : (
             <p className="muted">Esta pieza no está disponible por ahora.</p>
+          )}
+
+          {part.bundles?.length > 0 && (
+            <div className="bundle-hint">
+              <i className="fa-solid fa-boxes-packing" aria-hidden="true" />
+              <div>
+                <strong>También viene en paquete</strong>
+                {part.bundles.map((b) => (
+                  <Link key={b.id} to={`/paquetes/${b.id}`} className="link">
+                    {b.title} · {formatMoney(b.price)}
+                  </Link>
+                ))}
+              </div>
+            </div>
           )}
 
           {part.fits_my_vehicles !== null && part.fits_my_vehicles !== undefined && !part.is_owner && (

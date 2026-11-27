@@ -29,6 +29,17 @@ export function AuthProvider({ children }) {
     loadUser();
   }, [loadUser]);
 
+  // Las pestañas del mismo navegador (y todas las ventanas privadas juntas) comparten la sesión.
+  // Si en otra pestaña inician sesión con otra cuenta o la cierran, esta pestaña se actualiza
+  // para no mostrar un usuario mientras las peticiones van con otro.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === "yp_tokens") loadUser();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [loadUser]);
+
   /** Guarda tokens + usuario devueltos por login/registro/google. */
   const startSession = (data) => {
     tokenStore.set(data.tokens);

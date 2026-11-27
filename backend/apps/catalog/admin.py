@@ -27,3 +27,20 @@ class CategoryAdmin(admin.ModelAdmin):
 class MakeAdmin(admin.ModelAdmin):
     list_display = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
+
+
+from .models import Bundle, BundleItem  # noqa: E402
+
+
+class BundleItemInline(admin.TabularInline):
+    model = BundleItem
+    extra = 0
+    raw_id_fields = ("part",)
+
+
+@admin.register(Bundle)
+class BundleAdmin(admin.ModelAdmin):
+    list_display = ("title", "seller", "store", "price", "status", "created_at")
+    list_filter = ("status",)
+    search_fields = ("title", "seller__username", "store__name")
+    inlines = [BundleItemInline]

@@ -149,13 +149,20 @@ export function StatusBadge({ status, label }) {
   return <span className={`badge badge-${STATUS_COLORS[status] || "muted"}`}>{label || status}</span>;
 }
 
+/** Definiciones únicas: las usa la insignia (tooltip) y la página /insignias. */
+export const BADGE_TEXT = {
+  official: "Tienda Oficial: la opera YonkeParts. YonkeParts es el vendedor y responde directamente por la venta.",
+  verified: "Verificado: YonkeParts revisó la identidad del vendedor, su domicilio y que la tienda existe. No es una garantía de la pieza.",
+};
+
 export function VerifiedBadge({ official }) {
+  // span con title en lugar de enlace: muchas insignias viven dentro de tarjetas que ya son enlaces
   return official ? (
-    <span className="verified official" title="Tienda oficial YonkeParts">
+    <span className="verified official" title={BADGE_TEXT.official} aria-label={BADGE_TEXT.official}>
       <i className="fa-solid fa-shield-halved" aria-hidden="true" /> Oficial
     </span>
   ) : (
-    <span className="verified" title="Verificado por YonkeParts">
+    <span className="verified" title={BADGE_TEXT.verified} aria-label={BADGE_TEXT.verified}>
       <i className="fa-solid fa-circle-check" aria-hidden="true" /> Verificado
     </span>
   );

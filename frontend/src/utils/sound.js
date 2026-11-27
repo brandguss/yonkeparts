@@ -122,3 +122,22 @@ export function playSound(name) {
     /* Sin audio disponible: la interfaz sigue igual */
   }
 }
+
+/**
+ * Los navegadores no dejan sonar audio hasta que la persona toca la página.
+ * Se llama una vez al iniciar: con el primer clic o tecla se prepara el audio, así los avisos
+ * que llegan después (una venta, un pago aprobado) sí suenan.
+ */
+export function unlockAudioOnFirstGesture() {
+  const unlock = () => {
+    try {
+      audio();
+    } catch {
+      /* sin audio */
+    }
+    window.removeEventListener("pointerdown", unlock);
+    window.removeEventListener("keydown", unlock);
+  };
+  window.addEventListener("pointerdown", unlock);
+  window.addEventListener("keydown", unlock);
+}

@@ -30,8 +30,13 @@ class RecordLeadView(APIView):
         kind = request.data.get("kind")
         if kind not in K.values:
             return Response({"detail": "Tipo de contacto inválido."}, status=400)
-        part = store = vehicle = None
-        if request.data.get("part"):
+        part = store = vehicle = bundle = None
+        if request.data.get("bundle"):
+            from apps.catalog.models import Bundle
+
+            bundle = get_object_or_404(Bundle.objects.select_related("store", "seller"), pk=request.data["bundle"])
+            seller, store = bundle.seller, bundle.store
+        elif request.data.get("part"):
             part = get_object_or_404(Part.objects.select_related("store", "seller"), pk=request.data["part"])
             seller, store = part.seller, part.store
         elif request.data.get("store"):
@@ -42,7 +47,7 @@ class RecordLeadView(APIView):
             seller, store = vehicle.seller, vehicle.store
         else:
             return Response({"detail": "Indica la pieza, tienda o auto."}, status=400)
-        event = services.record(request, kind, seller=seller, part=part, store=store, vehicle=vehicle)
+        event = services.record(request, kind, seller=seller, part=part, store=store, vehicle=vehicle, bundle=bundle)
         return Response({"recorded": event is not None}, status=201 if event else 200)
 
 

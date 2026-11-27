@@ -53,6 +53,15 @@ export function CartProvider({ children }) {
     return run(() => cartApi.add(partId, quantity), "Pieza agregada al carrito.", "cart");
   };
 
+  const addBundle = (bundleId, quantity = 1) => {
+    if (!user) {
+      toast.info("Inicia sesión para agregar paquetes al carrito.");
+      navigate("/login", { state: { from: window.location.pathname } });
+      return Promise.resolve(false);
+    }
+    return run(() => cartApi.addBundle(bundleId, quantity), "Paquete agregado al carrito.", "cart");
+  };
+
   return (
     <CartContext.Provider
       value={{
@@ -60,6 +69,7 @@ export function CartProvider({ children }) {
         busy,
         refresh,
         add,
+        addBundle,
         update: (id, q) => run(() => cartApi.update(id, q)),
         remove: (id) => run(() => cartApi.remove(id), "Pieza quitada del carrito."),
         clear: () => run(() => cartApi.clear()),

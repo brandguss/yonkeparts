@@ -17,7 +17,7 @@ def visitor_hash(request):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def record(request, kind, *, seller, part=None, store=None, vehicle=None):
+def record(request, kind, *, seller, part=None, store=None, vehicle=None, bundle=None):
     """Registra el evento si no es el propio vendedor y no se repitió en los últimos 30 min."""
     user = request.user if request.user.is_authenticated else None
     if user and user.id == seller.id:
@@ -25,8 +25,10 @@ def record(request, kind, *, seller, part=None, store=None, vehicle=None):
     visitor = visitor_hash(request)
     window = timezone.now() - timedelta(minutes=DEDUPE_MINUTES if kind != LeadEvent.Kind.VIEW else 60 * 24)
     duplicate = LeadEvent.objects.filter(
-        kind=kind, visitor=visitor, part=part, store=store, vehicle=vehicle, created_at__gte=window
+        kind=kind, visitor=visitor, part=part, store=store, vehicle=vehicle, bundle=bundle, created_at__gte=window
     ).exists()
     if duplicate:
         return None
-    return LeadEvent.objects.create(kind=kind, seller=seller, part=part, store=store, vehicle=vehicle, user=user, visitor=visitor)
+    return LeadEvent.objects.create(
+        kind=kind, seller=seller, part=part, store=store, vehicle=vehicle, bundle=bundle, user=user, visitor=visitor
+    )

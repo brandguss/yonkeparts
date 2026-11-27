@@ -37,8 +37,12 @@ class ReviewSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         user = self.context["request"].user
+        from django.db.models import Q
+
+        part = validated_data["part"]
+        # Compra verificada: la compró sola o dentro de un paquete
         validated_data["verified_purchase"] = OrderItem.objects.filter(
-            order__buyer=user, part=validated_data["part"], order__status__in=Order.PAID_STATUSES
+            Q(part=part) | Q(bundle__items__part=part), order__buyer=user, order__status__in=Order.PAID_STATUSES
         ).exists()
         return Review.objects.create(author=user, **validated_data)
 

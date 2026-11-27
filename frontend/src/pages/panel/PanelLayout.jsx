@@ -5,6 +5,7 @@ const LINKS = [
   ["/panel", "fa-gauge", "Resumen", true],
   ["/panel/publicar", "fa-plus", "Publicar pieza"],
   ["/panel/piezas", "fa-boxes-stacked", "Mis piezas"],
+  ["/panel/paquetes", "fa-boxes-packing", "Mis paquetes"],
   ["/panel/estadisticas", "fa-chart-column", "Estadísticas"],
   ["/panel/importar", "fa-file-excel", "Carga masiva"],
   ["/panel/ventas", "fa-cash-register", "Ventas protegidas"],

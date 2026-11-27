@@ -64,30 +64,55 @@ def protected_fee(amount):
     return max(amount * pct, minimum).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def stock_needs(items):
+    """Existencia que necesita cada pieza para surtir los artículos (los paquetes se desglosan)."""
+    needs = defaultdict(int)
+    for item in items:
+        if item.components:
+            for comp in item.components:
+                needs[comp["part"]] += comp["quantity"] * item.quantity
+        elif item.part_id:
+            needs[item.part_id] += item.quantity
+    return needs
+
+
 def create_checkout(user):
     """
     Convierte el carrito en pedidos (uno por vendedor/tienda) y un Payment pendiente.
-    Devuelve el Payment creado.
+    El carrito puede tener piezas sueltas y paquetes. Devuelve el Payment creado.
     """
     items = list(
         CartItem.objects.filter(user=user).select_related(
-            "part", "part__store", "part__seller", "part__address"
-        ).prefetch_related("part__images")
+            "part", "part__store", "part__seller", "part__address",
+            "bundle", "bundle__store", "bundle__seller",
+        ).prefetch_related("part__images", "bundle__items__part__images", "bundle__items__part__address")
     )
     if not items:
         raise OrderError("Tu carrito está vacío.")
 
     errors = []
     for item in items:
-        part = item.part
-        if part.seller_id == user.id:
-            errors.append(f"«{part.title}» es tuya; no puedes comprar tus propias piezas.")
-        elif not part.is_available:
-            errors.append(f"«{part.title}» ya no está disponible.")
-        elif not part.online_payment:
-            errors.append(f"«{part.title}»: el vendedor ya no acepta Pago protegido. Contáctalo directamente.")
-        elif item.quantity > part.stock:
-            errors.append(f"«{part.title}» solo tiene {part.stock} disponible(s).")
+        if item.part_id:
+            part = item.part
+            if part.seller_id == user.id:
+                errors.append(f"«{part.title}» es tuya; no puedes comprar tus propias piezas.")
+            elif not part.is_available:
+                errors.append(f"«{part.title}» ya no está disponible.")
+            elif not part.online_payment:
+                errors.append(f"«{part.title}»: el vendedor ya no acepta Pago protegido. Contáctalo directamente.")
+            elif item.quantity > part.stock:
+                errors.append(f"«{part.title}» solo tiene {part.stock} disponible(s).")
+        else:
+            bundle = item.bundle
+            available = bundle.available_quantity
+            if bundle.seller_id == user.id:
+                errors.append(f"El paquete «{bundle.title}» es tuyo.")
+            elif not available:
+                errors.append(f"El paquete «{bundle.title}» ya no está disponible.")
+            elif not bundle.online_payment:
+                errors.append(f"El paquete «{bundle.title}»: el vendedor ya no acepta Pago protegido.")
+            elif item.quantity > available:
+                errors.append(f"Del paquete «{bundle.title}» solo hay {available} disponible(s).")
     if errors:
         raise OrderError(errors)
 
@@ -100,38 +125,54 @@ def create_checkout(user):
         checkout_id = uuid.uuid4()
         groups = defaultdict(list)
         for item in items:
-            groups[(item.part.seller_id, item.part.store_id)].append(item)
+            product = item.product
+            groups[(product.seller_id, product.store_id)].append(item)
 
         grand_total = Decimal("0")
         for (seller_id, store_id), group in groups.items():
-            first_part = group[0].part
+            first = group[0]
+            if first.part_id:
+                address = first.part.address
+            else:
+                first_line = first.bundle.lines()[0]
+                address = first_line.part.address
             order = Order.objects.create(
                 code=_new_code(),
                 checkout_id=checkout_id,
                 buyer=user,
                 seller_id=seller_id,
                 store_id=store_id,
-                pickup_address=first_part.address.full_text if first_part.address else "",
+                pickup_address=address.full_text if address else "",
             )
             subtotal = discount = Decimal("0")
             for item in group:
-                part = item.part
-                offer = part.best_offer
-                final = part.final_price
-                image = part.main_image
-                OrderItem.objects.create(
-                    order=order,
-                    part=part,
-                    title=part.title,
-                    image_path=image.image.name if image else "",
-                    unit_price=part.price,
-                    discount_percent=offer.discount_percent if offer else 0,
-                    final_unit_price=final,
-                    quantity=item.quantity,
-                    line_total=final * item.quantity,
-                )
-                subtotal += part.price * item.quantity
-                discount += (part.price - final) * item.quantity
+                if item.part_id:
+                    part = item.part
+                    offer = part.best_offer
+                    final = part.final_price
+                    image = part.main_image
+                    OrderItem.objects.create(
+                        order=order, part=part, title=part.title,
+                        image_path=image.image.name if image else "",
+                        unit_price=part.price,
+                        discount_percent=offer.discount_percent if offer else 0,
+                        final_unit_price=final, quantity=item.quantity, line_total=final * item.quantity,
+                    )
+                    subtotal += part.price * item.quantity
+                    discount += (part.price - final) * item.quantity
+                else:
+                    bundle = item.bundle
+                    image = bundle.main_image
+                    components = [
+                        {"part": line.part_id, "quantity": line.quantity, "title": line.part.title} for line in bundle.lines()
+                    ]
+                    OrderItem.objects.create(
+                        order=order, bundle=bundle, components=components, title=f"Paquete: {bundle.title}",
+                        image_path=image.image.name if image else "",
+                        unit_price=bundle.price, final_unit_price=bundle.price,
+                        quantity=item.quantity, line_total=bundle.price * item.quantity,
+                    )
+                    subtotal += bundle.price * item.quantity
             order.subtotal = subtotal
             order.discount_total = discount
             order.total = subtotal - discount
@@ -164,19 +205,21 @@ def process_payment(user, checkout_id, token, card_brand="", card_last4="", hold
             raise OrderError("Este pedido ya no está disponible. Vuelve a generar tu compra.")
 
         items = [item for order in orders for item in order.items.all()]
-        parts = {p.id: p for p in Part.objects.select_for_update().filter(id__in=[i.part_id for i in items])}
+        needs = stock_needs(items)
+        parts = {p.id: p for p in Part.objects.select_for_update().filter(id__in=list(needs))}
 
         payment.attempts += 1
         payment.card_brand = card_brand[:20]
         payment.card_last4 = card_last4[-4:]
         payment.holder_name = holder_name[:120]
 
-        # 1) Stock
-        for item in items:
-            part = parts.get(item.part_id)
-            if part is None or part.status != Part.Status.ACTIVE or part.stock < item.quantity:
+        # 1) Stock (las piezas de un paquete pueden estar pausadas como venta individual)
+        for part_id, needed in needs.items():
+            part = parts.get(part_id)
+            if part is None or part.status not in (Part.Status.ACTIVE, Part.Status.PAUSED) or part.stock < needed:
+                title = part.title if part else "Una pieza"
                 payment.status = Payment.Status.DECLINED
-                payment.failure_reason = f"«{item.title}» se agotó antes de pagar. No se realizó ningún cargo."
+                payment.failure_reason = f"«{title}» se agotó antes de pagar. No se realizó ningún cargo."
                 payment.save()
                 return payment
 
@@ -190,9 +233,9 @@ def process_payment(user, checkout_id, token, card_brand="", card_last4="", hold
 
         # 3) Confirmación
         now = timezone.now()
-        for item in items:
-            part = parts[item.part_id]
-            part.stock -= item.quantity
+        for part_id, needed in needs.items():
+            part = parts[part_id]
+            part.stock -= needed
             if part.stock == 0:
                 part.status = Part.Status.SOLD
             part.save(update_fields=["stock", "status", "updated_at"])
@@ -307,7 +350,7 @@ def advance_order(order, user):
     _event(order, new_status, user, note)
     from apps.notifications import events
 
-    events.order_advanced(order)
+    events.order_advanced(order, actor=user)
     return order
 
 
@@ -337,7 +380,7 @@ def confirm_pickup(order, user, token="", code=""):
     _event(order, Order.Status.DELIVERED, user, "Pieza entregada al comprador. ¡Gracias por tu compra!")
     from apps.notifications import events
 
-    events.order_delivered(order)
+    events.order_delivered(order, actor=user)
     return order
 
 
@@ -394,14 +437,15 @@ def cancel_order(order, user, reason=""):
     with transaction.atomic():
         was_paid = order.status in Order.PAID_STATUSES
         if was_paid:
-            # Regresa el stock
-            for item in order.items.select_related("part"):
-                if item.part:
-                    part = Part.objects.select_for_update().get(pk=item.part_id)
-                    part.stock += item.quantity
-                    if part.status == Part.Status.SOLD:
-                        part.status = Part.Status.ACTIVE
-                    part.save(update_fields=["stock", "status", "updated_at"])
+            # Regresa el stock (también el de las piezas de los paquetes)
+            for part_id, qty in stock_needs(list(order.items.all())).items():
+                part = Part.objects.select_for_update().filter(pk=part_id).first()
+                if part is None:
+                    continue
+                part.stock += qty
+                if part.status == Part.Status.SOLD:
+                    part.status = Part.Status.ACTIVE
+                part.save(update_fields=["stock", "status", "updated_at"])
             payment = Payment.objects.filter(checkout_id=order.checkout_id).first()
             if payment and payment.provider_reference:
                 get_gateway().refund(payment.provider_reference, order.total)

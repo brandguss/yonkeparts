@@ -135,6 +135,9 @@ class Part(TimeStampedModel):
     location_city = models.CharField(max_length=80, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)
     views_count = models.PositiveIntegerField(default=0)
+    # Forma de pago de ESTA pieza. None = usa el ajuste de la tienda o del vendedor.
+    # True = acepta Pago protegido (en línea). False = solo pago por fuera (contacto directo).
+    accepts_online_payment = models.BooleanField("acepta pago en línea", null=True, blank=True)
     # Si la publicó un empleado de la tienda (el vendedor sigue siendo el dueño)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="parts_created"
@@ -182,7 +185,9 @@ class Part(TimeStampedModel):
 
     @property
     def online_payment(self):
-        """El vendedor (tienda o particular) acepta pago protegido en la app."""
+        """Acepta Pago protegido: el ajuste de la pieza manda; si no tiene, el de la tienda o el vendedor."""
+        if self.accepts_online_payment is not None:
+            return self.accepts_online_payment
         return self.store.accepts_online_payment if self.store_id else self.seller.accepts_online_payment
 
     @property
@@ -209,3 +214,85 @@ class PartImage(models.Model):
 
     def __str__(self):
         return f"Imagen {self.pk} de {self.part_id}"
+
+
+class Bundle(TimeStampedModel):
+    """
+    Paquete armado por el vendedor (ej. afinación: aceite + filtro + bujías) con un precio propio.
+    No tiene inventario propio: está disponible mientras haya existencia de todas sus piezas
+    y, al venderse, se descuenta la existencia de cada pieza.
+    """
+
+    class Status(models.TextChoices):
+        ACTIVE = "activo", "Activo"
+        PAUSED = "pausado", "Pausado"
+
+    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bundles")
+    store = models.ForeignKey("stores.Store", on_delete=models.SET_NULL, null=True, blank=True, related_name="bundles")
+    title = models.CharField("nombre del paquete", max_length=120)
+    description = models.TextField("descripción", blank=True)
+    price = models.DecimalField("precio del paquete", max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("1.00"))])
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
+    accepts_online_payment = models.BooleanField("acepta pago en línea", null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "paquete"
+        verbose_name_plural = "paquetes"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title
+
+    def lines(self):
+        return list(self.items.select_related("part", "part__store", "part__seller"))
+
+    @property
+    def available_quantity(self):
+        """Cuántos paquetes completos se pueden vender con la existencia actual."""
+        lines = self.lines()
+        if not lines or self.status != self.Status.ACTIVE or not self.seller.is_active:
+            return 0
+        if self.store_id and not self.store.is_active:
+            return 0
+        counts = []
+        for line in lines:
+            part = line.part
+            if part.status not in (Part.Status.ACTIVE, Part.Status.PAUSED) or part.stock < line.quantity:
+                return 0
+            counts.append(part.stock // line.quantity)
+        return min(counts)
+
+    @property
+    def regular_price(self):
+        """Lo que costarían las piezas por separado (precio con oferta incluida)."""
+        return sum((line.part.final_price * line.quantity for line in self.lines()), Decimal("0"))
+
+    @property
+    def online_payment(self):
+        if self.accepts_online_payment is not None:
+            return self.accepts_online_payment
+        return self.store.accepts_online_payment if self.store_id else self.seller.accepts_online_payment
+
+    @property
+    def is_purchasable(self):
+        return self.available_quantity > 0 and self.online_payment
+
+    @property
+    def main_image(self):
+        for line in self.lines():
+            image = line.part.main_image
+            if image:
+                return image
+        return None
+
+
+class BundleItem(models.Model):
+    bundle = models.ForeignKey(Bundle, on_delete=models.CASCADE, related_name="items")
+    part = models.ForeignKey(Part, on_delete=models.CASCADE, related_name="bundle_items")
+    quantity = models.PositiveSmallIntegerField(default=1)
+
+    class Meta:
+        verbose_name = "pieza del paquete"
+        verbose_name_plural = "piezas del paquete"
+        constraints = [models.UniqueConstraint(fields=["bundle", "part"], name="unique_bundle_part")]

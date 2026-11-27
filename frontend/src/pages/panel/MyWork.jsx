@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { errorMessage } from "../../api/client";
 import { teamApi } from "../../api/services";
-import { EmptyState, Loader } from "../../components/common";
+import { EmptyState, Loader, Modal } from "../../components/common";
 import { PermissionTags, WorkMetrics } from "../../components/team";
 import { useToast } from "../../context/ToastContext";
 import { formatDate } from "../../utils/format";
@@ -16,6 +16,7 @@ export default function MyWork() {
   const toast = useToast();
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [leaving, setLeaving] = useState(null); // membresía a la que se le confirma la salida
 
   const load = () => teamApi.myWork().then(setData);
   useEffect(() => {
@@ -101,12 +102,8 @@ export default function MyWork() {
                     <i className="fa-solid fa-plus" aria-hidden="true" /> Publicar pieza
                   </Link>
                 )}
-                <button
-                  className="link-btn danger"
-                  disabled={busy === m.id}
-                  onClick={() => window.confirm(`¿Salir del equipo de ${m.store.name}? Tus pedidos abiertos quedarán sin asignar.`) && act(m.id, () => teamApi.leave(m.id), "Saliste del equipo.")}
-                >
-                  Salir del equipo
+                <button className="btn btn-ghost btn-sm danger leave-btn" disabled={busy === m.id} onClick={() => setLeaving(m)}>
+                  <i className="fa-solid fa-right-from-bracket" aria-hidden="true" /> Salir del equipo
                 </button>
               </footer>
             </article>
@@ -119,6 +116,37 @@ export default function MyWork() {
           </EmptyState>
         )
       )}
+
+      <Modal open={Boolean(leaving)} onClose={() => setLeaving(null)} title="Salir del equipo">
+        {leaving && (
+          <div className="stack confirm-leave">
+            <div className="confirm-icon" aria-hidden="true">
+              <i className="fa-solid fa-right-from-bracket" />
+            </div>
+            <p>
+              Vas a dejar de formar parte del equipo de <strong>{leaving.store.name}</strong>.
+            </p>
+            <ul className="muted">
+              {leaving.open_orders > 0 && <li>Tus {leaving.open_orders} pedido(s) en proceso quedarán sin asignar.</li>}
+              <li>Ya no verás los pedidos ni las piezas de la tienda.</li>
+              <li>Tu historial de trabajo se conserva. El dueño puede volver a invitarte.</li>
+            </ul>
+            <div className="row-end">
+              <button className="btn btn-ghost" onClick={() => setLeaving(null)}>Cancelar</button>
+              <button
+                className="btn btn-danger"
+                disabled={busy === leaving.id}
+                onClick={async () => {
+                  await act(leaving.id, () => teamApi.leave(leaving.id), `Saliste del equipo de ${leaving.store.name}.`);
+                  setLeaving(null);
+                }}
+              >
+                Sí, salir del equipo
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {data.former.length > 0 && (
         <p className="muted small">Formaste parte de: {data.former.map((m) => m.store.name).join(", ")}.</p>

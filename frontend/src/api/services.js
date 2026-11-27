@@ -54,6 +54,7 @@ export const storeApi = {
 export const cartApi = {
   get: () => api.get("/cart/").then((r) => r.data),
   add: (part, quantity = 1) => api.post("/cart/", { part, quantity }).then((r) => r.data),
+  addBundle: (bundle, quantity = 1) => api.post("/cart/", { bundle, quantity }).then((r) => r.data),
   update: (itemId, quantity) => api.patch(`/cart/items/${itemId}/`, { quantity }).then((r) => r.data),
   remove: (itemId) => api.delete(`/cart/items/${itemId}/`).then((r) => r.data),
   clear: () => api.delete("/cart/").then((r) => r.data),
@@ -207,4 +208,14 @@ export const importApi = {
     if (preview) data.append("preview", "1");
     return api.post("/parts/import/", data).then((r) => r.data);
   },
+};
+
+// Paquetes de piezas (descuentan la existencia de cada pieza al venderse)
+export const bundleApi = {
+  list: (params) => api.get("/bundles/", { params }).then((r) => r.data),
+  get: (id) => api.get(`/bundles/${id}/`).then((r) => r.data),
+  mine: () => api.get("/bundles/mine/").then((r) => r.data),
+  create: (payload) => api.post("/bundles/", payload).then((r) => r.data),
+  update: (id, payload) => api.patch(`/bundles/${id}/`, payload).then((r) => r.data),
+  remove: (id) => api.delete(`/bundles/${id}/`),
 };

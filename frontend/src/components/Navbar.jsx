@@ -167,6 +167,7 @@ export function Footer() {
           <Link to="/privacidad">Aviso de Privacidad</Link>
           <Link to="/privacidad/derechos-arco">Derechos ARCO</Link>
           <Link to="/cookies">Cookies y almacenamiento</Link>
+          <Link to="/insignias">¿Qué significan las insignias?</Link>
         </div>
         <small>
           © {new Date().getFullYear()} YonkeParts

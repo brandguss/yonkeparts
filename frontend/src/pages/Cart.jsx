@@ -39,7 +39,8 @@ export default function Cart() {
 
   // Agrupa por vendedor/tienda: cada grupo será un pedido independiente
   const groups = cart.items.reduce((acc, item) => {
-    const key = item.part.store?.name || item.part.seller_username;
+    const product = item.part || item.bundle;
+    const key = product.store?.name || product.seller_username;
     (acc[key] = acc[key] || []).push(item);
     return acc;
   }, {});
@@ -54,14 +55,19 @@ export default function Cart() {
               <h2>
                 <i className="fa-solid fa-store" aria-hidden="true" /> {seller}
               </h2>
-              {items.map((item) => (
+              {items.map((item) => {
+                const product = item.part || item.bundle;
+                const link = item.part ? `/partes/${product.id}` : `/paquetes/${product.id}`;
+                return (
                 <article key={item.id} className={`cart-item ${item.available ? "" : "unavailable"}`}>
-                  <Link to={`/partes/${item.part.id}`} className="cart-thumb">
-                    {item.part.main_image ? <img src={item.part.main_image} alt="" /> : <i className="fa-solid fa-car-battery" aria-hidden="true" />}
+                  <Link to={link} className="cart-thumb">
+                    {product.main_image ? <img src={product.main_image} alt="" /> : <i className={`fa-solid ${item.part ? "fa-car-battery" : "fa-boxes-packing"}`} aria-hidden="true" />}
                   </Link>
                   <div className="cart-info">
-                    <small className="part-fitment">{fitment(item.part)}</small>
-                    <Link to={`/partes/${item.part.id}`}>{item.part.title}</Link>
+                    <small className="part-fitment">
+                      {item.part ? fitment(item.part) : `Paquete · ${item.bundle.items.length} piezas`}
+                    </small>
+                    <Link to={link}>{product.title}</Link>
                     {!item.available && <small className="error-text">Ya no está disponible en esa cantidad.</small>}
                   </div>
                   <select
@@ -70,7 +76,7 @@ export default function Cart() {
                     onChange={(e) => update(item.id, Number(e.target.value))}
                     aria-label="Cantidad"
                   >
-                    {Array.from({ length: Math.max(1, Math.min(item.part.stock, 10)) }, (_, i) => i + 1).map((n) => (
+                    {Array.from({ length: Math.max(1, Math.min(item.max_quantity, 10)) }, (_, i) => i + 1).map((n) => (
                       <option key={n}>{n}</option>
                     ))}
                   </select>
@@ -79,7 +85,8 @@ export default function Cart() {
                     <i className="fa-regular fa-trash-can" aria-hidden="true" />
                   </button>
                 </article>
-              ))}
+                );
+              })}
             </section>
           ))}
         </div>

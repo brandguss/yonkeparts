@@ -51,7 +51,7 @@ function VehicleSearch() {
       <button className="btn btn-accent">
         <i className="fa-solid fa-magnifying-glass" aria-hidden="true" /> Buscar
       </button>
-      <VehiclePicker onPick={pickVehicle} variant="on-dark" />
+      <VehiclePicker onPick={pickVehicle} />
     </form>
   );
 }
