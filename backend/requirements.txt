@@ -1,0 +1,28 @@
+# --- Núcleo ---
+Django>=5.1,<5.2
+djangorestframework>=3.15,<3.17
+djangorestframework-simplejwt>=5.3,<6
+django-cors-headers>=4.4,<5
+django-filter>=24.3,<26
+python-decouple>=3.8
+dj-database-url>=2.2
+
+# --- Seguridad de contraseñas (Argon2 es el hasher principal) ---
+argon2-cffi>=23.1
+
+# --- Imágenes y QR ---
+Pillow>=10.4
+qrcode[pil]>=7.4
+
+# --- Login con Google (se activa al configurar GOOGLE_OAUTH_CLIENT_ID) ---
+google-auth>=2.34
+requests>=2.32
+
+# --- Producción ---
+gunicorn>=23.0
+whitenoise>=6.7
+psycopg[binary]>=3.2
+tzdata>=2024.1
+
+# --- Opcional: guardar imágenes en AWS S3 (USE_S3=True) ---
+django-storages[s3]>=1.14

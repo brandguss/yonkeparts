@@ -1,0 +1,190 @@
+"""Catálogo: categorías, marcas de auto, autopartes e imágenes."""
+from decimal import Decimal
+
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models import Avg, Count, OuterRef, Prefetch, Q, Subquery
+from django.utils import timezone
+
+from apps.common.models import TimeStampedModel
+
+
+class Category(models.Model):
+    name = models.CharField("nombre", max_length=60, unique=True)
+    slug = models.SlugField(max_length=70, unique=True)
+    icon = models.CharField("ícono Font Awesome", max_length=40, default="fa-gear")
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "categoría"
+        verbose_name_plural = "categorías"
+        ordering = ["order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Make(models.Model):
+    """Marca del vehículo (Nissan, Chevrolet, Ford...)."""
+
+    name = models.CharField("marca", max_length=50, unique=True)
+    slug = models.SlugField(max_length=60, unique=True)
+
+    class Meta:
+        verbose_name = "marca"
+        verbose_name_plural = "marcas"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class PartQuerySet(models.QuerySet):
+    def public(self):
+        """Piezas visibles al público: activas, con stock, vendedor activo y tienda activa (si tiene)."""
+        return self.filter(
+            Q(store__isnull=True) | Q(store__is_active=True),
+            status=Part.Status.ACTIVE,
+            stock__gt=0,
+            seller__is_active=True,
+        )
+
+    def with_listing_data(self):
+        """Precarga todo lo necesario para listar sin consultas N+1."""
+        from apps.marketing.models import Offer
+        from apps.reviews.models import Review
+
+        reviews = Review.objects.filter(part=OuterRef("pk"), is_visible=True).values("part")
+        return self.select_related("category", "make", "store", "seller", "address").prefetch_related(
+            Prefetch("images", queryset=PartImage.objects.order_by("order", "id")),
+            Prefetch("offers", queryset=Offer.objects.active(), to_attr="active_offers_list"),
+        ).annotate(
+            rating_avg=Subquery(reviews.annotate(a=Avg("rating")).values("a")[:1]),
+            rating_count=Subquery(reviews.annotate(c=Count("id")).values("c")[:1]),
+        )
+
+
+class Part(TimeStampedModel):
+    class Condition(models.TextChoices):
+        NEW = "nuevo", "Nuevo"
+        USED = "usado", "Usado"
+        REBUILT = "reconstruido", "Reconstruido"
+
+    class Status(models.TextChoices):
+        ACTIVE = "activa", "Activa"
+        PAUSED = "pausada", "Pausada"
+        SOLD = "vendida", "Vendida"
+
+    class Position(models.TextChoices):
+        NONE = "", "No aplica"
+        FRONT = "delantera", "Delantera"
+        REAR = "trasera", "Trasera"
+        LEFT = "izquierda", "Izquierda (piloto)"
+        RIGHT = "derecha", "Derecha (copiloto)"
+        FRONT_LEFT = "delantera_izquierda", "Delantera izquierda"
+        FRONT_RIGHT = "delantera_derecha", "Delantera derecha"
+        REAR_LEFT = "trasera_izquierda", "Trasera izquierda"
+        REAR_RIGHT = "trasera_derecha", "Trasera derecha"
+
+    seller = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="parts", verbose_name="vendedor"
+    )
+    store = models.ForeignKey(
+        "stores.Store",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="parts",
+        verbose_name="tienda",
+    )
+    title = models.CharField("título", max_length=150)
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="parts")
+    make = models.ForeignKey(
+        Make, on_delete=models.PROTECT, null=True, blank=True, related_name="parts", verbose_name="marca"
+    )
+    vehicle_model = models.CharField("modelo del auto", max_length=60, blank=True)
+    year_from = models.PositiveSmallIntegerField("año desde", null=True, blank=True)
+    year_to = models.PositiveSmallIntegerField("año hasta", null=True, blank=True)
+    engine = models.CharField("motor", max_length=40, blank=True)
+    part_number = models.CharField("número de parte (OEM)", max_length=60, blank=True)
+    condition = models.CharField("condición", max_length=20, choices=Condition.choices, default=Condition.USED)
+    position = models.CharField("posición", max_length=30, choices=Position.choices, blank=True, default="")
+    description = models.TextField("descripción", blank=True)
+    price = models.DecimalField(
+        "precio", max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("1.00"))]
+    )
+    stock = models.PositiveIntegerField("piezas disponibles", default=1)
+    address = models.ForeignKey(
+        "accounts.Address",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="parts",
+        verbose_name="ubicación de la pieza",
+    )
+    # Copia de estado/ciudad para filtrar rápido aunque cambie la dirección
+    location_state = models.CharField(max_length=40, blank=True, db_index=True)
+    location_city = models.CharField(max_length=80, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    views_count = models.PositiveIntegerField(default=0)
+
+    objects = PartQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "autoparte"
+        verbose_name_plural = "autopartes"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "-created_at"]),
+            models.Index(fields=["price"]),
+        ]
+
+    def __str__(self):
+        return self.title
+
+    def save(self, *args, **kwargs):
+        if self.address_id:
+            self.location_state = self.address.state
+            self.location_city = self.address.city
+        super().save(*args, **kwargs)
+
+    # ----- Precio con oferta -----
+    @property
+    def best_offer(self):
+        offers = getattr(self, "active_offers_list", None)
+        if offers is None:
+            offers = list(self.offers.active())
+        return max(offers, key=lambda o: o.discount_percent, default=None)
+
+    @property
+    def final_price(self):
+        offer = self.best_offer
+        if not offer:
+            return self.price
+        return (self.price * (100 - offer.discount_percent) / Decimal(100)).quantize(Decimal("0.01"))
+
+    @property
+    def main_image(self):
+        images = list(self.images.all())
+        return images[0] if images else None
+
+    @property
+    def is_purchasable(self):
+        store_ok = self.store is None or self.store.is_active
+        return self.status == self.Status.ACTIVE and self.stock > 0 and self.seller.is_active and store_ok
+
+
+class PartImage(models.Model):
+    part = models.ForeignKey(Part, on_delete=models.CASCADE, related_name="images")
+    image = models.ImageField(upload_to="parts/%Y/%m/")
+    order = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "imagen"
+        verbose_name_plural = "imágenes"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"Imagen {self.pk} de {self.part_id}"

@@ -1,0 +1,137 @@
+"""Vistas del catálogo: listado con filtros, detalle, publicar/editar y metadatos."""
+from django.db.models import F, Q
+from django.utils import timezone
+from rest_framework import permissions, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.common.constants import MX_STATES
+from apps.common.permissions import IsOwnerOrAdmin
+
+from .filters import PartFilter
+from .models import Category, Make, Part, PartImage
+from .serializers import (
+    CategorySerializer,
+    MakeSerializer,
+    PartDetailSerializer,
+    PartListSerializer,
+    PartWriteSerializer,
+)
+
+PUBLIC_Q = (Q(store__isnull=True) | Q(store__is_active=True)) & Q(
+    status=Part.Status.ACTIVE, stock__gt=0, seller__is_active=True
+)
+
+
+class CatalogMetaView(APIView):
+    """Todo lo que el frontend necesita para formularios y filtros en una sola llamada."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        year = timezone.now().year + 1
+        return Response(
+            {
+                "categories": CategorySerializer(Category.objects.all(), many=True).data,
+                "makes": MakeSerializer(Make.objects.all(), many=True).data,
+                "states": [s[0] for s in MX_STATES],
+                "conditions": [{"value": v, "label": l} for v, l in Part.Condition.choices],
+                "positions": [{"value": v, "label": l} for v, l in Part.Position.choices],
+                "years": list(range(year, 1949, -1)),
+                "ordering": [
+                    {"value": "-created_at", "label": "Más recientes"},
+                    {"value": "price", "label": "Precio: menor a mayor"},
+                    {"value": "-price", "label": "Precio: mayor a menor"},
+                    {"value": "-views_count", "label": "Más vistas"},
+                ],
+            }
+        )
+
+
+class PartViewSet(viewsets.ModelViewSet):
+    """
+    /api/parts/            GET lista pública (filtros) · POST publicar
+    /api/parts/<id>/       GET detalle · PATCH editar · DELETE eliminar
+    /api/parts/mine/       mis piezas (todas sus estados)
+    /api/parts/<id>/status/           cambiar estado
+    /api/parts/<id>/images/<img_id>/  borrar foto
+    """
+
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrAdmin]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
+    filterset_class = PartFilter
+    search_fields = []  # La búsqueda se hace con ?q= en PartFilter
+    ordering_fields = ["created_at", "price", "views_count"]
+    ordering = ["-created_at"]
+    owner_field = "seller"
+
+    def get_queryset(self):
+        qs = Part.objects.with_listing_data()
+        user = self.request.user
+        if self.action == "list":
+            return qs.filter(PUBLIC_Q)
+        if self.action == "mine":
+            return qs.filter(seller=user)
+        if user.is_authenticated and user.is_admin_role:
+            return qs
+        if self.action == "retrieve":
+            return qs.filter(PUBLIC_Q | Q(seller=user)) if user.is_authenticated else qs.filter(PUBLIC_Q)
+        # Edición/borrado: solo mis piezas
+        return qs.filter(seller=user) if user.is_authenticated else qs.none()
+
+    def get_serializer_class(self):
+        if self.action in ("list", "mine"):
+            return PartListSerializer
+        if self.action == "retrieve":
+            return PartDetailSerializer
+        return PartWriteSerializer
+
+    def _detail(self, part):
+        part = Part.objects.with_listing_data().get(pk=part.pk)
+        return PartDetailSerializer(part, context=self.get_serializer_context()).data
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        part = serializer.save()
+        return Response(self._detail(part), status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        part = serializer.save()
+        return Response(self._detail(part))
+
+    def retrieve(self, request, *args, **kwargs):
+        part = self.get_object()
+        if not (request.user.is_authenticated and part.seller_id == request.user.id):
+            Part.objects.filter(pk=part.pk).update(views_count=F("views_count") + 1)
+        return Response(PartDetailSerializer(part, context=self.get_serializer_context()).data)
+
+    @action(detail=False, methods=["get"], permission_classes=[permissions.IsAuthenticated])
+    def mine(self, request):
+        qs = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(qs)
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
+    @action(detail=True, methods=["post"], url_path="status")
+    def set_status(self, request, pk=None):
+        part = self.get_object()
+        new_status = request.data.get("status")
+        if new_status not in Part.Status.values:
+            return Response({"detail": "Estado inválido."}, status=status.HTTP_400_BAD_REQUEST)
+        part.status = new_status
+        part.save(update_fields=["status", "updated_at"])
+        return Response(self._detail(part))
+
+    @action(detail=True, methods=["delete"], url_path=r"images/(?P<image_id>\d+)")
+    def delete_image(self, request, pk=None, image_id=None):
+        part = self.get_object()
+        deleted, _ = PartImage.objects.filter(part=part, pk=image_id).delete()
+        if not deleted:
+            return Response({"detail": "Imagen no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(self._detail(part))
