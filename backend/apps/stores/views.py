@@ -62,6 +62,9 @@ class StoreViewSet(viewsets.ModelViewSet):
         return super().get_serializer_class()
 
     def perform_create(self, serializer):
+        from apps.legal.services import require_current_consent
+
+        require_current_consent(self.request.user)
         serializer.save(owner=self.request.user)
 
     @action(detail=False, methods=["get"], permission_classes=[permissions.IsAuthenticated])

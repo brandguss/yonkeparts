@@ -43,11 +43,19 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             "id", "username", "email", "first_name", "last_name", "full_name", "phone", "whatsapp",
             "avatar", "plan", "role", "is_verified", "is_admin", "is_moderator", "stores_count",
-            "has_password", "date_joined",
+            "has_password", "marketing_opt_in", "pending_legal", "date_joined",
         ]
-        read_only_fields = ["id", "username", "email", "role", "is_verified", "date_joined"]
+        read_only_fields = ["id", "username", "email", "role", "is_verified", "marketing_opt_in", "date_joined"]
 
     plan = serializers.SerializerMethodField()
+    pending_legal = serializers.SerializerMethodField()
+
+    def get_pending_legal(self, obj):
+        """Documentos vigentes que aún debe aceptar (el frontend muestra un aviso obligatorio)."""
+        from apps.legal.serializers import LegalDocumentSummarySerializer
+        from apps.legal.services import pending_documents
+
+        return LegalDocumentSummarySerializer(pending_documents(obj), many=True).data
 
     def get_plan(self, obj):
         from apps.billing.services import get_plan
@@ -87,6 +95,16 @@ class RegisterSerializer(serializers.Serializer):
     last_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     password = serializers.CharField(write_only=True, trim_whitespace=False)
     password2 = serializers.CharField(write_only=True, trim_whitespace=False)
+    # Consentimiento expreso (LFPDPPP art. 7: datos financieros/patrimoniales requieren consentimiento expreso)
+    accept_terms = serializers.BooleanField()
+    marketing_opt_in = serializers.BooleanField(required=False, default=False)
+
+    def validate_accept_terms(self, value):
+        if value is not True:
+            raise serializers.ValidationError(
+                "Debes aceptar los Términos y Condiciones y el Aviso de Privacidad para crear tu cuenta."
+            )
+        return value
 
     def validate_username(self, value):
         value = value.strip()
@@ -121,7 +139,12 @@ class RegisterSerializer(serializers.Serializer):
         return attrs
 
     def create(self, validated_data):
+        from django.utils import timezone
+
         validated_data.pop("password2")
+        validated_data.pop("accept_terms")
+        if validated_data.get("marketing_opt_in"):
+            validated_data["marketing_opt_in_at"] = timezone.now()
         return User.objects.create_user(**validated_data)
 
 

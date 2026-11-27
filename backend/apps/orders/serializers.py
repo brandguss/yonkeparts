@@ -68,6 +68,7 @@ class OrderListSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     buyer_username = serializers.CharField(source="buyer.username", read_only=True)
     seller_username = serializers.CharField(source="seller.username", read_only=True)
+    seller_id = serializers.IntegerField(read_only=True)
     store_name = serializers.CharField(source="store.name", read_only=True, default=None)
     items_count = serializers.SerializerMethodField()
     first_item = serializers.SerializerMethodField()
@@ -75,7 +76,7 @@ class OrderListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = [
-            "code", "checkout_id", "status", "status_label", "buyer_username", "seller_username",
+            "code", "checkout_id", "status", "status_label", "buyer_username", "seller_username", "seller_id",
             "store_name", "total", "items_count", "first_item", "created_at", "paid_at",
         ]
 

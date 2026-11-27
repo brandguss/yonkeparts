@@ -4,6 +4,7 @@ import { errorMessage } from "../api/client";
 import { orderApi } from "../api/services";
 import { EmptyState, Loader, Modal, StatusBadge } from "../components/common";
 import OrderTimeline from "../components/OrderTimeline";
+import ReportModal from "../components/ReportModal";
 import { WhatsAppButton } from "../components/social";
 import { useToast } from "../context/ToastContext";
 import { formatDate, formatMoney } from "../utils/format";
@@ -20,6 +21,7 @@ export default function OrderDetail() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [pickupToken, setPickupToken] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
     orderApi.get(code).then(setOrder).catch(() => setError(true));
@@ -219,10 +221,20 @@ export default function OrderDetail() {
                 Cancelar pedido
               </button>
             )}
+            {isBuyer && order.status !== "pendiente_pago" && (
+              <button className="link-btn danger" onClick={() => setReportOpen(true)}>
+                <i className="fa-regular fa-flag" aria-hidden="true" /> Reportar un problema con este pedido
+              </button>
+            )}
           </div>
         </aside>
       </div>
 
+      <ReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        target={{ type: "user", id: order.seller_id, label: `al vendedor (pedido ${order.code})` }}
+      />
       <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancelar pedido">
         <div className="stack">
           <p>

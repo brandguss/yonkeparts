@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "apps.orders",
     "apps.reviews",
     "apps.billing",
+    "apps.legal",
 ]
 
 MIDDLEWARE = [
@@ -222,6 +223,19 @@ YP = {
     "PENDING_ORDER_TTL_MINUTES": config("PENDING_ORDER_TTL_MINUTES", default=60, cast=int),
 }
 PAYMENT_GATEWAY = config("PAYMENT_GATEWAY", default="mock")
+
+# ---------------------------------------------------------------------------
+# Datos del responsable (aparecen en Términos y Aviso de Privacidad)
+# ¡Llénalos con los datos reales antes de publicar el sitio!
+# ---------------------------------------------------------------------------
+LEGAL = {
+    "NAME": config("LEGAL_NAME", default="YonkeParts"),
+    "ADDRESS": config("LEGAL_ADDRESS", default="Ciudad Juárez, Chihuahua, México"),
+    "PRIVACY_EMAIL": config("LEGAL_PRIVACY_EMAIL", default="privacidad@yonkeparts.mx"),
+    "SUPPORT_EMAIL": config("LEGAL_SUPPORT_EMAIL", default="soporte@yonkeparts.mx"),
+    "PHONE": config("LEGAL_PHONE", default="656 000 0000"),
+    "JURISDICTION": config("LEGAL_JURISDICTION", default="Ciudad Juárez, Chihuahua"),
+}
 
 # ---------------------------------------------------------------------------
 # Seguridad en producción

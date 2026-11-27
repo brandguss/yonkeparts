@@ -1,0 +1,118 @@
+# Términos y Condiciones de Uso
+
+Estos Términos y Condiciones regulan el uso de **{{nombre_comercial}}** ({{sitio}}), operado por **{{razon_social}}**, con domicilio en {{domicilio}} (en adelante, «YonkeParts» o «nosotros»).
+
+Al crear una cuenta, marcar la casilla de aceptación o usar la plataforma, declaras que leíste y aceptas estos Términos y el [Aviso de Privacidad](/privacidad). Si no estás de acuerdo, no uses la plataforma.
+
+## 1. Qué es YonkeParts
+
+YonkeParts es un **mercado en línea (marketplace)** que pone en contacto a personas y negocios que venden autopartes nuevas, usadas y reconstruidas («Vendedores») con personas que las compran («Compradores»).
+
+- YonkeParts **no es el dueño ni el vendedor** de las piezas publicadas por terceros. Cada Vendedor es responsable de lo que publica y vende.
+- La única excepción es la tienda marcada como **«Tienda Oficial YonkeParts»**: en ese caso, YonkeParts es el vendedor.
+- YonkeParts facilita la publicación, el cobro en línea y la confirmación de entrega mediante código QR o código numérico. No realiza envíos: las piezas se recogen en el domicilio indicado por el Vendedor.
+
+## 2. Requisitos para usar la plataforma
+
+1. Ser mayor de 18 años y tener capacidad legal para contratar.
+2. Proporcionar datos verdaderos y mantenerlos actualizados.
+3. Tener una sola cuenta personal. Una cuenta puede administrar varias tiendas según su plan.
+4. Cuidar tu contraseña y no compartir tu cuenta. Eres responsable de lo que se haga con ella. Si detectas un uso no autorizado, avísanos a {{correo_soporte}}.
+
+## 3. Cómo funciona una compra
+
+1. El Comprador agrega piezas al carrito y paga en línea el precio total mostrado.
+2. Si el carrito tiene piezas de varios Vendedores, se genera un pedido por cada uno y se cobra en un solo pago.
+3. Una vez aprobado el pago, se emite un **ticket electrónico** y se revela la dirección exacta de recolección.
+4. El Vendedor prepara la pieza y la marca como **«Lista para recoger»**. En ese momento el Comprador recibe un **código QR** y un **código de entrega de 6 dígitos**.
+5. Al recoger, el Comprador revisa la pieza y entrega el QR o dicta el código. Cuando el Vendedor lo confirma, el pedido queda **«Entregado»**.
+
+El QR y el código de entrega son personales: **no los compartas con nadie antes de tener la pieza en tus manos**. Confirmar la entrega equivale a declarar que recibiste la pieza.
+
+## 4. Obligaciones del Vendedor
+
+El Vendedor se obliga a:
+
+1. **Ser propietario legítimo** de las piezas que publica y poder acreditar su procedencia lícita (factura, documento de compra del vehículo de origen o equivalente) si YonkeParts o una autoridad lo solicita.
+2. Describir la pieza con veracidad: condición (nueva, usada o reconstruida), compatibilidad, defectos visibles y fotos reales de la pieza.
+3. Publicar el **precio total** en pesos mexicanos, con los impuestos que correspondan incluidos.
+4. Informar por escrito en la descripción si ofrece garantía, su duración y sus condiciones. Si no indica nada, se entiende que no ofrece garantía adicional a la que marque la ley.
+5. Tener la pieza disponible en el domicilio indicado y entregarla en un plazo razonable una vez pagada.
+6. Cumplir sus obligaciones fiscales y, en su caso, expedir el comprobante fiscal que le solicite el Comprador.
+7. Mantener su inventario actualizado: pausar o eliminar piezas que ya no tenga.
+
+## 5. Artículos prohibidos
+
+Está prohibido publicar:
+
+- Piezas robadas o de procedencia ilícita, o piezas cuyo origen no se pueda acreditar.
+- Piezas con el **Número de Identificación Vehicular (NIV)** o números de serie borrados, alterados o sobrepuestos.
+- Placas, tarjetas de circulación, hologramas, engomados, facturas o cualquier documento vehicular.
+- Réplicas o piezas genéricas presentadas como originales.
+- Cualquier artículo cuya venta esté prohibida por la ley.
+
+YonkeParts puede retirar publicaciones, cancelar pedidos y suspender cuentas que incumplan esta sección, y colaborar con las autoridades que lo requieran.
+
+## 6. Precios, pagos y comisiones
+
+- Los pagos se procesan a través de un proveedor de pagos externo. **YonkeParts no almacena el número completo de tu tarjeta**; solo conserva la marca y los últimos 4 dígitos como referencia.
+- El Comprador **no paga comisiones** adicionales al precio publicado.
+- El Vendedor paga a YonkeParts una **comisión por cada venta pagada**, según su plan vigente al momento del pago. El porcentaje se muestra en la página de [planes](/vender) y en el detalle de cada venta. El Vendedor recibe el importe de la venta menos la comisión.
+- Las ventas de la Tienda Oficial YonkeParts no generan comisión.
+
+## 7. Cancelaciones, devoluciones y reembolsos
+
+1. **Antes del pago:** el pedido puede cancelarse sin ningún cargo. Los pedidos no pagados se cancelan automáticamente después de un tiempo.
+2. **Pagado, antes de que el Vendedor empiece a alistar la pieza:** el Comprador puede cancelar desde el detalle del pedido y recibe el reembolso total.
+3. **Después:** el Vendedor o YonkeParts pueden cancelar el pedido antes de la entrega; en ese caso se reembolsa el total pagado.
+4. Si al recoger la pieza no corresponde a lo publicado (otra pieza, otra compatibilidad o defectos no informados), **no confirmes la entrega** y repórtalo desde el pedido. YonkeParts mediará y, si procede, se cancelará con reembolso total.
+5. Las devoluciones posteriores a la entrega se rigen por la garantía que haya ofrecido el Vendedor y por la Ley Federal de Protección al Consumidor.
+6. Los reembolsos se hacen al mismo medio de pago. El tiempo en que se reflejan depende del banco emisor.
+7. Si el Comprador no recoge la pieza en **7 días naturales** después de que se marcó como lista, el Vendedor podrá cancelar el pedido con reembolso al Comprador.
+
+## 8. Planes para Vendedores y destacados
+
+- Publicar es gratis dentro de los límites del plan Gratis. Los planes de pago (por ejemplo, Pro y Yonke) amplían los límites y reducen la comisión.
+- **Cada plan se paga por adelantado por un periodo de 30 días y no se renueva automáticamente.** Al terminar el periodo, la cuenta regresa al plan Gratis, salvo que el Vendedor pague un nuevo periodo.
+- El Vendedor puede **cancelar su plan en cualquier momento** desde «Mi plan». El plan sigue vigente hasta el final del periodo pagado.
+- Si en el futuro se ofrece renovación automática, se informará de forma clara el monto, la frecuencia y la fecha de cada cobro, se pedirá consentimiento expreso, se avisará con **al menos 5 días naturales** de anticipación a cada renovación y se podrá cancelar de inmediato, conforme al artículo 76 Bis de la Ley Federal de Protección al Consumidor.
+- Los **destacados** colocan una pieza en posiciones preferentes durante el periodo contratado. No garantizan una venta.
+- Si una pieza destacada se retira por incumplir estos Términos, no hay reembolso del destacado.
+
+## 9. Calificaciones y reportes
+
+- Las calificaciones deben basarse en experiencias reales y no pueden contener insultos, datos personales de terceros ni publicidad.
+- Cualquier usuario puede reportar publicaciones, tiendas, usuarios o calificaciones. YonkeParts revisa los reportes y puede ocultar contenido, pausar publicaciones o suspender cuentas.
+
+## 10. Suspensión y cierre de cuentas
+
+YonkeParts puede suspender o cerrar una cuenta, con o sin aviso previo, cuando exista incumplimiento de estos Términos, sospecha fundada de fraude o un requerimiento de autoridad. Los pedidos pagados en curso se resolverán conforme a la sección 7.
+
+Puedes cerrar tu cuenta en cualquier momento solicitando la cancelación de tus datos desde el [Aviso de Privacidad](/privacidad).
+
+## 11. Contenido que publicas
+
+Conservas los derechos sobre las fotos y textos que publicas. Al subirlos, otorgas a YonkeParts una licencia gratuita, no exclusiva y por el tiempo que estén publicados, para mostrarlos, adaptarlos (por ejemplo, recortar o comprimir imágenes) y difundirlos dentro de la plataforma y en su promoción. Declaras que tienes derecho a usarlos.
+
+## 12. Responsabilidad
+
+- YonkeParts actúa como intermediario y no garantiza la calidad, compatibilidad o funcionamiento de las piezas de terceros. **Verifica el número de parte y la compatibilidad con tu vehículo antes de comprar** y revisa la pieza al recogerla.
+- La instalación de autopartes debe hacerla una persona capacitada. YonkeParts no es responsable de daños derivados de una instalación incorrecta.
+- YonkeParts no responde por fallas temporales del servicio, de internet o de proveedores externos, pero hará esfuerzos razonables para mantener la plataforma disponible y segura.
+- Nada en estos Términos limita los derechos que la Ley Federal de Protección al Consumidor otorga a los consumidores.
+
+## 13. Datos personales
+
+El tratamiento de tus datos se rige por el [Aviso de Privacidad](/privacidad). El uso de almacenamiento local y servicios de terceros se explica en la [Política de cookies y almacenamiento](/cookies).
+
+## 14. Atención a clientes y quejas
+
+Escríbenos a **{{correo_soporte}}** o llama al **{{telefono}}**. Respondemos en un máximo de 5 días hábiles. Si no quedas satisfecho, puedes acudir a la **Procuraduría Federal del Consumidor (Profeco)**.
+
+## 15. Cambios a estos Términos
+
+Podemos actualizar estos Términos. Cuando publiquemos una nueva versión, te la mostraremos al iniciar sesión y **deberás aceptarla para seguir comprando, vendiendo o pagando planes**. Las compras realizadas antes del cambio se rigen por la versión vigente cuando se hicieron.
+
+## 16. Ley aplicable y jurisdicción
+
+Estos Términos se rigen por las leyes federales de los Estados Unidos Mexicanos. Para cualquier controversia, las partes se someten a los tribunales competentes de **{{jurisdiccion}}**, sin perjuicio del derecho de los consumidores de acudir a la Profeco o a los tribunales de su domicilio.

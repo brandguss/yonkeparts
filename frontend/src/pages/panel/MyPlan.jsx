@@ -146,7 +146,15 @@ export default function MyPlan() {
       )}
 
       <Modal open={!!choosing} onClose={() => setChoosing(null)} title={choosing ? `Plan ${choosing.name}: ${formatMoney(choosing.price_monthly)} al mes` : ""}>
-        {choosing && <CardForm compact submitLabel={`Pagar ${formatMoney(choosing.price_monthly)}`} busy={busy} onSubmit={subscribe} />}
+        {choosing && (
+          <CardForm
+            compact
+            submitLabel={`Pagar ${formatMoney(choosing.price_monthly)}`}
+            busy={busy}
+            onSubmit={subscribe}
+            legalNote={`Cargo único de ${formatMoney(choosing.price_monthly)} por 30 días. No se renueva automáticamente y puedes cancelar cuando quieras.`}
+          />
+        )}
       </Modal>
     </div>
   );
@@ -199,7 +207,13 @@ export function BoostModal({ part, onClose, onDone }) {
               <p className="muted">
                 Costo: {formatMoney(info.boost_price)}. ¿Destacas seguido? <Link to="/panel/plan">El plan Pro incluye 5 al mes.</Link>
               </p>
-              <CardForm compact submitLabel={`Pagar ${formatMoney(info.boost_price)}`} busy={busy} onSubmit={boost} />
+              <CardForm
+                compact
+                submitLabel={`Pagar ${formatMoney(info.boost_price)}`}
+                busy={busy}
+                onSubmit={boost}
+                legalNote={`Cargo único de ${formatMoney(info.boost_price)} por ${info.boost_days} días de destacado.`}
+              />
             </>
           )}
         </div>

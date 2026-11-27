@@ -141,7 +141,19 @@ export function Footer() {
           <Link to="/tiendas">Directorio de tiendas</Link>
           <Link to="/vender">Planes para vendedores</Link>
         </div>
-        <small>© {new Date().getFullYear()} YonkeParts</small>
+        <div className="footer-links">
+          <Link to="/terminos">Términos y Condiciones</Link>
+          <Link to="/privacidad">Aviso de Privacidad</Link>
+          <Link to="/privacidad/derechos-arco">Derechos ARCO</Link>
+          <Link to="/cookies">Cookies y almacenamiento</Link>
+        </div>
+        <small>
+          © {new Date().getFullYear()} YonkeParts
+          <br />
+          <a href="https://www.gob.mx/profeco" target="_blank" rel="noreferrer">
+            Profeco
+          </a>
+        </small>
       </div>
     </footer>
   );

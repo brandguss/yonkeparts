@@ -65,6 +65,10 @@ export function Login() {
           {sending ? "Entrando…" : "Iniciar sesión"}
         </button>
       </form>
+      <small className="muted center">
+        Al iniciar sesión sigues sujeto a los <Link to="/terminos">Términos</Link> y al{" "}
+        <Link to="/privacidad">Aviso de Privacidad</Link>.
+      </small>
       <div className="divider">
         <span>o</span>
       </div>
@@ -81,7 +85,15 @@ export function Register() {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const [form, setForm] = useState({ username: "", email: "", first_name: "", password: "", password2: "" });
+  const [form, setForm] = useState({
+    username: "",
+    email: "",
+    first_name: "",
+    password: "",
+    password2: "",
+    accept_terms: false,
+    marketing_opt_in: false,
+  });
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
 
@@ -125,8 +137,42 @@ export function Register() {
         <Field label="Confirma tu contraseña" htmlFor="password2" error={errors.password2 || (mismatch ? "Las contraseñas no coinciden." : "")}>
           <PasswordInput id="password2" autoComplete="new-password" value={form.password2} onChange={set("password2")} required />
         </Field>
+        <div className="consents">
+          {/* Consentimiento expreso: nunca premarcado */}
+          <label className={`check consent-check ${errors.accept_terms ? "has-error" : ""}`}>
+            <input
+              type="checkbox"
+              checked={form.accept_terms}
+              onChange={(e) => setForm({ ...form, accept_terms: e.target.checked })}
+              required
+            />
+            <span>
+              He leído y acepto los{" "}
+              <Link to="/terminos" target="_blank" rel="noreferrer">
+                Términos y Condiciones
+              </Link>{" "}
+              y el{" "}
+              <Link to="/privacidad" target="_blank" rel="noreferrer">
+                Aviso de Privacidad
+              </Link>
+              , y doy mi consentimiento para el tratamiento de mis datos personales, incluidos los patrimoniales y
+              financieros necesarios para comprar y vender.
+            </span>
+          </label>
+          {errors.accept_terms && <small className="error-text">{errors.accept_terms}</small>}
+          <label className="check consent-check">
+            <input
+              type="checkbox"
+              checked={form.marketing_opt_in}
+              onChange={(e) => setForm({ ...form, marketing_opt_in: e.target.checked })}
+            />
+            <span>
+              Quiero recibir ofertas y novedades de YonkeParts <span className="muted">(opcional, puedes cambiarlo cuando quieras)</span>.
+            </span>
+          </label>
+        </div>
         {errors.detail && <p className="form-error">{errors.detail}</p>}
-        <button className="btn btn-dark btn-block" disabled={sending || mismatch}>
+        <button className="btn btn-dark btn-block" disabled={sending || mismatch || !form.accept_terms}>
           {sending ? "Creando cuenta…" : "Crear cuenta"}
         </button>
       </form>
@@ -134,6 +180,9 @@ export function Register() {
         <span>o</span>
       </div>
       <GoogleButton />
+      <small className="muted center">
+        Si entras con Google por primera vez, te pediremos aceptar los Términos y el Aviso de Privacidad.
+      </small>
       <p className="auth-switch">
         ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
       </p>

@@ -3,9 +3,12 @@ const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN
 
 export const formatMoney = (value) => money.format(Number(value || 0));
 
+// Las fechas sin hora ("2026-11-27") se interpretan como fecha local, no como medianoche UTC
+const toDate = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value));
+
 export const formatDate = (value, withTime = false) =>
   value
-    ? new Date(value).toLocaleString("es-MX", {
+    ? toDate(value).toLocaleString("es-MX", {
         day: "numeric",
         month: "short",
         year: "numeric",

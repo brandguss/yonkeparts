@@ -9,6 +9,8 @@ from rest_framework.views import APIView
 from apps.catalog.models import Part
 from apps.common.permissions import IsAdminRole
 
+from apps.legal.services import require_current_consent
+
 from . import services
 from .models import CartItem, Order, Payment
 from .serializers import (
@@ -93,6 +95,7 @@ class CheckoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
+        require_current_consent(request.user)
         try:
             payment = services.create_checkout(request.user)
         except services.OrderError as exc:
@@ -125,6 +128,7 @@ class PayView(APIView):
     throttle_scope = "payment"
 
     def post(self, request, checkout_id):
+        require_current_consent(request.user)
         token = request.data.get("token", "")
         try:
             payment = services.process_payment(

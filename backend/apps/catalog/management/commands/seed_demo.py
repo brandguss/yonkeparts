@@ -128,6 +128,13 @@ class Command(BaseCommand):
         if first and not Boost.active().filter(part=first).exists():
             Boost.objects.create(part=first, user=seller, source=Boost.Source.PLAN, ends_at=Boost.default_end())
 
+        # Los usuarios demo ya aceptaron los documentos legales vigentes
+        from apps.legal.models import Consent, LegalDocument
+
+        for demo_user in (admin, seller, User.objects.get(username="comprador")):
+            for doc in LegalDocument.objects.filter(is_current=True, kind__in=LegalDocument.REQUIRED_KINDS):
+                Consent.objects.get_or_create(user=demo_user, document=doc, defaults={"method": "registro"})
+
         Banner.objects.get_or_create(
             title="Las piezas que buscas, cerca de ti",
             defaults={"subtitle": "Compra directo a yonkes y tiendas verificadas. Recoge con tu código QR.",

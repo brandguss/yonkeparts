@@ -27,7 +27,8 @@ yonkeparts/
 │       ├── marketing/       banners del home y ofertas
 │       ├── orders/          carrito, checkout, pasarela simulada, pedidos, QR y código de entrega
 │       ├── reviews/         calificaciones (5 estrellas) y reportes
-│       └── billing/         planes, suscripciones, comisiones, destacados e ingresos
+│       ├── billing/         planes, suscripciones, comisiones, destacados e ingresos
+│       └── legal/           términos, aviso de privacidad, consentimientos y derechos ARCO
 ├── frontend/                React + Vite
 │   └── src/
 │       ├── api/             cliente axios con refresh automático de JWT y servicios
@@ -199,6 +200,21 @@ Para conectar una pasarela real (Stripe, Mercado Pago, Conekta, OpenPay) sigue l
 
 ---
 
+## Legal y privacidad
+
+- Páginas: `/terminos`, `/privacidad`, `/privacidad/derechos-arco` y `/cookies` (enlazadas en el pie de página).
+- **Registro:** casilla obligatoria (nunca premarcada) para aceptar Términos y Aviso de Privacidad, más una casilla opcional para promociones. Se guarda constancia con versión, fecha, IP y navegador (*Consentimientos* en `/django-admin/`).
+- **Versiones:** los documentos están en `/django-admin/` → *Documentos legales*. Al publicar una versión nueva como vigente, cada usuario ve un aviso al entrar y **no puede comprar, publicar ni pagar planes** hasta aceptarla. Quien entra con Google por primera vez ve el mismo aviso.
+- **Derechos ARCO:** formulario público con folio y fecha límite de 20 días hábiles; bandeja en *Administración → Solicitudes ARCO*. Al atender una cancelación, el admin puede borrar los datos personales y cerrar la cuenta con un clic (los pedidos se conservan sin datos de contacto).
+- **Mi perfil → Privacidad y datos:** activar o retirar promociones, descargar todos sus datos en JSON, ver qué documentos aceptó y el estado de sus solicitudes.
+- Los textos usan las variables `LEGAL_*` de `backend/.env`: **llénalas con tu nombre o razón social, domicilio y correos reales antes de publicar.** Los originales están en `backend/apps/legal/content/`.
+
+> Los documentos se redactaron con base en la Ley Federal de Protección de Datos Personales en Posesión de los
+> Particulares (DOF 20-03-2025) y la Ley Federal de Protección al Consumidor, pero no sustituyen la revisión de un
+> abogado. Antes de operar con dinero real, haz que un abogado los revise con los datos de tu empresa.
+
+---
+
 ## Activar el login con Google
 
 1. En [Google Cloud Console](https://console.cloud.google.com/apis/credentials) crea un **ID de cliente de OAuth** tipo *Aplicación web*.
@@ -247,6 +263,9 @@ Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
 | `GET /api/sellers/<usuario>/`                  | Perfil público de vendedor               |
 | `GET /api/favorites/` · `POST /api/favorites/toggle/` | Favoritos (tiendas y vendedores)  |
 | `GET /api/plans/` · `/api/billing/me/` · `subscribe/` · `cancel/` · `boosts/` | Planes y destacados |
-| `/api/panel/...`                               | Administración (users, stores, reports, reviews, banners, orders, stats, revenue) |
+| `GET /api/legal/` · `/api/legal/<terminos|privacidad|cookies>/` | Documentos legales vigentes |
+| `POST /api/legal/accept/` · `GET/PATCH /api/legal/me/` · `GET /api/legal/my-data/` | Aceptación, privacidad y exportación de datos |
+| `POST /api/legal/arco/`                        | Solicitud de derechos ARCO               |
+| `/api/panel/...`                               | Administración (users, stores, reports, reviews, banners, orders, stats, revenue, arco) |
 
 Filtros de `/api/parts/`: `has_location`, `q`, `category`, `make`, `model`, `year`, `condition`, `state`, `city`, `price_min`, `price_max`, `store`, `seller`, `on_offer`, `official`, `ordering`, `page`.

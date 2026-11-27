@@ -41,6 +41,11 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
         try:
             user = serializer.save()
+            # Constancia de aceptación: versión, fecha, IP y navegador
+            from apps.legal.models import Consent
+            from apps.legal.services import current_required_documents, record_consents
+
+            record_consents(user, request, current_required_documents(), Consent.Method.SIGNUP)
         except IntegrityError:
             # Carrera entre dos registros simultáneos con el mismo usuario/correo
             return Response(

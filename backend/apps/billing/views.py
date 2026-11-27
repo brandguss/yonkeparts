@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from apps.catalog.models import Part
 from apps.common.permissions import IsAdminRole
+from apps.legal.services import require_current_consent
 
 from . import services
 from .models import Boost, Charge, Plan, Subscription
@@ -65,6 +66,7 @@ class SubscribeView(APIView):
     throttle_scope = "payment"
 
     def post(self, request):
+        require_current_consent(request.user)
         plan = get_object_or_404(Plan, code=request.data.get("plan"), is_active=True)
         try:
             sub = services.subscribe(
@@ -93,6 +95,7 @@ class BoostView(APIView):
     throttle_scope = "payment"
 
     def post(self, request):
+        require_current_consent(request.user)
         part = get_object_or_404(Part, pk=request.data.get("part"))
         try:
             boost = services.boost_part(

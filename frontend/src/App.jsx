@@ -18,6 +18,8 @@ import SellerPage from "./pages/SellerPage";
 import StoresDirectory from "./pages/StoresDirectory";
 import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
+import { ArcoRequestPage, LegalDocumentPage } from "./pages/Legal";
+import LegalGate, { StorageNotice } from "./components/LegalGate";
 
 import PanelLayout from "./pages/panel/PanelLayout";
 import PanelHome from "./pages/panel/PanelHome";
@@ -40,6 +42,7 @@ import AdminReports from "./pages/admin/AdminReports";
 import AdminReviews from "./pages/admin/AdminReviews";
 import AdminBanners from "./pages/admin/AdminBanners";
 import AdminRevenue from "./pages/admin/AdminRevenue";
+import AdminArco from "./pages/admin/AdminArco";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -67,6 +70,10 @@ export default function App() {
           <Route path="/tiendas/:slug" element={<StorePage />} />
           <Route path="/vendedores/:username" element={<SellerPage />} />
           <Route path="/vender" element={<Pricing />} />
+          <Route path="/terminos" element={<LegalDocumentPage kind="terminos" />} />
+          <Route path="/privacidad" element={<LegalDocumentPage kind="privacidad" />} />
+          <Route path="/privacidad/derechos-arco" element={<ArcoRequestPage />} />
+          <Route path="/cookies" element={<LegalDocumentPage kind="cookies" />} />
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Register />} />
 
@@ -101,6 +108,7 @@ export default function App() {
             <Route path="calificaciones" element={<AdminReviews />} />
             <Route path="publicidad" element={<AdminBanners />} />
             <Route path="ingresos" element={<AdminRevenue />} />
+            <Route path="privacidad" element={<AdminArco />} />
             <Route path="ofertas" element={<MyOffers admin />} />
           </Route>
 
@@ -110,6 +118,8 @@ export default function App() {
         </div>
       </main>
       {!bare && <Footer />}
+      <LegalGate />
+      {!bare && <StorageNotice />}
     </>
   );
 }

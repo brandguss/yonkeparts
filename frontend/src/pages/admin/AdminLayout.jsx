@@ -13,6 +13,7 @@ export default function AdminLayout() {
     ...(user.is_admin
       ? [
           ["/admin/ingresos", "fa-sack-dollar", "Ingresos"],
+          ["/admin/privacidad", "fa-user-shield", "Solicitudes ARCO"],
           ["/admin/publicidad", "fa-bullhorn", "Banners del home"],
           ["/admin/ofertas", "fa-tags", "Ofertas y destacados"],
         ]

@@ -107,7 +107,19 @@ export const billingApi = {
   boost: (payload) => api.post("/billing/boosts/", payload).then((r) => r.data),
 };
 
+export const legalApi = {
+  list: () => api.get("/legal/").then((r) => r.data),
+  get: (kind, version) => api.get(`/legal/${kind}/`, { params: { version } }).then((r) => r.data),
+  accept: () => api.post("/legal/accept/", { accept: true }).then((r) => r.data),
+  me: () => api.get("/legal/me/").then((r) => r.data),
+  updateMe: (payload) => api.patch("/legal/me/", payload).then((r) => r.data),
+  myData: () => api.get("/legal/my-data/", { responseType: "blob" }).then((r) => r.data),
+  arco: (payload) => api.post("/legal/arco/", payload).then((r) => r.data),
+};
+
 export const panelApi = {
+  arco: (params) => api.get("/panel/arco/", { params }).then((r) => r.data),
+  respondArco: (id, payload) => api.post(`/panel/arco/${id}/respond/`, payload).then((r) => r.data),
   revenue: (days = 30) => api.get("/panel/revenue/", { params: { days } }).then((r) => r.data),
   stats: () => api.get("/panel/stats/").then((r) => r.data),
   users: (params) => api.get("/panel/users/", { params }).then((r) => r.data),

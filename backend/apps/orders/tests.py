@@ -31,7 +31,7 @@ class BaseAPITest(APITestCase):
     def register(self, username):
         res = self.client.post("/api/auth/register/", {
             "username": username, "email": f"{username}@test.mx",
-            "password": "Pieza$egura2026", "password2": "Pieza$egura2026",
+            "password": "Pieza$egura2026", "password2": "Pieza$egura2026", "accept_terms": True,
         }, format="json")
         self.assertEqual(res.status_code, 201, res.data)
         return res.data["tokens"]["access"]
@@ -64,13 +64,13 @@ class FullFlowTests(BaseAPITest):
         self.register("juan")
         # Usuario repetido (sin importar mayúsculas)
         res = self.client.post("/api/auth/register/", {
-            "username": "JUAN", "email": "otro@test.mx", "password": "Pieza$egura2026", "password2": "Pieza$egura2026",
+            "username": "JUAN", "email": "otro@test.mx", "password": "Pieza$egura2026", "password2": "Pieza$egura2026", "accept_terms": True,
         }, format="json")
         self.assertEqual(res.status_code, 400)
         self.assertIn("username", res.data)
         # Contraseña débil
         res = self.client.post("/api/auth/register/", {
-            "username": "pedro", "email": "p@test.mx", "password": "12345678", "password2": "12345678",
+            "username": "pedro", "email": "p@test.mx", "password": "12345678", "password2": "12345678", "accept_terms": True,
         }, format="json")
         self.assertIn("password", res.data)
         # Login con correo

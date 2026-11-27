@@ -3,13 +3,14 @@
  * onSubmit recibe { token, card_brand, card_last4, holder_name } ya validado.
  */
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useToast } from "../context/ToastContext";
 import { TEST_CARDS, cardBrand, formatCardNumber, formatExpiry, tokenizeTestCard } from "../utils/payments";
 import { Field } from "./common";
 
 const BRAND_ICONS = { visa: "fa-cc-visa", mastercard: "fa-cc-mastercard", amex: "fa-cc-amex" };
 
-export default function CardForm({ submitLabel, busy, onSubmit, compact = false }) {
+export default function CardForm({ submitLabel, busy, onSubmit, compact = false, legalNote }) {
   const toast = useToast();
   const [card, setCard] = useState({ holder: "", number: "", expiry: "", cvc: "" });
   const brand = cardBrand(card.number);
@@ -71,6 +72,13 @@ export default function CardForm({ submitLabel, busy, onSubmit, compact = false 
       </button>
       <small className="muted center">
         <i className="fa-solid fa-lock" aria-hidden="true" /> El número de tu tarjeta no se guarda en YonkeParts.
+        {legalNote && (
+          <>
+            <br />
+            {legalNote}
+          </>
+        )}{" "}
+        Al pagar aceptas los <Link to="/terminos" target="_blank" rel="noreferrer">Términos y Condiciones</Link>.
       </small>
     </form>
   );

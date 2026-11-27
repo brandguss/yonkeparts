@@ -23,6 +23,9 @@ class User(AbstractUser):
     is_verified = models.BooleanField(
         "verificado", default=False, help_text="Insignia de vendedor verificado (la otorga el admin)."
     )
+    # Finalidad secundaria del Aviso de Privacidad: recibir promociones (se puede revocar)
+    marketing_opt_in = models.BooleanField("acepta promociones", default=False)
+    marketing_opt_in_at = models.DateTimeField(null=True, blank=True)
     # Identificador único de Google ("sub") para el login con Google
     google_sub = models.CharField(max_length=255, unique=True, null=True, blank=True)
 

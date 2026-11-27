@@ -113,6 +113,9 @@ class PartViewSet(viewsets.ModelViewSet):
         return PartDetailSerializer(part, context=self.get_serializer_context()).data
 
     def create(self, request, *args, **kwargs):
+        from apps.legal.services import require_current_consent
+
+        require_current_consent(request.user)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         part = serializer.save()

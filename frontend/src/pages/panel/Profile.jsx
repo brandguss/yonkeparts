@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { errorMessage, fieldErrors } from "../../api/client";
-import { authApi } from "../../api/services";
+import { authApi, legalApi } from "../../api/services";
 import { Field, PasswordInput, PasswordStrength, VerifiedBadge } from "../../components/common";
 import { PlanBadge } from "../../components/social";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import { ROLE_LABELS } from "../../utils/format";
+import { formatDate, ROLE_LABELS } from "../../utils/format";
 
 /** Foto de perfil: vista previa inmediata, cambiar o quitar. */
 function AvatarUploader() {
@@ -170,6 +170,105 @@ export default function Profile() {
           <button className="btn btn-dark">Actualizar contraseña</button>
         </form>
       </div>
+
+      <PrivacySettings />
+    </div>
+  );
+}
+
+/** Privacidad y datos: promociones, descarga de datos, consentimientos y solicitudes ARCO. */
+export function PrivacySettings() {
+  const toast = useToast();
+  const [data, setData] = useState(null);
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    legalApi.me().then(setData);
+  }, []);
+
+  const toggleMarketing = async () => {
+    try {
+      setData(await legalApi.updateMe({ marketing_opt_in: !data.marketing_opt_in }));
+      toast.success(data.marketing_opt_in ? "Ya no recibirás promociones." : "Recibirás ofertas y novedades.");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
+
+  const download = async () => {
+    setDownloading(true);
+    try {
+      const blob = await legalApi.myData();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mis-datos-yonkeparts.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  if (!data) return null;
+
+  return (
+    <div className="card" id="privacidad">
+      <h2>Privacidad y datos</h2>
+      <label className="check privacy-toggle">
+        <span className="switch">
+          <input type="checkbox" checked={data.marketing_opt_in} onChange={toggleMarketing} />
+          <span aria-hidden="true" />
+        </span>
+        <span>
+          <strong>Recibir ofertas y novedades</strong>
+          <small className="muted">Finalidad secundaria del Aviso de Privacidad. Puedes activarla o retirarla cuando quieras.</small>
+        </span>
+      </label>
+
+      <div className="privacy-actions">
+        <button className="btn btn-ghost" onClick={download} disabled={downloading}>
+          <i className="fa-solid fa-download" aria-hidden="true" /> {downloading ? "Preparando…" : "Descargar mis datos"}
+        </button>
+        <Link to="/privacidad/derechos-arco" className="btn btn-ghost">
+          <i className="fa-solid fa-id-card" aria-hidden="true" /> Ejercer derechos ARCO
+        </Link>
+        <Link to="/privacidad/derechos-arco?derecho=cancelacion" className="btn btn-ghost danger">
+          <i className="fa-solid fa-user-xmark" aria-hidden="true" /> Eliminar mi cuenta
+        </Link>
+      </div>
+
+      {data.arco_requests.length > 0 && (
+        <>
+          <h3>Mis solicitudes</h3>
+          <ul className="consent-list">
+            {data.arco_requests.map((r) => (
+              <li key={r.id}>
+                <strong>{r.folio}</strong> {r.right_label}
+                <span className="badge badge-muted">{r.status_label}</span>
+                <small className="muted">Respuesta a más tardar el {formatDate(r.due_date)}</small>
+                {r.response && <p className="arco-response">{r.response}</p>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <h3>Documentos que aceptaste</h3>
+      <ul className="consent-list">
+        {data.consents.map((c) => (
+          <li key={c.id}>
+            <Link to={`/${c.document.kind}?version=${c.document.version}`}>
+              {c.document.title} v{c.document.version}
+            </Link>
+            <small className="muted">
+              {formatDate(c.accepted_at, true)} · {c.method_label}
+            </small>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
