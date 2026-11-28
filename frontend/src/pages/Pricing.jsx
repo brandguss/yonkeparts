@@ -5,6 +5,7 @@ import { Loader } from "../components/common";
 import PlanCards from "../components/PlanCards";
 import { useAuth } from "../context/AuthContext";
 import { formatMoney } from "../utils/format";
+import { FEE_TEXT } from "../utils/fees";
 
 /** Página pública de planes para vendedores (/vender). */
 export default function Pricing() {
@@ -50,7 +51,7 @@ export default function Pricing() {
             <i className="fa-solid fa-shield-halved" aria-hidden="true" />
             <strong>Pago protegido, si tú quieres</strong>
             <p className="muted">
-              Actívalo y tus clientes podrán pagar en línea y recoger con QR. La tarifa (5%, mínimo $19) la paga quien lo elige; tú
+              Actívalo y tus clientes podrán pagar en línea y recoger con QR. La tarifa ({FEE_TEXT}) la paga quien lo elige; tú
               recibes el precio completo.
             </p>
           </div>

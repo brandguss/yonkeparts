@@ -10,13 +10,28 @@ import { Link, useNavigate } from "react-router-dom";
 import { errorMessage } from "../../api/client";
 import { adApi } from "../../api/services";
 import CardForm from "../../components/CardForm";
-import { BannerPreview, Guidelines, SponsoredCard } from "../../components/ads";
+import { BannerPreview, Guidelines, SponsoredCard, TrafficPriceNote } from "../../components/ads";
 import { EmptyState, Field, Loader } from "../../components/common";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { formatMoney } from "../../utils/format";
 
 const STEPS = ["Dónde y cuándo", "Diseño", "Pagar", "Listo"];
+
+/** Empieza en la ciudad que el usuario eligió en el inicio; si no, la de más tráfico. */
+function preferredCity(cities) {
+  let zone = null;
+  try {
+    zone = JSON.parse(localStorage.getItem("yp_zone") || "null");
+  } catch {
+    zone = null;
+  }
+  // Compara sin acentos ni mayúsculas: "Ciudad Juárez" = "ciudad juarez"
+  const plain = (text) => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const same = (a, b) => plain(a) === plain(b);
+  const byZone = zone && cities.find((c) => same(c.city, zone.city) && same(c.state, zone.state));
+  return byZone || [...cities].sort((a, b) => (b.pricing?.weekly_visitors || 0) - (a.pricing?.weekly_visitors || 0))[0];
+}
 
 /** Lee el tamaño de la imagen en el navegador para avisar antes de pagar. */
 function readImage(file) {
@@ -50,7 +65,7 @@ export default function Advertise() {
       const firstTarget = ["store", "bundle", "part"].find((t) => o.targets[t].length);
       setForm((f) => ({
         ...f,
-        city: o.cities[0]?.id || "",
+        city: preferredCity(o.cities)?.id || "",
         target_type: firstTarget || "store",
         target_id: firstTarget ? o.targets[firstTarget][0].id : "",
         cta_text: firstTarget === "part" ? "Ver pieza" : firstTarget === "bundle" ? "Ver paquete" : "Ver tienda",
@@ -69,10 +84,12 @@ export default function Advertise() {
   // Precio en vivo
   useEffect(() => {
     if (!form.weeks.length) return setQuote(null);
-    adApi.quote(form.format, form.weeks).then(setQuote).catch(() => setQuote(null));
-  }, [form.format, form.weeks]);
+    adApi.quote(form.format, form.weeks, form.city).then(setQuote).catch(() => setQuote(null));
+  }, [form.format, form.weeks, form.city]);
 
   const fmt = options?.formats.find((f) => f.code === form.format);
+  // Precio por tráfico de la ciudad elegida (lanzamiento, crecimiento o normal)
+  const cityPricing = options?.cities.find((c) => String(c.id) === String(form.city))?.pricing;
   const targets = options?.targets[form.target_type] || [];
   const advertiser = useMemo(() => {
     if (form.target_type === "store") return targets.find((t) => String(t.id) === String(form.target_id))?.label || user?.username;
@@ -143,7 +160,10 @@ export default function Advertise() {
               <button type="button" key={f.code} className={`choice-row ${form.format === f.code ? "selected" : ""}`} onClick={() => setForm({ ...form, format: f.code })}>
                 <i className={`fa-solid ${f.code === "banner" ? "fa-panorama" : "fa-square"}`} aria-hidden="true" />
                 <span>
-                  <strong>{f.name} · {formatMoney(f.price_week)}/semana</strong>
+                  <strong>
+                    {f.name} · {formatMoney(cityPricing?.prices[f.code] ?? f.price_week)}/semana
+                    {cityPricing && !cityPricing.is_full_price && <s className="muted price-was">{formatMoney(f.price_week)}</s>}
+                  </strong>
                   <small>{f.description}</small>
                 </span>
               </button>
@@ -163,6 +183,7 @@ export default function Advertise() {
               ))}
             </select>
           </Field>
+          {cityPricing && <TrafficPriceNote pricing={cityPricing} formatCode={form.format} noticeDays={options.tier_notice_days} />}
 
           <div>
             <h3 className="field-title">Semanas (de lunes a domingo)</h3>

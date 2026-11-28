@@ -286,3 +286,43 @@ def ad_finished(campaign, data):
         f"{data['impressions']} vistas, {data['clicks']} clics y {data['contacts']} contactos a tu tienda en esas semanas.",
         link="/panel/anuncios", icon="fa-chart-column",
     )
+
+
+def _money(value):
+    return f"${float(value):,.0f}"
+
+
+def ad_price_rising(city, sellers):
+    """La ciudad ya tiene el tráfico del siguiente nivel: se avisa 7 días antes de subir el precio."""
+    from apps.accounts.models import User
+    from apps.ads.models import AdFormat
+
+    prices = " y ".join(
+        f"{f.name.lower()} {_money(f.price_for(city.price_tier))} → {_money(f.price_for(city.pending_tier))}"
+        for f in AdFormat.objects.filter(is_active=True)
+    )
+    when = f"{city.pending_from:%d/%m}"
+    for seller in sellers:
+        notify(
+            seller, K.PLAN, f"La publicidad en {city.city} sube el {when}",
+            f"El inicio ya tiene {city.weekly_visitors:,} visitas por semana. Nuevo precio por semana: {prices}. "
+            f"Lo que apartes antes del {when} conserva el precio actual en todas sus semanas.",
+            link="/panel/anunciarme", icon="fa-arrow-trend-up",
+            email={"template": "generic", "subject": f"La publicidad en {city.city} sube el {when}", "pref": "email_sales", "context": {}},
+        )
+    for admin in User.objects.filter(role="admin", is_active=True):
+        notify(admin, K.ACCOUNT, f"{city.city}: el precio de la publicidad sube el {when}",
+               f"{city.weekly_visitors:,} visitas por semana. Pasa a {city.get_pending_tier_display().lower()}. Se avisó a {len(sellers)} anunciante(s).",
+               link="/admin/anuncios", icon="fa-arrow-trend-up")
+
+
+def ad_price_changed(city, direction):
+    from apps.accounts.models import User
+
+    for admin in User.objects.filter(role="admin", is_active=True):
+        notify(
+            admin, K.ACCOUNT, f"{city.city}: {city.get_price_tier_display().lower()}",
+            ("Ya aplica el precio nuevo de la publicidad." if direction == "up"
+             else f"El tráfico bajó a {city.weekly_visitors:,} visitas por semana; el precio de la publicidad bajó."),
+            link="/admin/anuncios", icon="fa-arrow-trend-up" if direction == "up" else "fa-arrow-trend-down",
+        )

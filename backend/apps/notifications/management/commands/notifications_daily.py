@@ -4,6 +4,7 @@ Recordatorios diarios. Programar una vez al día (cron):  python manage.py notif
 - Pedido listo que el comprador no ha recogido en 3 días.
 - Inventario: pregunta si se vendió (tuvo contactos) o si sigue disponible (30 días sin cambios)
   y pausa las piezas sin respuesta en 7 días.
+- Publicidad: reembolsos, resultados y nivel de precio por tráfico de cada ciudad.
 """
 from datetime import timedelta
 
@@ -59,4 +60,9 @@ class Command(BaseCommand):
         refunded, finished = ads_daily()
         if refunded or finished:
             self.stdout.write(f"Anuncios: {refunded} reembolsado(s), {finished} finalizado(s).")
+        # Precio de la publicidad según el tráfico de cada ciudad
+        from apps.ads.pricing import run_daily as pricing_daily
+
+        for city, change in pricing_daily().items():
+            self.stdout.write(f"Precio de publicidad en {city}: {change}.")
         self.stdout.write(self.style.SUCCESS(f"{count} recordatorio(s), {asked} pregunta(s) de disponibilidad, {paused} pieza(s) pausada(s)."))

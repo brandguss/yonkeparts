@@ -2,8 +2,10 @@
 Reglas de la publicidad de vendedores:
 - Se vende por semana (lunes a domingo) desde el próximo lunes, hasta 8 semanas adelante.
 - Lugares limitados por formato y ciudad; un vendedor tiene un máximo por semana.
-- Precio: precio semanal × semanas; cada 4 semanas, 1 gratis; descuento por plan (Pro 10 %, Yonke 20 %);
-  el plan Yonke incluye 1 semana de cuadro patrocinado al mes.
+- Precio: precio semanal según el tráfico de la ciudad (lanzamiento, crecimiento o normal; ver pricing.py)
+  × semanas; cada 4 semanas, 1 gratis; descuento por plan (Pro 10 %, Yonke 20 %);
+  el plan Yonke incluye 1 semana de cuadro patrocinado al mes. El precio queda fijo al pagar.
+- Vistas: se cuentan cuando el anuncio aparece en pantalla (una por persona cada 30 min).
 - Al pagar, el lugar queda apartado y el anuncio pasa a revisión. Rechazado: se corrige y reenvía;
   si no se corrige (o no se revisa) antes de que empiece su primera semana, se reembolsa completo.
 """
@@ -92,14 +94,17 @@ def _pct(value):
     return format(Decimal(value).normalize(), "f")
 
 
-def quote(seller, fmt, weeks):
+def quote(seller, fmt, weeks, city=None):
     from apps.billing.services import get_plan
+
+    from .pricing import tier_label
 
     n = len(weeks)
     if n == 0:
         raise AdError("Elige al menos una semana.")
     plan = get_plan(seller)
-    price = fmt.price_week
+    tier = city.price_tier if city else "normal"
+    price = fmt.price_for(tier)
     free_weeks = n // FREE_EVERY
     credit = 1 if _plan_credit_available(seller, fmt) and n > free_weeks else 0
     paid_weeks = n - free_weeks - credit
@@ -107,7 +112,7 @@ def quote(seller, fmt, weeks):
     subtotal = price * paid_weeks
     discount = (subtotal * discount_pct / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     total = subtotal - discount
-    lines = [f"{n} semana(s) × ${price}"]
+    lines = [f"{n} semana(s) × ${price}" + ("" if tier == "normal" else f" ({tier_label(tier).lower()})")]
     if free_weeks:
         lines.append(f"{free_weeks} semana(s) gratis por comprar {FREE_EVERY} o más")
     if credit:
@@ -115,7 +120,8 @@ def quote(seller, fmt, weeks):
     if discount:
         lines.append(f"{_pct(discount_pct)}% de descuento por plan {plan.name}: −${discount}")
     return {
-        "weeks": n, "price_week": str(price), "free_weeks": free_weeks, "plan_credit": bool(credit),
+        "weeks": n, "price_week": str(price), "full_price_week": str(fmt.price_week),
+        "tier": tier, "tier_label": tier_label(tier), "free_weeks": free_weeks, "plan_credit": bool(credit),
         "discount_percent": _pct(discount_pct), "discount": str(discount),
         "subtotal": str(price * n), "total": str(total), "lines": lines, "plan": plan.name,
     }
@@ -203,7 +209,7 @@ def create_campaign(seller, *, fmt, city, weeks, content, image, token, card_las
                 raise AdError(f"La semana del {week_label(w)} se acaba de llenar. Elige otra.")
             if mine.get(w, 0) >= fmt.max_per_seller:
                 raise AdError(f"Ya tienes el máximo de {fmt.name.lower()} la semana del {week_label(w)}.")
-        price = quote(seller, fmt, weeks)
+        price = quote(seller, fmt, weeks, city)
         total = Decimal(price["total"])
         reference = ""
         if total > 0:
@@ -313,9 +319,32 @@ def running(fmt_code, state="", city=""):
     return ads
 
 
-def count_impressions(ads):
+IMPRESSION_DEDUPE_SECONDS = 30 * 60
+
+
+def count_impressions(request, ad_ids=(), banner_ids=()):
+    """
+    Suma una vista a cada anuncio que el navegador reporta como visto en pantalla.
+    La misma persona cuenta una vez por anuncio cada 30 min (el carrusel da vueltas solo).
+    """
+    from django.core.cache import cache
+
+    from apps.leads.services import visitor_hash
+    from apps.marketing.models import Banner
+
+    visitor = visitor_hash(request)
+
+    def fresh(kind, ids):
+        clean = {int(i) for i in ids if str(i).isdigit()}
+        return [i for i in list(clean)[:20] if cache.add(f"yp:imp:{kind}:{i}:{visitor}", 1, IMPRESSION_DEDUPE_SECONDS)]
+
+    ads = fresh("ad", ad_ids)
+    banners = fresh("banner", banner_ids)
     if ads:
-        AdCampaign.objects.filter(pk__in=[a.pk for a in ads]).update(impressions=F("impressions") + 1)
+        AdCampaign.objects.filter(pk__in=ads, status=AdCampaign.Status.APPROVED).update(impressions=F("impressions") + 1)
+    if banners:
+        Banner.objects.filter(pk__in=banners).update(impressions=F("impressions") + 1)
+    return len(ads) + len(banners)
 
 
 def report(campaign):

@@ -12,7 +12,8 @@ from apps.common.permissions import IsAdminRole
 
 from . import services
 from .models import AdCampaign, AdCity, AdFormat
-from .serializers import AdCampaignSerializer, AdCitySerializer, AdFormatSerializer
+from . import pricing
+from .serializers import AdCampaignSerializer, AdCityPricingSerializer, AdCitySerializer, AdFormatSerializer
 
 
 def _weeks(raw):
@@ -45,7 +46,8 @@ class AdOptionsView(APIView):
         plan = get_plan(user)
         return Response({
             "formats": AdFormatSerializer(AdFormat.objects.filter(is_active=True), many=True).data,
-            "cities": AdCitySerializer(services.open_cities(), many=True).data,
+            "cities": AdCityPricingSerializer(services.open_cities(), many=True).data,
+            "tier_notice_days": pricing.notice_days(),
             "targets": {
                 "store": [{"id": s.id, "label": s.name} for s in Store.objects.filter(owner=user, is_active=True)],
                 "part": [{"id": p.id, "label": p.title} for p in Part.objects.filter(seller=user, status=Part.Status.ACTIVE).order_by("-created_at")[:200]],
@@ -69,14 +71,15 @@ class AdAvailabilityView(APIView):
 
 
 class AdQuoteView(APIView):
-    """POST /api/ads/quote/ {format, weeks: ["2026-12-07", ...]} — precio con descuentos."""
+    """POST /api/ads/quote/ {format, city, weeks: ["2026-12-07", ...]} — precio de la ciudad con descuentos."""
 
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
         fmt = get_object_or_404(AdFormat, code=request.data.get("format"), is_active=True)
+        city = AdCity.objects.filter(pk=request.data.get("city")).first() if str(request.data.get("city", "")).isdigit() else None
         try:
-            return Response(services.quote(request.user, fmt, _weeks(request.data.get("weeks"))))
+            return Response(services.quote(request.user, fmt, _weeks(request.data.get("weeks")), city))
         except services.AdError as exc:
             return Response({"detail": str(exc)}, status=400)
 
@@ -168,6 +171,18 @@ class AdClickView(APIView):
         return Response({"ok": True})
 
 
+class AdImpressionView(APIView):
+    """POST /api/ads/impressions/ {ads: [ids], banners: [ids]} — anuncios que sí aparecieron en pantalla."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_scope = "lead"
+
+    def post(self, request):
+        counted = services.count_impressions(request, request.data.get("ads") or [], request.data.get("banners") or [])
+        return Response({"counted": counted})
+
+
 # ---------------------------------------------------------------------------
 # Admin
 # ---------------------------------------------------------------------------
@@ -209,7 +224,22 @@ class PanelAdCalendarView(APIView):
         cities = list(AdCity.objects.all())
         city = next((c for c in cities if str(c.id) == request.query_params.get("city")), cities[0] if cities else None)
         return Response({
-            "cities": AdCitySerializer(cities, many=True).data,
+            "cities": AdCityPricingSerializer(cities, many=True).data,
+            "thresholds": {str(k): v for k, v in pricing.thresholds().items()},
             "city": city.id if city else None,
             "calendar": services.calendar(city) if city else [],
         })
+
+
+class PanelAdCityTierView(APIView):
+    """POST /api/panel/ads/cities/<id>/tier/ {tier: "lanzamiento"|"crecimiento"|"normal"|"auto"}"""
+
+    permission_classes = [IsAdminRole]
+
+    def post(self, request, pk):
+        city = get_object_or_404(AdCity, pk=pk)
+        try:
+            pricing.set_manual_tier(city, request.data.get("tier", ""))
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        return Response(AdCityPricingSerializer(city).data)

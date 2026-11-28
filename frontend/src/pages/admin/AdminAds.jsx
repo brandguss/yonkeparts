@@ -23,6 +23,52 @@ const TABS = [
   ["", "Todos"],
 ];
 
+const TIER_OPTIONS = [
+  ["auto", "Automático (por tráfico)"],
+  ["lanzamiento", "Fijar: lanzamiento"],
+  ["crecimiento", "Fijar: crecimiento"],
+  ["normal", "Fijar: normal"],
+];
+
+/** Nivel de precio de la ciudad: tráfico medido, umbrales y opción de fijarlo a mano. */
+function CityTier({ city, thresholds, onChange }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const p = city.pricing;
+  const change = async (tier) => {
+    setBusy(true);
+    try {
+      const updated = await adApi.setTier(city.id, tier);
+      onChange(updated);
+      toast.success(tier === "auto" ? "El precio vuelve a calcularse por tráfico." : "Nivel de precio fijado.");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="tier-admin">
+      <div>
+        <strong>{p.tier_label}</strong> {p.locked && <span className="badge">Fijado a mano</span>}
+        <p className="muted small">
+          {p.weekly_visitors.toLocaleString("es-MX")} visitas por semana al inicio ({p.traffic_days} días con datos).
+          Crecimiento desde {thresholds.crecimiento.toLocaleString("es-MX")}; normal desde {thresholds.normal.toLocaleString("es-MX")}.
+        </p>
+        <p className="small">
+          Hoy: banner {formatMoney(p.prices.banner)} · cuadro {formatMoney(p.prices.cuadro)} por semana.
+          {p.pending && <> Sube a {p.pending.label.toLowerCase()} el {formatDate(p.pending.from)} (ya se avisó a los anunciantes).</>}
+        </p>
+      </div>
+      <select className="auto-width" value={p.locked ? p.tier : "auto"} disabled={busy} onChange={(e) => change(e.target.value)} aria-label="Nivel de precio">
+        {TIER_OPTIONS.map(([v, label]) => (
+          <option key={v} value={v}>{label}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function Calendar() {
   const [data, setData] = useState(null);
   const [city, setCity] = useState("");
@@ -31,6 +77,8 @@ function Calendar() {
   }, [city]);
   if (!data) return <Loader />;
   if (!data.cities.length) return <EmptyState icon="fa-city" title="No hay ciudades configuradas" />;
+  const current = data.cities.find((c) => c.id === data.city);
+  const replaceCity = (updated) => setData((d) => ({ ...d, cities: d.cities.map((c) => (c.id === updated.id ? updated : c)) }));
   return (
     <section className="card stack">
       <div className="row-between">
@@ -41,6 +89,7 @@ function Calendar() {
           ))}
         </select>
       </div>
+      {current && <CityTier city={current} thresholds={data.thresholds} onChange={replaceCity} />}
       <div className="table-wrap">
         <table className="table ad-calendar">
           <thead>

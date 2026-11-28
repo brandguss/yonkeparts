@@ -35,15 +35,15 @@ class AdsModelTests(BaseAPITest):
     def test_protected_payment_fee_is_paid_by_buyer(self):
         self.auth(self.buyer)
         cart = self.client.post("/api/cart/", {"part": self.part_id}, format="json").data
-        self.assertEqual(Decimal(cart["protected_fee"]), Decimal("50.00"))  # 5% de $1,000
+        self.assertEqual(Decimal(cart["protected_fee"]), Decimal("60.00"))  # 6% de $1,000
         checkout = self.client.post("/api/checkout/").data
-        self.assertEqual(Decimal(checkout["payment"]["amount"]), Decimal("1050.00"))
-        self.assertEqual(Decimal(checkout["payment"]["fee_total"]), Decimal("50.00"))
+        self.assertEqual(Decimal(checkout["payment"]["amount"]), Decimal("1060.00"))
+        self.assertEqual(Decimal(checkout["payment"]["fee_total"]), Decimal("60.00"))
 
     def test_minimum_fee(self):
         from apps.orders.services import protected_fee
 
-        self.assertEqual(protected_fee(Decimal("100")), Decimal("19.00"))
+        self.assertEqual(protected_fee(Decimal("100")), Decimal("25.00"))
 
     def test_leads_are_deduplicated_and_owner_ignored(self):
         self.client.credentials()
@@ -84,6 +84,9 @@ class AdsModelTests(BaseAPITest):
         self.assertEqual(self.client.get("/api/parts/import/").status_code, 200)
 
     def test_city_banners_and_counters(self):
+        from django.core.cache import cache
+
+        cache.clear()  # Las vistas se deduplican en caché
         national = Banner.objects.create(title="Nacional")
         local = Banner.objects.create(title="Juárez", city="Ciudad Juárez", state="Chihuahua")
         Banner.objects.create(title="Monterrey", city="Monterrey", state="Nuevo León")
@@ -91,10 +94,15 @@ class AdsModelTests(BaseAPITest):
         self.assertEqual(titles[:2], ["Juárez", "Nacional"])
         self.assertNotIn("Monterrey", titles)
         self.assertEqual([b["title"] for b in self.client.get("/api/home/").data["banners"]], ["Nacional"])
+        # Cargar el inicio no cuenta vistas: las reporta el navegador cuando el banner aparece en pantalla
+        national.refresh_from_db()
+        self.assertEqual(national.impressions, 0)
+        self.client.post("/api/ads/impressions/", {"banners": [local.id, national.id]}, format="json")
+        self.client.post("/api/ads/impressions/", {"banners": [local.id]}, format="json")  # misma persona: no repite
         self.client.post(f"/api/banners/{local.id}/click/")
         local.refresh_from_db()
         national.refresh_from_db()
-        self.assertEqual((local.impressions, local.clicks, national.impressions), (1, 1, 2))
+        self.assertEqual((local.impressions, local.clicks, national.impressions), (1, 1, 1))
 
 
 @override_settings(MEDIA_ROOT="/tmp/yp-test-media")

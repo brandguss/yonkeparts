@@ -1,18 +1,26 @@
 from django.contrib import admin
 
-from .models import AdCampaign, AdCity, AdFormat, AdSlot
+from .models import AdCampaign, AdCity, AdFormat, AdSlot, CityVisit
 
 
 @admin.register(AdFormat)
 class AdFormatAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "price_week", "slots_per_city", "max_per_seller", "min_width", "min_height", "is_active")
-    list_editable = ("price_week", "slots_per_city", "max_per_seller", "is_active")
+    list_display = ("name", "code", "price_launch", "price_growth", "price_week", "slots_per_city", "max_per_seller", "is_active")
+    list_editable = ("price_launch", "price_growth", "price_week", "slots_per_city", "max_per_seller", "is_active")
 
 
 @admin.register(AdCity)
 class AdCityAdmin(admin.ModelAdmin):
-    list_display = ("city", "state", "is_open")
+    list_display = ("city", "state", "is_open", "price_tier", "tier_locked", "weekly_visitors", "pending_tier", "pending_from")
     list_editable = ("is_open",)
+    readonly_fields = ("weekly_visitors", "traffic_days", "traffic_updated_at", "pending_tier", "pending_from", "tier_since")
+
+
+@admin.register(CityVisit)
+class CityVisitAdmin(admin.ModelAdmin):
+    list_display = ("city", "day")
+    list_filter = ("city",)
+    date_hierarchy = "day"
 
 
 class AdSlotInline(admin.TabularInline):

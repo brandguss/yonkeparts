@@ -176,6 +176,7 @@ class Command(BaseCommand):
 
         # Publicidad demo: un banner y un cuadro aprobados esta semana en Ciudad Juárez
         self._seed_ads(seller, seller_store)
+        self._seed_traffic()
 
         # Contactos de ejemplo de los últimos 30 días para ver la página de Estadísticas
         import random
@@ -244,6 +245,24 @@ class Command(BaseCommand):
             user.is_verified = superuser
             user.save()
         return user
+
+    def _seed_traffic(self):
+        """Visitas de ejemplo al inicio de Juárez (~900 por semana) para ver el avance hacia el siguiente precio."""
+        import random
+
+        from apps.ads import pricing
+        from apps.ads.models import AdCity, CityVisit
+
+        city = AdCity.objects.filter(city="Ciudad Juárez").first()
+        if not city or CityVisit.objects.filter(city=city, visitor__startswith="demo-").exists():
+            return
+        rng = random.Random(11)
+        today = timezone.localdate()
+        CityVisit.objects.bulk_create([
+            CityVisit(city=city, day=today - timedelta(days=d), visitor=f"demo-{d}-{i}")
+            for d in range(1, 29) for i in range(rng.randint(100 + d, 120 + d * 2))
+        ])
+        pricing.update_city(city, today)
 
     def _seed_ads(self, seller, store):
         """Imágenes generadas aquí mismo (formas simples) para no depender de archivos externos."""

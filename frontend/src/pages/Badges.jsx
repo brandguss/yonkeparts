@@ -1,6 +1,7 @@
 /** Qué significa cada insignia: Oficial, Verificado, planes, Pago protegido y Champion. */
 import { Link } from "react-router-dom";
 import { BADGE_TEXT } from "../components/common";
+import { FEE_TEXT } from "../utils/fees";
 
 const BADGES = [
   {
@@ -24,7 +25,7 @@ const BADGES = [
   {
     chip: <span className="protected-chip"><i className="fa-solid fa-shield-halved" aria-hidden="true" /> Pago protegido</span>,
     title: "Acepta Pago protegido",
-    text: "Puedes pagar en línea y recoger con código QR. Si no te entregan la pieza, se te devuelve todo. Tiene una tarifa de 5% (mínimo $19) que paga el comprador.",
+    text: `Puedes pagar en línea y recoger con código QR. Si no te entregan la pieza, se te devuelve todo. Tiene una tarifa de ${FEE_TEXT} que paga el comprador.`,
     how: "Cada tienda o pieza decide si lo acepta. Sin esta insignia, el trato es directo con el vendedor.",
   },
   {

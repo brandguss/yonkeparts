@@ -34,17 +34,16 @@ class HomeView(APIView):
         return BundleSerializer([b for b in qs if b.available_quantity][:4], many=True, context=ctx).data
 
     def _banners(self, request, ctx):
-        """Carrusel: anuncios pagados de la ciudad (rotan en orden aleatorio) y después los banners del admin."""
-        from django.db.models import F
-
+        """
+        Carrusel: anuncios pagados de la ciudad (rotan en orden aleatorio) y después los banners del admin.
+        Las vistas no se cuentan aquí: el navegador avisa a /api/ads/impressions/ cuando cada banner aparece.
+        """
         from apps.ads import services as ads
         from apps.ads.serializers import ad_as_banner
 
         state, city = request.query_params.get("state", ""), request.query_params.get("city", "")
         paid = ads.running("banner", state, city)
-        ads.count_impressions(paid)
         banners = list(Banner.visible(state, city)[: max(8 - len(paid), 2)])
-        Banner.objects.filter(pk__in=[b.pk for b in banners]).update(impressions=F("impressions") + 1)
         return [ad_as_banner(a, request) for a in paid] + BannerSerializer(banners, many=True, context=ctx).data
 
     def _cities(self):
@@ -58,10 +57,20 @@ class HomeView(APIView):
         from apps.ads.serializers import ad_as_banner
 
         shown = ads.running("cuadro", request.query_params.get("state", ""), request.query_params.get("city", ""))[:3]
-        ads.count_impressions(shown)
         return [ad_as_banner(a, request) for a in shown]
 
+    def _ad_prices(self, request):
+        """Precio actual de la publicidad en la ciudad (para el «Desde $X por semana» del inicio)."""
+        from apps.ads.pricing import lowest_price
+
+        state, city = request.query_params.get("state", ""), request.query_params.get("city", "")
+        return {code: lowest_price(state, city, code) for code in ("banner", "cuadro")}
+
     def get(self, request):
+        from apps.ads.pricing import record_visit
+
+        # Visitas al inicio por ciudad: con ellas se decide el nivel de precio de la publicidad
+        record_visit(request, request.query_params.get("state", ""), request.query_params.get("city", ""))
         ctx = {"request": request}
         base = Part.objects.with_listing_data().filter(PUBLIC_Q)
         featured_offer = Offer.objects.active().filter(part=OuterRef("pk"), is_featured=True)
@@ -94,6 +103,7 @@ class HomeView(APIView):
                 "sponsored": self._sponsored(request),
                 # Ciudades con publicidad: el inicio deja elegir la ciudad para ver lo de su zona
                 "cities": self._cities(),
+                "ad_prices": self._ad_prices(request),
             }
         )
 

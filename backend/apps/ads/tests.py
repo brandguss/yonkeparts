@@ -14,7 +14,8 @@ from apps.orders.tests import BaseAPITest
 from apps.stores.models import Store
 
 from . import services
-from .models import AdCampaign, AdCity, AdFormat, monday
+from . import pricing
+from .models import AdCampaign, AdCity, AdFormat, CityVisit, PriceTier, monday
 
 
 def banner_image(w=1600, h=600, name="banner.jpg"):
@@ -27,6 +28,9 @@ def banner_image(w=1600, h=600, name="banner.jpg"):
 class AdsTests(BaseAPITest):
     def setUp(self):
         super().setUp()
+        from django.core.cache import cache
+
+        cache.clear()  # Las vistas se deduplican en caché
         self.seller = self.register("anunciante")
         self._publish(self.seller)
         self.store = Store.objects.get(owner__username="anunciante")
@@ -43,8 +47,10 @@ class AdsTests(BaseAPITest):
     def test_quote_discounts(self):
         fmt = AdFormat.objects.get(code="banner")
         weeks = [monday() + timedelta(days=7 * i) for i in range(1, 5)]
-        q = services.quote(self.store.owner, fmt, weeks)
+        q = services.quote(self.store.owner, fmt, weeks)  # sin ciudad: precio normal
         self.assertEqual((q["free_weeks"], Decimal(q["total"])), (1, Decimal("1047.00")))  # 4 semanas, paga 3
+        q = services.quote(self.store.owner, fmt, weeks, self.city)  # ciudad nueva: precio de lanzamiento
+        self.assertEqual((q["tier"], Decimal(q["total"])), ("lanzamiento", Decimal("447.00")))
         Subscription.objects.create(user=self.store.owner, plan=Plan.objects.get(code="yonke"), status="activa",
                                     current_period_end=timezone.now() + timedelta(days=30))
         q = services.quote(self.store.owner, AdFormat.objects.get(code="cuadro"), weeks[:1])
@@ -56,7 +62,7 @@ class AdsTests(BaseAPITest):
         res = self._buy()
         self.assertEqual(res.status_code, 201, res.data)
         self.assertEqual(res.data["status"], "en_revision")
-        self.assertTrue(Charge.objects.filter(kind="anuncio", amount=Decimal("349")).exists())
+        self.assertTrue(Charge.objects.filter(kind="anuncio", amount=Decimal("149")).exists())  # lanzamiento
         # El admin lo aprueba y en esa semana sale en el carrusel de la ciudad
         admin = self.register("jefa")
         User.objects.filter(username="jefa").update(role="admin")
@@ -68,6 +74,10 @@ class AdsTests(BaseAPITest):
         self.assertEqual(home["banners"][0]["title"], "Todo para Tsuru")
         self.assertEqual(home["banners"][0]["advertiser"], self.store.name)
         self.assertFalse(any(b.get("ad_id") for b in self.client.get("/api/home/?state=Nuevo León&city=Monterrey").data["banners"]))
+        # La vista se cuenta cuando el navegador avisa que el banner apareció en pantalla
+        self.assertEqual(AdCampaign.objects.get(pk=res.data["id"]).impressions, 0)
+        self.client.post("/api/ads/impressions/", {"ads": [res.data["id"]]}, format="json")
+        self.client.post("/api/ads/impressions/", {"ads": [res.data["id"]]}, format="json")
         self.assertEqual(AdCampaign.objects.get(pk=res.data["id"]).impressions, 1)
 
     def test_slots_are_limited(self):
@@ -106,7 +116,7 @@ class AdsTests(BaseAPITest):
         refunded, _ = services.run_daily(today=campaign.first_week)
         campaign.refresh_from_db()
         self.assertEqual((refunded, campaign.status), (1, "cancelado"))
-        self.assertTrue(Charge.objects.filter(kind="anuncio", amount=Decimal("-349")).exists())
+        self.assertTrue(Charge.objects.filter(kind="anuncio", amount=Decimal("-149")).exists())
 
     def test_target_must_be_own(self):
         other = self.register("ajeno")
@@ -114,3 +124,73 @@ class AdsTests(BaseAPITest):
         Address.objects.create(user=User.objects.get(username="ajeno"), label="x", street="x", city="Ciudad Juárez", state="Chihuahua", postal_code="32000")
         res = self._buy()
         self.assertEqual(res.status_code, 400)
+
+
+class TrafficPricingTests(BaseAPITest):
+    """El precio de la publicidad sube con el tráfico de la ciudad, con aviso, y baja si el tráfico cae."""
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+
+        cache.clear()
+        self.city = AdCity.objects.get(city="Ciudad Juárez")
+        self.today = timezone.localdate()
+
+    def _traffic(self, per_day, days=28):
+        CityVisit.objects.filter(city=self.city).delete()
+        CityVisit.objects.bulk_create([
+            CityVisit(city=self.city, day=self.today - timedelta(days=d), visitor=f"v{d}-{i}")
+            for d in range(1, days + 1) for i in range(per_day)
+        ])
+
+    def test_home_counts_one_visit_per_person_per_day(self):
+        ua = {"HTTP_USER_AGENT": "Mozilla/5.0 (Windows NT 10.0)"}
+        for _ in range(3):
+            self.client.get("/api/home/?state=Chihuahua&city=Ciudad Juárez", **ua)
+        self.client.get("/api/home/?state=Chihuahua&city=Ciudad Juárez", HTTP_USER_AGENT="Googlebot/2.1")
+        self.assertEqual(CityVisit.objects.filter(city=self.city).count(), 1)
+        home = self.client.get("/api/home/?state=Chihuahua&city=Ciudad Juárez", **ua).data
+        self.assertEqual(home["ad_prices"], {"banner": "149.00", "cuadro": "59.00"})
+
+    def test_rises_with_notice_and_keeps_bought_price(self):
+        self._traffic(per_day=300)  # 2,100 por semana: alcanza crecimiento
+        self.assertEqual(pricing.update_city(self.city, self.today), "pending")
+        self.city.refresh_from_db()
+        self.assertEqual((self.city.price_tier, self.city.pending_tier), ("lanzamiento", "crecimiento"))
+        self.assertEqual(self.city.pending_from, self.today + timedelta(days=7))
+        # Durante el aviso se sigue cobrando el precio actual
+        fmt = AdFormat.objects.get(code="banner")
+        self.assertEqual(services.quote(self.register("yonkero"), fmt, [monday() + timedelta(days=7)], self.city)["price_week"], "149.00")
+        # Pasados los 7 días, aplica el nuevo nivel
+        self.assertEqual(pricing.update_city(self.city, self.today + timedelta(days=7)), "up")
+        self.city.refresh_from_db()
+        self.assertEqual(self.city.price_tier, "crecimiento")
+        self.assertEqual(pricing.city_pricing(self.city)["prices"]["banner"], "249.00")
+
+    def test_needs_two_weeks_of_data_to_rise(self):
+        self._traffic(per_day=2000, days=5)
+        self.assertEqual(pricing.update_city(self.city, self.today), "")
+        self.city.refresh_from_db()
+        self.assertEqual(self.city.price_tier, "lanzamiento")
+
+    def test_drops_only_when_clearly_below(self):
+        self.city.price_tier = PriceTier.GROWTH
+        self.city.save()
+        self._traffic(per_day=180)  # 1,260 por semana: debajo de 1,500 pero arriba del 70 % (1,050)
+        self.assertEqual(pricing.update_city(self.city, self.today), "")
+        self._traffic(per_day=100)  # 700 por semana
+        self.assertEqual(pricing.update_city(self.city, self.today), "down")
+        self.city.refresh_from_db()
+        self.assertEqual(self.city.price_tier, "lanzamiento")
+
+    def test_admin_can_lock_tier(self):
+        admin = self.register("jefe")
+        User.objects.filter(username="jefe").update(role="admin")
+        self.auth(admin)
+        res = self.client.post(f"/api/panel/ads/cities/{self.city.id}/tier/", {"tier": "normal"}, format="json")
+        self.assertEqual(res.data["pricing"]["tier"], "normal")
+        self._traffic(per_day=10)
+        self.assertEqual(pricing.update_city(self.city, self.today), "")  # fijado: no baja
+        res = self.client.post(f"/api/panel/ads/cities/{self.city.id}/tier/", {"tier": "auto"}, format="json")
+        self.assertEqual(res.data["pricing"]["tier"], "lanzamiento")

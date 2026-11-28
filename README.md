@@ -230,7 +230,7 @@ python manage.py expire_pending_orders    # cada 15 min: cancela pedidos sin pag
 ## Modelo de negocio: anuncios sin comisión
 
 - **Contacto directo** por WhatsApp, Llamar y Cómo llegar en piezas, tiendas y autos. YonkeParts no cobra la venta.
-- **Pago protegido opcional:** cada tienda (en *Mis tiendas*) o vendedor particular (en *Mi perfil*) decide si lo acepta. El comprador paga una tarifa de 5% (mínimo $19); el vendedor recibe el precio completo.
+- **Pago protegido opcional:** cada tienda (en *Mis tiendas*) o vendedor particular (en *Mi perfil*) decide si lo acepta. El comprador paga una tarifa fija de 6% (mínimo $25); el vendedor recibe el precio completo.
 - **Estadísticas** (`/panel/estadisticas`): vistas, WhatsApp, llamadas y cómo llegar. Gratis ve totales; Pro y Yonke ven la gráfica diaria, las piezas que más clientes atraen y el desglose por tienda. También van en el reporte mensual.
 - **Carga masiva** (`/panel/importar`, Pro y Yonke): plantilla CSV, vista previa con errores por fila y publicación de hasta 500 piezas por archivo (CSV o Excel).
 - **Publicidad por ciudad:** en *Administración → Publicidad* cada banner puede ser nacional, por estado o por ciudad, con anunciante, vistas y clics.
@@ -250,12 +250,22 @@ python manage.py expire_pending_orders    # cada 15 min: cancela pedidos sin pag
 
 ## Publicidad de vendedores
 
-- **Formatos**: *Banner principal* (carrusel del inicio, $349/semana, 4 lugares por ciudad, 1 por vendedor) y *Cuadro patrocinado* (fila de cuadros, $129/semana, 6 lugares, 2 por vendedor). Se editan en `/django-admin/` → *Formatos de anuncio*.
+- **Formatos**: *Banner principal* (carrusel del inicio, 4 lugares por ciudad, 1 por vendedor) y *Cuadro patrocinado* (fila de cuadros, 6 lugares, 2 por vendedor). Se editan en `/django-admin/` → *Formatos de anuncio*.
+- **Precio por tráfico** de cada ciudad (visitas por semana al inicio, promedio de 28 días):
+
+  | Nivel | Visitas por semana | Banner | Cuadro |
+  |---|---|---|---|
+  | Lanzamiento | menos de 1,500 | $149 | $59 |
+  | Crecimiento | desde 1,500 | $249 | $89 |
+  | Normal | desde 6,000 | $349 | $129 |
+
+  Sube con 7 días de aviso a los anunciantes; lo pagado conserva su precio. Baja si el tráfico cae por debajo del 70 % del umbral. El admin puede fijar el nivel a mano. Detalle en [`docs/MONETIZACION.md`](docs/MONETIZACION.md).
+- **Vistas reales:** un anuncio cuenta una vista cuando aparece en pantalla al menos 1 segundo (`POST /api/ads/impressions/`), una vez por persona cada 30 minutos.
 - **Ciudades** abiertas a la venta en *Ciudades para anuncios* (al inicio: Ciudad Juárez y Chihuahua).
 - **Precio**: cada 4 semanas, 1 gratis; Pro −10 %, Yonke −20 % y 1 semana de cuadro incluida al mes.
 - **Vendedor** (`/panel/anunciarme`): formato, ciudad y semanas con lugares libres → imagen, textos y destino (su tienda, pieza o paquete) con vista previa → lineamientos y pago → queda en revisión. En *Mis anuncios* ve estado, motivo de rechazo, corrige o cancela con reembolso y ve vistas, clics y contactos.
-- **Admin** (`/admin/anuncios`): aprobar o rechazar con motivo (hay motivos rápidos) y calendario de ocupación por ciudad.
-- **Reglas automáticas** (`notifications_daily`): si un anuncio no se aprueba antes de su primera semana, se reembolsa completo; al terminar, el vendedor recibe sus resultados.
+- **Admin** (`/admin/anuncios`): aprobar o rechazar con motivo (hay motivos rápidos), calendario de ocupación por ciudad y nivel de precio (tráfico medido, umbrales, fijar a mano).
+- **Reglas automáticas** (`notifications_daily`): si un anuncio no se aprueba antes de su primera semana, se reembolsa completo; al terminar, el vendedor recibe sus resultados; y se recalcula el nivel de precio de cada ciudad.
 - **Inicio**: el visitante elige su ciudad («Ofertas de …», se guarda en el navegador; si no, se usa su primera dirección). Los anuncios de la semana rotan en orden aleatorio y se marcan como «Anuncio».
 
 ## Sonidos

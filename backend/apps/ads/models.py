@@ -26,11 +26,25 @@ def monday(day=None):
     return day - timedelta(days=day.weekday())
 
 
+class PriceTier(models.TextChoices):
+    """Nivel de precio de la publicidad según las visitas que tiene el inicio en cada ciudad."""
+
+    LAUNCH = "lanzamiento", "Precio de lanzamiento"
+    GROWTH = "crecimiento", "Precio de crecimiento"
+    NORMAL = "normal", "Precio normal"
+
+
+TIER_ORDER = [PriceTier.LAUNCH, PriceTier.GROWTH, PriceTier.NORMAL]
+
+
 class AdFormat(models.Model):
     code = models.SlugField(unique=True)
     name = models.CharField(max_length=60)
     description = models.CharField(max_length=200)
-    price_week = models.DecimalField("precio por semana", max_digits=8, decimal_places=2)
+    # Un precio por nivel de tráfico de la ciudad; el normal es el precio completo
+    price_launch = models.DecimalField("precio de lanzamiento por semana", max_digits=8, decimal_places=2, default=0)
+    price_growth = models.DecimalField("precio de crecimiento por semana", max_digits=8, decimal_places=2, default=0)
+    price_week = models.DecimalField("precio normal por semana", max_digits=8, decimal_places=2)
     slots_per_city = models.PositiveSmallIntegerField("lugares por ciudad por semana")
     max_per_seller = models.PositiveSmallIntegerField("máximo por vendedor por semana")
     min_width = models.PositiveSmallIntegerField("ancho mínimo (px)")
@@ -44,7 +58,15 @@ class AdFormat(models.Model):
         ordering = ["order"]
 
     def __str__(self):
-        return f"{self.name} (${self.price_week}/semana)"
+        return f"{self.name} (${self.price_launch} / ${self.price_growth} / ${self.price_week} por semana)"
+
+    def price_for(self, tier):
+        """Precio semanal del formato en el nivel indicado (si un nivel quedó en 0, usa el normal)."""
+        price = {PriceTier.LAUNCH: self.price_launch, PriceTier.GROWTH: self.price_growth}.get(tier) or self.price_week
+        return price
+
+    def prices(self):
+        return {t.value: str(self.price_for(t)) for t in TIER_ORDER}
 
 
 class AdCity(models.Model):
@@ -54,6 +76,17 @@ class AdCity(models.Model):
     city = models.CharField(max_length=80)
     key = models.CharField(max_length=160, unique=True, editable=False)
     is_open = models.BooleanField("abierta a la venta", default=True)
+    # Precio por tráfico: lo actualiza notifications_daily con las visitas al inicio de los últimos 28 días
+    price_tier = models.CharField("nivel de precio", max_length=12, choices=PriceTier.choices, default=PriceTier.LAUNCH)
+    tier_since = models.DateField("nivel desde", null=True, blank=True)
+    tier_locked = models.BooleanField(
+        "nivel fijado a mano", default=False, help_text="Si está activo, el sistema no cambia el nivel de precio de esta ciudad."
+    )
+    pending_tier = models.CharField("sube a", max_length=12, choices=PriceTier.choices, blank=True)
+    pending_from = models.DateField("sube el", null=True, blank=True)
+    weekly_visitors = models.PositiveIntegerField("visitas por semana (promedio 28 días)", default=0)
+    traffic_days = models.PositiveSmallIntegerField("días con datos", default=0)
+    traffic_updated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "ciudad para anuncios"
@@ -127,6 +160,19 @@ class AdCampaign(TimeStampedModel):
     @property
     def is_running(self):
         return self.status == self.Status.APPROVED and self.slots.filter(week_start=monday()).exists()
+
+
+class CityVisit(models.Model):
+    """Una persona distinta que abrió el inicio de la ciudad ese día (hash diario, sin IP)."""
+
+    city = models.ForeignKey(AdCity, on_delete=models.CASCADE, related_name="visits")
+    day = models.DateField(db_index=True)
+    visitor = models.CharField(max_length=64)
+
+    class Meta:
+        verbose_name = "visita al inicio"
+        verbose_name_plural = "visitas al inicio"
+        constraints = [models.UniqueConstraint(fields=["city", "day", "visitor"], name="one_visit_per_day")]
 
 
 class AdSlot(models.Model):

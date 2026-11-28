@@ -13,13 +13,35 @@ def _abs(request, field):
 class AdFormatSerializer(serializers.ModelSerializer):
     class Meta:
         model = AdFormat
-        fields = ["code", "name", "description", "price_week", "slots_per_city", "max_per_seller", "min_width", "min_height"]
+        fields = [
+            "code", "name", "description", "price_week", "price_launch", "price_growth", "prices",
+            "slots_per_city", "max_per_seller", "min_width", "min_height",
+        ]
+
+    prices = serializers.SerializerMethodField()
+
+    def get_prices(self, obj):
+        return obj.prices()
 
 
 class AdCitySerializer(serializers.ModelSerializer):
     class Meta:
         model = AdCity
         fields = ["id", "state", "city"]
+
+
+class AdCityPricingSerializer(AdCitySerializer):
+    """Ciudad con su nivel de precio y avance de tráfico (asistente de compra y admin)."""
+
+    pricing = serializers.SerializerMethodField()
+
+    class Meta(AdCitySerializer.Meta):
+        fields = AdCitySerializer.Meta.fields + ["pricing"]
+
+    def get_pricing(self, obj):
+        from .pricing import city_pricing
+
+        return city_pricing(obj)
 
 
 class AdCampaignSerializer(serializers.ModelSerializer):

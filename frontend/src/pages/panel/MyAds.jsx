@@ -96,7 +96,7 @@ export default function MyAds() {
         <Loader />
       ) : ads.length === 0 ? (
         <EmptyState icon="fa-bullhorn" title="Aún no te anuncias" action={<Link to="/panel/anunciarme" className="btn btn-dark">Crear mi primer anuncio</Link>}>
-          Sal en el carrusel o en los cuadros del inicio para la gente de tu ciudad. Banner desde $349 por semana; cuadro desde $129.
+          Sal en el carrusel o en los cuadros del inicio para la gente de tu ciudad. Pagas por semana y el precio depende de las visitas de tu ciudad: mientras crece, cuesta menos.
         </EmptyState>
       ) : (
         <div className="stack">

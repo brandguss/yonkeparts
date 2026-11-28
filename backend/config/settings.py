@@ -225,9 +225,15 @@ YP = {
     # Intentos fallidos de código de entrega antes de bloquear el pedido
     "MAX_PICKUP_ATTEMPTS": 8,
     # Pago protegido (opcional): tarifa que paga el comprador que lo elige.
-    # Mercado Pago Link cuesta ~3.49% + $4 + IVA; 5% con mínimo $19 cubre la pasarela y deja margen.
-    "PROTECTED_FEE_PERCENT": config("PROTECTED_FEE_PERCENT", default="5"),
-    "PROTECTED_FEE_MIN": config("PROTECTED_FEE_MIN", default="19"),
+    # Fija. Mercado Pago Link cuesta ~3.49% + $4 + IVA (≈$32 en una pieza de $690);
+    # 6% con mínimo $25 cubre la pasarela y deja un margen pequeño también en piezas baratas.
+    "PROTECTED_FEE_PERCENT": config("PROTECTED_FEE_PERCENT", default="6"),
+    "PROTECTED_FEE_MIN": config("PROTECTED_FEE_MIN", default="25"),
+    # Precio de la publicidad por tráfico: visitas por semana al inicio de la ciudad (promedio 28 días)
+    # desde las que aplica el precio de crecimiento y el normal; días de aviso antes de subir.
+    "AD_TRAFFIC_GROWTH": config("AD_TRAFFIC_GROWTH", default=1500, cast=int),
+    "AD_TRAFFIC_NORMAL": config("AD_TRAFFIC_NORMAL", default=6000, cast=int),
+    "AD_TIER_NOTICE_DAYS": config("AD_TIER_NOTICE_DAYS", default=7, cast=int),
     # Carga masiva: filas máximas por archivo
     "IMPORT_MAX_ROWS": 500,
     "MAX_IMAGES_PER_PART": 8,

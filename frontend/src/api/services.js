@@ -235,7 +235,7 @@ export const adApi = {
   options: () => api.get("/ads/options/").then((r) => r.data),
   // "ad_format" y no "format": DRF reserva ?format= para elegir JSON/HTML
   availability: (format, city) => api.get("/ads/availability/", { params: { ad_format: format, city } }).then((r) => r.data),
-  quote: (format, weeks) => api.post("/ads/quote/", { format, weeks }).then((r) => r.data),
+  quote: (format, weeks, city) => api.post("/ads/quote/", { format, weeks, city }).then((r) => r.data),
   create: (data) => {
     const form = new FormData();
     Object.entries(data).forEach(([k, v]) => v !== undefined && v !== null && form.append(k, Array.isArray(v) ? v.join(",") : v));
@@ -249,8 +249,11 @@ export const adApi = {
   },
   cancel: (id) => api.post(`/ads/campaigns/${id}/cancel/`).then((r) => r.data),
   click: (id) => api.post(`/ads/${id}/click/`).catch(() => {}),
+  // Vistas reales: anuncios que sí aparecieron en pantalla (utils/impressions.js)
+  impressions: (payload) => api.post("/ads/impressions/", payload).catch(() => {}),
   // Admin
   review: (params) => api.get("/panel/ads/", { params }).then((r) => r.data),
   decide: (id, approve, reason = "") => api.post(`/panel/ads/${id}/review/`, { approve, reason }).then((r) => r.data),
   calendar: (city) => api.get("/panel/ads/calendar/", { params: { city } }).then((r) => r.data),
+  setTier: (city, tier) => api.post(`/panel/ads/cities/${city}/tier/`, { tier }).then((r) => r.data),
 };

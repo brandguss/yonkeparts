@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { adApi, addressApi, catalogApi, leadApi } from "../api/services";
 import { SponsoredCard } from "../components/ads";
@@ -8,6 +8,8 @@ import { PartGrid } from "../components/PartCard";
 import { BundleGrid } from "../components/BundleCard";
 import { VehiclePicker } from "../components/garage";
 import { VehicleGrid } from "./Vehicles";
+import { trackImpression, useInView, VIEW_DWELL_MS } from "../utils/impressions";
+import { formatMoney } from "../utils/format";
 
 // Mensajes propios cuando no hay publicidad contratada (o para completar el carrusel)
 const HOUSE_SLIDES = [
@@ -33,12 +35,24 @@ const SLIDE_MS = 6500;
 
 /** Carrusel de banners: publicidad por ciudad primero, nacional después y mensajes propios al final. */
 function AdCarousel({ banners }) {
-  const slides = banners.length >= 2 ? banners : [...banners, ...HOUSE_SLIDES].slice(0, Math.max(2, banners.length));
+  const slides = useMemo(
+    () => (banners.length >= 2 ? banners : [...banners, ...HOUSE_SLIDES].slice(0, Math.max(2, banners.length))),
+    [banners]
+  );
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchX = useRef(null);
+  const box = useRef(null);
+  const inView = useInView(box);
   const count = slides.length;
   const go = useCallback((i) => setIndex(((i % count) + count) % count), [count]);
+
+  // Vista real: el banner activo estuvo al menos 1 s en pantalla
+  useEffect(() => {
+    if (!inView || !slides[index]) return undefined;
+    const t = setTimeout(() => trackImpression(slides[index]), VIEW_DWELL_MS);
+    return () => clearTimeout(t);
+  }, [index, inView, slides]);
 
   useEffect(() => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -49,6 +63,7 @@ function AdCarousel({ banners }) {
 
   return (
     <section
+      ref={box}
       className="ad-carousel"
       aria-roledescription="carrusel"
       aria-label="Promociones"
@@ -131,15 +146,25 @@ function AdCarousel({ banners }) {
 }
 
 /** Fila de cuadros patrocinados de la ciudad; si hay lugares libres, invita a anunciarse. */
-function SponsoredRow({ ads }) {
+function SponsoredRow({ ads, priceFrom }) {
   const { user } = useAuth();
+  const box = useRef(null);
+  const inView = useInView(box, 0.4);
+
+  // Vista real: la fila de cuadros estuvo al menos 1 s en pantalla
+  useEffect(() => {
+    if (!inView || !ads.length) return undefined;
+    const t = setTimeout(() => ads.forEach(trackImpression), VIEW_DWELL_MS);
+    return () => clearTimeout(t);
+  }, [inView, ads]);
+
   if (!ads.length && !user) return null;
   return (
-    <section className="container section sponsored-row" aria-label="Anuncios">
+    <section ref={box} className="container section sponsored-row" aria-label="Anuncios">
       <div className="section-head">
         <h2>{ads.length ? "Te puede interesar" : "Anuncia tu yonke aquí"}</h2>
         <Link to="/panel/anunciarme" className="link">
-          {ads.length ? "Anúnciate aquí" : "Desde $129 por semana"}
+          {ads.length || !priceFrom ? "Anúnciate aquí" : `Desde ${formatMoney(priceFrom)} por semana`}
         </Link>
       </div>
       <div className="sponsored-grid">
@@ -287,7 +312,7 @@ export default function Home() {
       )}
 
 
-      <SponsoredRow ads={data.sponsored || []} />
+      <SponsoredRow ads={data.sponsored || []} priceFrom={data.ad_prices?.cuadro} />
 
       <section className="container section">
         <div className="section-head">

@@ -6,6 +6,7 @@ import ContactButtons from "../components/ContactButtons";
 import { EmptyState, Loader } from "../components/common";
 import { useCart } from "../context/CartContext";
 import { formatMoney } from "../utils/format";
+import { protectedFee } from "../utils/fees";
 
 export default function BundleDetail() {
   const { id } = useParams();
@@ -29,7 +30,7 @@ export default function BundleDetail() {
   if (!bundle) return <Loader />;
 
   const available = bundle.available_quantity > 0 && bundle.status === "activo";
-  const fee = Math.max(Number(bundle.price) * quantity * 0.05, 19);
+  const fee = protectedFee(Number(bundle.price) * quantity);
 
   return (
     <div className="container page bundle-detail">

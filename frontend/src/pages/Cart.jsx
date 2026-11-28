@@ -6,6 +6,7 @@ import { EmptyState } from "../components/common";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { fitment, formatMoney } from "../utils/format";
+import { FEE_TEXT } from "../utils/fees";
 
 export default function Cart() {
   const { cart, update, remove, busy } = useCart();
@@ -103,7 +104,7 @@ export default function Cart() {
           </div>
           <div className="summary-row">
             <span>
-              Tarifa de Pago protegido <small className="muted">(5%, mín. $19)</small>
+              Tarifa de Pago protegido <small className="muted">({FEE_TEXT})</small>
             </span>
             <span>{formatMoney(cart.protected_fee)}</span>
           </div>

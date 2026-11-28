@@ -12,9 +12,8 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { fitment, formatDate, formatMoney, timeAgo } from "../utils/format";
+import { FEE_TEXT, protectedFee } from "../utils/fees";
 
-/** Misma regla que el servidor: 5% del total con mínimo de $19. */
-const protectedFee = (amount) => (amount > 0 ? Math.max(Math.round(amount * 5) / 100, 19) : 0);
 
 function Reviews({ part }) {
   const { user } = useAuth();
@@ -255,7 +254,7 @@ export default function PartDetail() {
               <p className="fee-breakdown">
                 Pagarías <strong>{formatMoney(Number(part.final_price) * quantity + protectedFee(Number(part.final_price) * quantity))}</strong>:{" "}
                 {formatMoney(Number(part.final_price) * quantity)} de la pieza + {formatMoney(protectedFee(Number(part.final_price) * quantity))} de
-                tarifa de Pago protegido (5%, mínimo $19). Por contacto directo no hay tarifa.
+                tarifa de Pago protegido ({FEE_TEXT}). Por contacto directo no hay tarifa.
               </p>
               {part.stock > 1 && (
                 <label className="qty">
