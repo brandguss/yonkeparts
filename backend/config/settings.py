@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.vehicles",
     "apps.team",
     "apps.leads",
+    "apps.ads",
 ]
 
 MIDDLEWARE = [

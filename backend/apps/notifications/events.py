@@ -238,3 +238,51 @@ def part_auto_paused(part):
         "No confirmaste si seguía disponible. No se borró: reactívala con «Sigue disponible».",
         link=f"/panel/piezas?revisar={part.id}", icon="fa-pause",
     )
+
+
+# ---------------------------------------------------------------------------
+# Publicidad de vendedores
+# ---------------------------------------------------------------------------
+def ad_submitted(campaign, resubmitted=False):
+    from apps.accounts.models import User
+
+    notify(
+        campaign.seller, K.PLAN, "Tu anuncio está en revisión" if not resubmitted else "Recibimos tu anuncio corregido",
+        f"«{campaign.title}» ({campaign.format.name}, {campaign.city}). Te avisamos en cuanto lo revisemos, normalmente en menos de 24 horas.",
+        link="/panel/anuncios", icon="fa-bullhorn",
+    )
+    for admin in User.objects.filter(role="admin", is_active=True):
+        notify(admin, K.ACCOUNT, "Anuncio por revisar", f"{campaign.advertiser}: «{campaign.title}» ({campaign.format.name}, {campaign.city}).",
+               link="/admin/anuncios", icon="fa-bullhorn")
+
+
+def ad_reviewed(campaign):
+    if campaign.status == "aprobado":
+        notify(
+            campaign.seller, K.PLAN, f"¡Aprobado! «{campaign.title}»",
+            f"Tu anuncio sale desde la semana del {campaign.first_week:%d/%m} en {campaign.city}.",
+            link="/panel/anuncios", icon="fa-circle-check",
+            email={"template": "generic", "subject": "Tu anuncio fue aprobado", "pref": "email_sales", "context": {}},
+        )
+    else:
+        notify(
+            campaign.seller, K.PLAN, f"Corrige tu anuncio «{campaign.title}»",
+            f"Motivo: {campaign.reject_reason} Corrígelo antes del {campaign.first_week:%d/%m}; si no, te reembolsamos completo.",
+            link="/panel/anuncios", icon="fa-pen-to-square",
+            email={"template": "generic", "subject": "Tu anuncio necesita cambios", "pref": "email_sales", "context": {}},
+        )
+
+
+def ad_cancelled(campaign, reason):
+    notify(
+        campaign.seller, K.PLAN, f"Reembolsamos tu anuncio «{campaign.title}»",
+        f"{reason} Te devolvimos ${campaign.amount} a tu tarjeta.", link="/panel/anuncios", icon="fa-rotate-left",
+    )
+
+
+def ad_finished(campaign, data):
+    notify(
+        campaign.seller, K.PLAN, f"Resultados de «{campaign.title}»",
+        f"{data['impressions']} vistas, {data['clicks']} clics y {data['contacts']} contactos a tu tienda en esas semanas.",
+        link="/panel/anuncios", icon="fa-chart-column",
+    )

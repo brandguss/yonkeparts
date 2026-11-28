@@ -248,6 +248,16 @@ python manage.py expire_pending_orders    # cada 15 min: cancela pedidos sin pag
 - *Mis piezas* muestra arriba las piezas por revisar, con «Sigue disponible», «Se vendió» y «Editar».
 - *Estadísticas* agrega ventas (por fuera y con Pago protegido) y qué porcentaje de contactos termina en venta.
 
+## Publicidad de vendedores
+
+- **Formatos**: *Banner principal* (carrusel del inicio, $349/semana, 4 lugares por ciudad, 1 por vendedor) y *Cuadro patrocinado* (fila de cuadros, $129/semana, 6 lugares, 2 por vendedor). Se editan en `/django-admin/` → *Formatos de anuncio*.
+- **Ciudades** abiertas a la venta en *Ciudades para anuncios* (al inicio: Ciudad Juárez y Chihuahua).
+- **Precio**: cada 4 semanas, 1 gratis; Pro −10 %, Yonke −20 % y 1 semana de cuadro incluida al mes.
+- **Vendedor** (`/panel/anunciarme`): formato, ciudad y semanas con lugares libres → imagen, textos y destino (su tienda, pieza o paquete) con vista previa → lineamientos y pago → queda en revisión. En *Mis anuncios* ve estado, motivo de rechazo, corrige o cancela con reembolso y ve vistas, clics y contactos.
+- **Admin** (`/admin/anuncios`): aprobar o rechazar con motivo (hay motivos rápidos) y calendario de ocupación por ciudad.
+- **Reglas automáticas** (`notifications_daily`): si un anuncio no se aprueba antes de su primera semana, se reembolsa completo; al terminar, el vendedor recibe sus resultados.
+- **Inicio**: el visitante elige su ciudad («Ofertas de …», se guarda en el navegador; si no, se usa su primera dirección). Los anuncios de la semana rotan en orden aleatorio y se marcan como «Anuncio».
+
 ## Sonidos
 
 Generados con Web Audio API en `frontend/src/utils/sound.js` (sin archivos de audio): agregar al carrito, pago aprobado o rechazado, notificación nueva, tomar un pedido, entrega confirmada y avisos de éxito o error. Se apagan en *Notificaciones → Preferencias → Sonidos* (se guarda por dispositivo).
@@ -339,6 +349,8 @@ Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
 | `PATCH /api/team/members/<id>/`                | Privilegios, champion, alta y baja       |
 | `GET /api/team/my-work/` · `POST /api/team/invitations/<id>/respond/` · `/api/team/memberships/<id>/leave/` | Donde trabajo e invitaciones |
 | `POST /api/leads/` · `GET /api/leads/stats/` | Registro de contactos y estadísticas |
+| `/api/ads/options/` · `availability/?ad_format=&city=` · `quote/` · `campaigns/` | Compra y gestión de anuncios |
+| `/api/panel/ads/` · `<id>/review/` · `calendar/` | Revisión de anuncios (admin) |
 | `/api/direct-sales/` · `undo/` · `to-confirm/` · `respond/` | Ventas por fuera y confirmación del comprador |
 | `POST /api/parts/<id>/still-available/`        | «Sigue disponible»                       |
 | `GET/POST /api/parts/import/`                  | Plantilla y carga masiva de piezas       |

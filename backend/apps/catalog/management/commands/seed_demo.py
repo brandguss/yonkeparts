@@ -174,6 +174,9 @@ class Command(BaseCommand):
         if ask and not Part.objects.filter(seller=seller, availability_asked_at__isnull=False).exists():
             Part.objects.filter(pk=ask.pk).update(availability_asked_at=timezone.now())
 
+        # Publicidad demo: un banner y un cuadro aprobados esta semana en Ciudad Juárez
+        self._seed_ads(seller, seller_store)
+
         # Contactos de ejemplo de los últimos 30 días para ver la página de Estadísticas
         import random
 
@@ -241,3 +244,48 @@ class Command(BaseCommand):
             user.is_verified = superuser
             user.save()
         return user
+
+    def _seed_ads(self, seller, store):
+        """Imágenes generadas aquí mismo (formas simples) para no depender de archivos externos."""
+        from io import BytesIO
+
+        from django.core.files.base import ContentFile
+        from PIL import Image, ImageDraw
+
+        from apps.ads.models import AdCampaign, AdCity, AdFormat, AdSlot, monday
+
+        city = AdCity.objects.filter(city="Ciudad Juárez").first()
+        if not city or AdCampaign.objects.filter(seller=seller).exists():
+            return
+
+        def picture(w, h, accent):
+            img = Image.new("RGB", (w, h), (29, 33, 40))
+            draw = ImageDraw.Draw(img)
+            # Rin estilizado del lado derecho (el texto va a la izquierda)
+            cx, cy, r = int(w * 0.75), h // 2, int(h * 0.38)
+            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=accent)
+            draw.ellipse((cx - r * 0.72, cy - r * 0.72, cx + r * 0.72, cy + r * 0.72), fill=(29, 33, 40))
+            for i in range(5):
+                import math
+
+                a = i * 2 * math.pi / 5
+                draw.line((cx, cy, cx + math.cos(a) * r * 0.7, cy + math.sin(a) * r * 0.7), fill=accent, width=max(6, h // 30))
+            draw.ellipse((cx - r * 0.16, cy - r * 0.16, cx + r * 0.16, cy + r * 0.16), fill=accent)
+            buf = BytesIO()
+            img.save(buf, "WEBP", quality=85)
+            return ContentFile(buf.getvalue(), name="demo-ad.webp")
+
+        week = monday()
+        for code, title, subtitle, color in [
+            ("banner", "Rines y llantas para todo Juárez", "Juegos completos con montaje incluido esta semana.", (255, 158, 32)),
+            ("cuadro", "Afinación completa", "Paquete de mantenimiento a mejor precio.", (33, 94, 97)),
+        ]:
+            fmt = AdFormat.objects.get(code=code)
+            w, h = (1600, 600) if code == "banner" else (800, 800)
+            campaign = AdCampaign.objects.create(
+                seller=seller, store=store, format=fmt, city=city, title=title, subtitle=subtitle, cta_text="Ver tienda",
+                image=picture(w, h, color), target_type="store", target_id=store.id, link_url=f"/tiendas/{store.slug}",
+                status=AdCampaign.Status.APPROVED, amount=fmt.price_week, first_week=week, last_week=week,
+            )
+            AdSlot.objects.create(campaign=campaign, format=fmt, city=city, week_start=week)
+

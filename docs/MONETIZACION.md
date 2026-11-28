@@ -8,7 +8,7 @@ YonkeParts deja de cobrar comisión por venta. El negocio es darle **clientes** 
 |---|---|---|
 | **Planes Pro y Yonke** (principal) | Vendedor | Mensualidad por capacidad, estadísticas, equipo y carga masiva |
 | **Destacados** | Vendedor | $29 por 7 días, o incluidos en el plan |
-| **Publicidad por ciudad** | Refaccionarias, talleres, grúas, llanteras | Banners en el inicio, nacionales o por ciudad, con reporte de vistas y clics |
+| **Publicidad por ciudad** | Vendedores (autoservicio) y anunciantes externos (los carga el admin) | Banner del carrusel y cuadros patrocinados por semana, con reporte de vistas, clics y contactos |
 | **Tarifa de Pago protegido** (opcional) | Comprador que lo elige | 5% del total, mínimo $19 |
 
 El vendedor **recibe el precio completo** de sus piezas, venda por WhatsApp o con Pago protegido.
@@ -37,6 +37,20 @@ El vendedor **recibe el precio completo** de sus piezas, venda por WhatsApp o co
 - La Prodecon publicó criterios de que **no procede retener** a personas físicas que venden bienes muebles **usados** sin actividad empresarial.
 - En el **contacto directo** YonkeParts no cobra ni entrega dinero, así que esa carga no aplica a esas ventas. Solo aplica a los pedidos con Pago protegido.
 - **Antes de cobrar dinero real, revisar con un contador** cómo aplicar retenciones a los pedidos con Pago protegido y qué datos fiscales pedir (RFC).
+
+## Publicidad de vendedores (autoservicio)
+
+| Formato | Precio por semana y ciudad | Lugares por semana | Máx. por vendedor |
+|---|---|---|---|
+| Banner principal | $349 | 4 | 1 |
+| Cuadro patrocinado | $129 | 6 | 2 |
+
+- Cada 4 semanas, 1 gratis. Pro −10 %, Yonke −20 % y 1 semana de cuadro incluida al mes.
+- Se vende desde el próximo lunes hasta 8 semanas adelante. Al pagar se aparta el lugar.
+- Revisión obligatoria; si no se aprueba antes de la primera semana, reembolso completo.
+- El anuncio solo puede llevar a la tienda, pieza o paquete del propio vendedor (evita fraudes con enlaces externos).
+- **Potencial por ciudad:** 4 banners × $349 + 6 cuadros × $129 = **$2,170 por semana**, unos **$9,400 al mes** por ciudad con todo vendido.
+- Abrir ciudades poco a poco (Juárez y Chihuahua primero) para que haya tráfico que justifique el precio.
 
 ## Planes vigentes
 

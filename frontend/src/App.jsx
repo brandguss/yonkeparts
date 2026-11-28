@@ -45,6 +45,9 @@ import Stats from "./pages/panel/Stats";
 import ImportParts from "./pages/panel/ImportParts";
 import MyBundles from "./pages/panel/MyBundles";
 import DirectSales from "./pages/panel/DirectSales";
+import Advertise from "./pages/panel/Advertise";
+import MyAds from "./pages/panel/MyAds";
+import AdminAds from "./pages/admin/AdminAds";
 import BundleDetail from "./pages/BundleDetail";
 import BadgesPage from "./pages/Badges";
 
@@ -129,6 +132,8 @@ export default function App() {
             <Route path="importar" element={<ImportParts />} />
             <Route path="paquetes" element={<MyBundles />} />
             <Route path="ventas-directas" element={<DirectSales />} />
+            <Route path="anunciarme" element={<Advertise />} />
+            <Route path="anuncios" element={<MyAds />} />
           </Route>
 
           <Route path="/admin" element={<ProtectedRoute role="moderator"><AdminLayout /></ProtectedRoute>}>
@@ -138,6 +143,7 @@ export default function App() {
             <Route path="reportes" element={<AdminReports />} />
             <Route path="calificaciones" element={<AdminReviews />} />
             <Route path="publicidad" element={<AdminBanners />} />
+            <Route path="anuncios" element={<AdminAds />} />
             <Route path="ingresos" element={<AdminRevenue />} />
             <Route path="privacidad" element={<AdminArco />} />
             <Route path="ofertas" element={<MyOffers admin />} />

@@ -14,6 +14,7 @@ export default function AdminLayout() {
       ? [
           ["/admin/ingresos", "fa-sack-dollar", "Ingresos"],
           ["/admin/privacidad", "fa-user-shield", "Solicitudes ARCO"],
+          ["/admin/anuncios", "fa-rectangle-ad", "Anuncios de vendedores"],
           ["/admin/publicidad", "fa-bullhorn", "Banners del home"],
           ["/admin/ofertas", "fa-tags", "Ofertas y destacados"],
         ]

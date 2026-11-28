@@ -138,6 +138,7 @@ class RevenueView(APIView):
                 "protected_fees": fees,
                 "subscriptions": by_kind.get(Charge.Kind.SUBSCRIPTION, 0),
                 "boosts": by_kind.get(Charge.Kind.BOOST, 0),
+                "ads": by_kind.get(Charge.Kind.AD, 0),
                 "active_subscriptions": list(
                     active_subs.values("plan__name").annotate(total=Count("id")).order_by("plan__name")
                 ),

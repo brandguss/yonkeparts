@@ -53,4 +53,10 @@ class Command(BaseCommand):
         from apps.orders.direct import run_availability_checks
 
         asked, paused = run_availability_checks(now)
+        # Publicidad: reembolsa lo no corregido/revisado a tiempo y manda resultados de lo que terminó
+        from apps.ads.services import run_daily as ads_daily
+
+        refunded, finished = ads_daily()
+        if refunded or finished:
+            self.stdout.write(f"Anuncios: {refunded} reembolsado(s), {finished} finalizado(s).")
         self.stdout.write(self.style.SUCCESS(f"{count} recordatorio(s), {asked} pregunta(s) de disponibilidad, {paused} pieza(s) pausada(s)."))

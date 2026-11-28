@@ -106,6 +106,7 @@ class Charge(models.Model):
     class Kind(models.TextChoices):
         SUBSCRIPTION = "suscripcion", "Suscripción"
         BOOST = "destacado", "Destacado"
+        AD = "anuncio", "Publicidad"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="charges")
     kind = models.CharField(max_length=15, choices=Kind.choices)

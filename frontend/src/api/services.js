@@ -229,3 +229,28 @@ export const directSaleApi = {
   respond: (id, accept) => api.post(`/direct-sales/${id}/respond/`, { accept }).then((r) => r.data),
   stillAvailable: (partId) => api.post(`/parts/${partId}/still-available/`).then((r) => r.data),
 };
+
+// Publicidad de vendedores (banner del carrusel y cuadros patrocinados del inicio)
+export const adApi = {
+  options: () => api.get("/ads/options/").then((r) => r.data),
+  // "ad_format" y no "format": DRF reserva ?format= para elegir JSON/HTML
+  availability: (format, city) => api.get("/ads/availability/", { params: { ad_format: format, city } }).then((r) => r.data),
+  quote: (format, weeks) => api.post("/ads/quote/", { format, weeks }).then((r) => r.data),
+  create: (data) => {
+    const form = new FormData();
+    Object.entries(data).forEach(([k, v]) => v !== undefined && v !== null && form.append(k, Array.isArray(v) ? v.join(",") : v));
+    return api.post("/ads/campaigns/", form).then((r) => r.data);
+  },
+  mine: () => api.get("/ads/campaigns/").then((r) => r.data),
+  update: (id, data) => {
+    const form = new FormData();
+    Object.entries(data).forEach(([k, v]) => v !== undefined && v !== null && form.append(k, v));
+    return api.patch(`/ads/campaigns/${id}/`, form).then((r) => r.data);
+  },
+  cancel: (id) => api.post(`/ads/campaigns/${id}/cancel/`).then((r) => r.data),
+  click: (id) => api.post(`/ads/${id}/click/`).catch(() => {}),
+  // Admin
+  review: (params) => api.get("/panel/ads/", { params }).then((r) => r.data),
+  decide: (id, approve, reason = "") => api.post(`/panel/ads/${id}/review/`, { approve, reason }).then((r) => r.data),
+  calendar: (city) => api.get("/panel/ads/calendar/", { params: { city } }).then((r) => r.data),
+};

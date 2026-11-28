@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { addressApi, catalogApi, leadApi } from "../api/services";
+import { adApi, addressApi, catalogApi, leadApi } from "../api/services";
+import { SponsoredCard } from "../components/ads";
 import { useAuth } from "../context/AuthContext";
 import { EmptyState, SkeletonGrid, VerifiedBadge } from "../components/common";
 import { PartGrid } from "../components/PartCard";
@@ -86,7 +87,7 @@ function AdCarousel({ banners }) {
             style: b.image ? { "--ad-img": `url(${b.image})` } : undefined,
             "aria-hidden": i !== index,
             tabIndex: i === index ? 0 : -1,
-            onClick: () => !b.house && leadApi.bannerClick(b.id),
+            onClick: () => (b.ad_id ? adApi.click(b.ad_id) : !b.house && leadApi.bannerClick(b.id)),
           };
           if (!b.link_url) return <div key={b.id} {...props}>{body}</div>;
           return external ? (
@@ -129,8 +130,44 @@ function AdCarousel({ banners }) {
   );
 }
 
+/** Fila de cuadros patrocinados de la ciudad; si hay lugares libres, invita a anunciarse. */
+function SponsoredRow({ ads }) {
+  const { user } = useAuth();
+  if (!ads.length && !user) return null;
+  return (
+    <section className="container section sponsored-row" aria-label="Anuncios">
+      <div className="section-head">
+        <h2>{ads.length ? "Te puede interesar" : "Anuncia tu yonke aquí"}</h2>
+        <Link to="/panel/anunciarme" className="link">
+          {ads.length ? "Anúnciate aquí" : "Desde $129 por semana"}
+        </Link>
+      </div>
+      <div className="sponsored-grid">
+        {ads.map((ad) => (
+          <SponsoredCard key={ad.id} ad={ad} />
+        ))}
+        {ads.length < 3 && user && (
+          <Link to="/panel/anunciarme" className="sponsored-card sponsored-empty">
+            <i className="fa-solid fa-bullhorn" aria-hidden="true" />
+            <strong>Tu anuncio aquí</strong>
+            <span>Lo ve la gente de tu ciudad que busca piezas. Por semana, sin contratos.</span>
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /** Barra de accesos rápidos: lo que más se usa, a un toque. */
-function QuickBar() {
+function readZone() {
+  try {
+    return JSON.parse(localStorage.getItem("yp_zone") || "null");
+  } catch {
+    return null;
+  }
+}
+
+function QuickBar({ zone, cities, onZone }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const items = [
@@ -156,8 +193,24 @@ function QuickBar() {
           </Link>
         ))}
       </nav>
-      {/* Con autos guardados: buscar para cada uno con un toque */}
-      <VehiclePicker onPick={(params) => params && navigate(`/buscar?${new URLSearchParams(params)}`)} />
+      <div className="quick-extras">
+        {cities.length > 0 && (
+          <label className="zone-picker">
+            <i className="fa-solid fa-location-dot" aria-hidden="true" />
+            <span>Ofertas de</span>
+            <select value={zone ? JSON.stringify({ state: zone.state, city: zone.city }) : ""} onChange={(e) => onZone(e.target.value)} aria-label="Tu ciudad">
+              <option value="">Todo México</option>
+              {cities.map((c) => (
+                <option key={c.city} value={JSON.stringify(c)}>
+                  {c.city}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {/* Con autos guardados: buscar para cada uno con un toque */}
+        <VehiclePicker onPick={(params) => params && navigate(`/buscar?${new URLSearchParams(params)}`)} />
+      </div>
     </section>
   );
 }
@@ -167,14 +220,29 @@ export default function Home() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
 
+  const [zone, setZone] = useState(() => readZone());
+
   useEffect(() => {
-    // Publicidad por ciudad: se usa la primera dirección guardada del usuario (si tiene)
-    const zone = user ? addressApi.list().then((list) => list[0] || {}).catch(() => ({})) : Promise.resolve({});
-    zone
-      .then((a) => catalogApi.home(a.city ? { state: a.state, city: a.city } : undefined))
-      .then(setData)
+    // Ciudad para la publicidad: la que eligió en este dispositivo; si no, su primera dirección guardada
+    const pick = zone ? Promise.resolve(zone) : user ? addressApi.list().then((list) => list[0] || null).catch(() => null) : Promise.resolve(null);
+    pick
+      .then((z) => catalogApi.home(z?.city ? { state: z.state, city: z.city } : undefined).then((d) => ({ d, z })))
+      .then(({ d, z }) => {
+        setData({ ...d, zone: z?.city ? { state: z.state, city: z.city } : null });
+      })
       .catch(() => setError(true));
-  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.id, zone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const chooseZone = (value) => {
+    const next = value ? JSON.parse(value) : null;
+    try {
+      if (next) localStorage.setItem("yp_zone", value);
+      else localStorage.removeItem("yp_zone");
+    } catch {
+      /* sin almacenamiento */
+    }
+    setZone(next);
+  };
 
   if (error)
     return (
@@ -195,7 +263,7 @@ export default function Home() {
     <>
       <h1 className="sr-only">YonkeParts: autopartes nuevas y usadas cerca de ti</h1>
       <AdCarousel banners={data.banners} />
-      <QuickBar />
+      <QuickBar zone={data.zone} cities={data.cities || []} onZone={chooseZone} />
 
       <section className="container category-strip" aria-label="Categorías">
         {data.categories.map((c) => (
@@ -218,6 +286,8 @@ export default function Home() {
         </section>
       )}
 
+
+      <SponsoredRow ads={data.sponsored || []} />
 
       <section className="container section">
         <div className="section-head">
