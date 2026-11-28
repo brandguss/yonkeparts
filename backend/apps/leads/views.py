@@ -74,10 +74,18 @@ class LeadStatsView(APIView):
                 raise PermissionDenied("Solo el dueño o quien tiene el privilegio de ver ganancias puede ver estas estadísticas.")
             qs = LeadEvent.objects.filter(store=store)
             plan = get_plan(store.owner)
+            sales_filter = {"store": store}
         else:
             qs = LeadEvent.objects.filter(seller=user)
             plan = get_plan(user)
+            sales_filter = {"seller": user}
         qs = qs.filter(created_at__gte=since)
+
+        # Ventas del periodo: por fuera (registradas por el vendedor) y con Pago protegido
+        from apps.orders.models import DirectSale, Order
+
+        direct = DirectSale.objects.filter(created_at__gte=since, undone_at__isnull=True, **sales_filter).count()
+        online = Order.objects.filter(paid_at__gte=since, status__in=["pagado", "alistando", "lista", "entregada"], **sales_filter).count()
 
         totals = {k: 0 for k in K.values}
         totals.update(dict(qs.values_list("kind").annotate(c=Count("id"))))
@@ -87,6 +95,8 @@ class LeadStatsView(APIView):
             "totals": totals,
             "contacts": contacts,
             "contact_rate": round(contacts * 100 / totals["vista"], 1) if totals["vista"] else 0,
+            "sales": {"direct": direct, "online": online, "total": direct + online},
+            "sale_rate": round((direct + online) * 100 / contacts, 1) if contacts else 0,
             "full": plan.has_stats,
             "plan": plan.name,
         }

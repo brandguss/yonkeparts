@@ -2,6 +2,8 @@
 Recordatorios diarios. Programar una vez al día (cron):  python manage.py notifications_daily
 - Plan de pago que vence en 3 días o menos.
 - Pedido listo que el comprador no ha recogido en 3 días.
+- Inventario: pregunta si se vendió (tuvo contactos) o si sigue disponible (30 días sin cambios)
+  y pausa las piezas sin respuesta en 7 días.
 """
 from datetime import timedelta
 
@@ -47,4 +49,8 @@ class Command(BaseCommand):
                 email={"template": "generic", "subject": title, "pref": "email_purchases", "context": {}},
             )
             count += 1
-        self.stdout.write(self.style.SUCCESS(f"{count} recordatorio(s) enviado(s)."))
+        # Inventario al día: "¿ya se vendió?", "¿sigue disponible?" y pausa automática
+        from apps.orders.direct import run_availability_checks
+
+        asked, paused = run_availability_checks(now)
+        self.stdout.write(self.style.SUCCESS(f"{count} recordatorio(s), {asked} pregunta(s) de disponibilidad, {paused} pieza(s) pausada(s)."))

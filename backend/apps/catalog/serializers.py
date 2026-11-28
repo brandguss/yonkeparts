@@ -76,7 +76,7 @@ class PartListSerializer(OfferInfoMixin, serializers.ModelSerializer):
             "status", "status_label", "category", "make", "vehicle_model", "year_from", "year_to",
             "location_state", "location_city", "main_image", "store", "seller_username",
             "seller_verified", "seller_badge", "rating_avg", "rating_count", "stock", "views_count",
-            "map_point", "is_boosted", "online_payment", "created_at",
+            "map_point", "is_boosted", "online_payment", "availability_asked_at", "auto_paused", "created_at",
         ]
 
     def get_map_point(self, obj):

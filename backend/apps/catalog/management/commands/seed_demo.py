@@ -159,6 +159,21 @@ class Command(BaseCommand):
             )
             BundleItem.objects.bulk_create([BundleItem(bundle=bundle, part=p, quantity=1) for p in store_parts])
 
+        # Inventario al día: una venta por fuera esperando que el comprador la confirme
+        # y una pieza a la que ya le preguntamos si sigue disponible
+        from apps.orders.models import DirectSale
+
+        buyer_demo = User.objects.get(username="comprador")
+        if not DirectSale.objects.filter(seller=seller).exists():
+            sold = Part.objects.filter(store=seller_store, status="activa", stock__gte=2).order_by("-price").first()
+            if sold:
+                from apps.orders.direct import record_direct_sale
+
+                record_direct_sale(seller, part=sold, quantity=1, buyer_login=buyer_demo.username, note="Pagó en efectivo")
+        ask = Part.objects.filter(seller=seller, status="activa").order_by("created_at").first()
+        if ask and not Part.objects.filter(seller=seller, availability_asked_at__isnull=False).exists():
+            Part.objects.filter(pk=ask.pk).update(availability_asked_at=timezone.now())
+
         # Contactos de ejemplo de los últimos 30 días para ver la página de Estadísticas
         import random
 

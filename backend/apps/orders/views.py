@@ -14,6 +14,7 @@ from apps.legal.services import require_current_consent
 from . import services
 from .models import CartItem, Order, Payment
 from .serializers import (
+    DirectSaleSerializer,
     CartItemSerializer,
     OrderDetailSerializer,
     OrderListSerializer,
@@ -315,3 +316,94 @@ class AdminOrderViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     def get_queryset(self):
         return Order.objects.select_related("buyer", "seller", "store").prefetch_related("items")
+
+
+class DirectSaleViewSet(viewsets.GenericViewSet):
+    """
+    Ventas por fuera (trato directo):
+      GET  /api/direct-sales/?store=<slug>     las que registré o de tiendas donde atiendo
+      POST /api/direct-sales/                  {part | bundle, quantity, unit_price?, buyer?, note?}
+      POST /api/direct-sales/<id>/undo/        deshacer (48 h)
+      GET  /api/direct-sales/to-confirm/       comprador: por confirmar y confirmadas recientes
+      POST /api/direct-sales/<id>/respond/     comprador: {accept: true|false}
+    """
+
+    serializer_class = DirectSaleSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        from apps.team.services import stores_with_perm
+
+        from .models import DirectSale
+
+        user = self.request.user
+        qs = DirectSale.objects.select_related("seller", "store", "buyer", "created_by", "part", "bundle")
+        if user.is_admin_role:
+            return qs
+        return qs.filter(
+            Q(seller=user) | Q(created_by=user)
+            | Q(store__in=stores_with_perm(user, "can_manage_parts")) | Q(store__in=stores_with_perm(user, "can_manage_orders"))
+        ).distinct()
+
+    def list(self, request):
+        qs = self.get_queryset()
+        if request.query_params.get("store"):
+            qs = qs.filter(store__slug=request.query_params["store"])
+        page = self.paginate_queryset(qs)
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
+    def create(self, request):
+        from apps.catalog.models import Bundle, Part
+
+        from .direct import DirectSaleError, record_direct_sale
+
+        part = bundle = None
+        if request.data.get("bundle"):
+            bundle = get_object_or_404(Bundle.objects.select_related("store", "seller"), pk=request.data["bundle"])
+        else:
+            part = get_object_or_404(Part.objects.select_related("store", "seller"), pk=request.data.get("part"))
+        try:
+            sale = record_direct_sale(
+                request.user, part=part, bundle=bundle, quantity=request.data.get("quantity", 1),
+                unit_price=request.data.get("unit_price"), buyer_login=request.data.get("buyer", ""), note=request.data.get("note", ""),
+            )
+        except DirectSaleError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        return Response(self.get_serializer(sale).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    def undo(self, request, pk=None):
+        from .direct import DirectSaleError, undo_direct_sale
+
+        sale = get_object_or_404(self.get_queryset(), pk=pk)
+        try:
+            undo_direct_sale(request.user, sale)
+        except DirectSaleError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        return Response(self.get_serializer(sale).data)
+
+    @action(detail=False, methods=["get"], url_path="to-confirm")
+    def to_confirm(self, request):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from .models import DirectSale
+
+        qs = DirectSale.objects.filter(buyer=request.user, undone_at__isnull=True).filter(
+            Q(buyer_status=DirectSale.BuyerStatus.PENDING)
+            | Q(buyer_status=DirectSale.BuyerStatus.CONFIRMED, buyer_responded_at__gte=timezone.now() - timedelta(days=60))
+        ).select_related("seller", "store", "part", "bundle")
+        return Response(self.get_serializer(qs[:20], many=True).data)
+
+    @action(detail=True, methods=["post"])
+    def respond(self, request, pk=None):
+        from .direct import DirectSaleError, respond_direct_sale
+        from .models import DirectSale
+
+        sale = get_object_or_404(DirectSale, pk=pk, buyer=request.user)
+        try:
+            respond_direct_sale(request.user, sale, request.data.get("accept") is True)
+        except DirectSaleError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        return Response(self.get_serializer(sale).data)

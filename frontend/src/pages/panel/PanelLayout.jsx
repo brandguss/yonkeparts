@@ -9,6 +9,7 @@ const LINKS = [
   ["/panel/estadisticas", "fa-chart-column", "Estadísticas"],
   ["/panel/importar", "fa-file-excel", "Carga masiva"],
   ["/panel/ventas", "fa-cash-register", "Ventas protegidas"],
+  ["/panel/ventas-directas", "fa-handshake", "Ventas por fuera"],
   ["/panel/garage", "fa-warehouse", "Mi garage"],
   ["/panel/alertas", "fa-bell", "Mis alertas"],
   ["/panel/autos", "fa-car-side", "Mis autos en venta"],

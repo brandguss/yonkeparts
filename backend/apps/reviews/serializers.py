@@ -15,9 +15,9 @@ class ReviewSerializer(serializers.ModelSerializer):
         model = Review
         fields = [
             "id", "part", "part_title", "rating", "comment", "author_username", "author_avatar",
-            "verified_purchase", "is_mine", "created_at",
+            "verified_purchase", "direct_deal", "is_mine", "created_at",
         ]
-        read_only_fields = ["id", "verified_purchase", "created_at"]
+        read_only_fields = ["id", "verified_purchase", "direct_deal", "created_at"]
 
     def get_is_mine(self, obj):
         request = self.context.get("request")
@@ -44,6 +44,14 @@ class ReviewSerializer(serializers.ModelSerializer):
         validated_data["verified_purchase"] = OrderItem.objects.filter(
             Q(part=part) | Q(bundle__items__part=part), order__buyer=user, order__status__in=Order.PAID_STATUSES
         ).exists()
+        if not validated_data["verified_purchase"]:
+            from apps.orders.models import DirectSale
+
+            # Venta por fuera registrada por el vendedor y confirmada por el comprador
+            validated_data["direct_deal"] = DirectSale.objects.filter(
+                Q(part=part) | Q(bundle__items__part=part), buyer=user, buyer_status=DirectSale.BuyerStatus.CONFIRMED,
+                undone_at__isnull=True,
+            ).exists()
         return Review.objects.create(author=user, **validated_data)
 
 
@@ -101,4 +109,4 @@ class AdminReviewSerializer(ReviewSerializer):
 
     class Meta(ReviewSerializer.Meta):
         fields = ReviewSerializer.Meta.fields + ["is_visible", "part_title"]
-        read_only_fields = ["id", "part", "rating", "comment", "verified_purchase", "created_at"]
+        read_only_fields = ["id", "part", "rating", "comment", "verified_purchase", "direct_deal", "created_at"]

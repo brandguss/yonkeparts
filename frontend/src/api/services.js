@@ -219,3 +219,13 @@ export const bundleApi = {
   update: (id, payload) => api.patch(`/bundles/${id}/`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/bundles/${id}/`),
 };
+
+// Inventario al día: ventas por fuera (trato directo) y confirmación de disponibilidad
+export const directSaleApi = {
+  list: (params) => api.get("/direct-sales/", { params }).then((r) => r.data),
+  create: (payload) => api.post("/direct-sales/", payload).then((r) => r.data),
+  undo: (id) => api.post(`/direct-sales/${id}/undo/`).then((r) => r.data),
+  toConfirm: () => api.get("/direct-sales/to-confirm/").then((r) => r.data),
+  respond: (id, accept) => api.post(`/direct-sales/${id}/respond/`, { accept }).then((r) => r.data),
+  stillAvailable: (partId) => api.post(`/parts/${partId}/still-available/`).then((r) => r.data),
+};

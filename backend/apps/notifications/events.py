@@ -192,3 +192,49 @@ def notify_store_team(order):
             f"Pedido {order.code} por ${order.total}. Tómalo desde el tablero de pedidos.",
             link="/panel/pedidos-tienda", icon="fa-clipboard-list",
         )
+
+
+# ---------------------------------------------------------------------------
+# Ventas por fuera e inventario al día
+# ---------------------------------------------------------------------------
+def direct_sale_to_confirm(sale):
+    seller_name = sale.store.name if sale.store else sale.seller.username
+    notify(
+        sale.buyer, K.PURCHASE, f"¿Compraste «{sale.title}»?",
+        f"{seller_name} registró que te vendió {sale.quantity} pieza(s) por trato directo. Confírmalo para poder calificar.",
+        link=f"/mis-compras?confirmar={sale.id}", icon="fa-handshake",
+    )
+
+
+def direct_sale_answered(sale):
+    ok = sale.buyer_status == "confirmada"
+    notify(
+        sale.seller, K.SALE,
+        f"{sale.buyer.username} {'confirmó' if ok else 'no reconoce'} la compra de «{sale.title}»",
+        "Ya puede dejarte una calificación." if ok else "Revisa el registro: si te equivocaste de comprador, puedes deshacerlo en las primeras 48 horas.",
+        link="/panel/ventas-directas", icon="fa-handshake" if ok else "fa-circle-question",
+    )
+
+
+def ask_if_sold(part, contacts):
+    notify(
+        part.seller, K.SALE, f"¿Ya vendiste «{part.title}»?",
+        f"Tuvo {contacts} contacto(s) por WhatsApp o teléfono. Si se vendió, regístralo para que nadie pregunte por una pieza que ya no tienes.",
+        link=f"/panel/piezas?revisar={part.id}", icon="fa-circle-question",
+    )
+
+
+def ask_if_available(part):
+    notify(
+        part.seller, K.SALE, f"¿Sigue disponible «{part.title}»?",
+        "Lleva un mes sin cambios. Confírmalo con un clic; si no respondes en 7 días la pausaremos para que no reciba preguntas de más.",
+        link=f"/panel/piezas?revisar={part.id}", icon="fa-clock-rotate-left",
+    )
+
+
+def part_auto_paused(part):
+    notify(
+        part.seller, K.SALE, f"Pausamos «{part.title}»",
+        "No confirmaste si seguía disponible. No se borró: reactívala con «Sigue disponible».",
+        link=f"/panel/piezas?revisar={part.id}", icon="fa-pause",
+    )

@@ -236,6 +236,18 @@ python manage.py expire_pending_orders    # cada 15 min: cancela pedidos sin pag
 - **Publicidad por ciudad:** en *Administración → Publicidad* cada banner puede ser nacional, por estado o por ciudad, con anunciante, vistas y clics.
 - Detalle y la investigación en [`docs/MONETIZACION.md`](docs/MONETIZACION.md).
 
+## Inventario al día (ventas por fuera)
+
+- **Vendí por fuera** (ícono 🤝 en *Mis piezas*, *Mis paquetes* y en la pieza): registra una venta cerrada por WhatsApp, teléfono o en el local. Descuenta existencia (los paquetes descuentan cada pieza), marca la pieza como vendida al llegar a 0 y se puede **deshacer durante 48 horas**. Sin costo.
+- Si el vendedor indica al comprador (usuario o correo), el comprador ve en *Mis compras* «¿Compraste esto por trato directo?». Si confirma, puede calificar y su reseña sale como **Trato directo confirmado**.
+- **Ventas por fuera** (`/panel/ventas-directas`): historial con estado del comprador y botón para deshacer.
+- **Recordatorios** (`python manage.py notifications_daily`, una vez al día):
+  - pieza con contactos por WhatsApp o teléfono y sin moverse en 3 días → «¿Ya vendiste…?»;
+  - pieza sin cambios en 30 días → «¿Sigue disponible?»;
+  - sin respuesta en 7 días → se pausa sola (no se borra) y se reactiva con «Sigue disponible».
+- *Mis piezas* muestra arriba las piezas por revisar, con «Sigue disponible», «Se vendió» y «Editar».
+- *Estadísticas* agrega ventas (por fuera y con Pago protegido) y qué porcentaje de contactos termina en venta.
+
 ## Sonidos
 
 Generados con Web Audio API en `frontend/src/utils/sound.js` (sin archivos de audio): agregar al carrito, pago aprobado o rechazado, notificación nueva, tomar un pedido, entrega confirmada y avisos de éxito o error. Se apagan en *Notificaciones → Preferencias → Sonidos* (se guarda por dispositivo).
@@ -327,6 +339,8 @@ Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
 | `PATCH /api/team/members/<id>/`                | Privilegios, champion, alta y baja       |
 | `GET /api/team/my-work/` · `POST /api/team/invitations/<id>/respond/` · `/api/team/memberships/<id>/leave/` | Donde trabajo e invitaciones |
 | `POST /api/leads/` · `GET /api/leads/stats/` | Registro de contactos y estadísticas |
+| `/api/direct-sales/` · `undo/` · `to-confirm/` · `respond/` | Ventas por fuera y confirmación del comprador |
+| `POST /api/parts/<id>/still-available/`        | «Sigue disponible»                       |
 | `GET/POST /api/parts/import/`                  | Plantilla y carga masiva de piezas       |
 | `POST /api/banners/<id>/click/`                | Clic en banner                           |
 | `GET /api/orders/team/` · `POST /api/orders/<folio>/assign/` · `GET assignees/` | Pedidos del equipo y asignación |

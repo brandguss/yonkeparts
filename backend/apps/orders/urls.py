@@ -5,6 +5,7 @@ from . import views
 
 router = DefaultRouter()
 router.register("orders", views.OrderViewSet, basename="order")
+router.register("direct-sales", views.DirectSaleViewSet, basename="direct-sale")
 
 urlpatterns = [
     path("cart/", views.CartView.as_view(), name="cart"),

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { orderApi } from "../api/services";
 import { EmptyState, Loader, Pagination, StatusBadge } from "../components/common";
 import { formatDate, formatMoney } from "../utils/format";
+import DirectPurchases from "../components/DirectPurchases";
 
 /** Lista de pedidos reutilizable (compras o ventas). */
 export function OrderList({ fetcher, linkTo, emptyTitle, emptyText, showBuyer }) {
@@ -68,6 +69,7 @@ export default function MyOrders() {
   return (
     <div className="container page">
       <h1>Mis compras</h1>
+      <DirectPurchases />
       <OrderList
         fetcher={orderApi.purchases}
         linkTo={(o) => `/pedidos/${o.code}`}

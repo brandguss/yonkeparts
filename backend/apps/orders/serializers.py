@@ -6,7 +6,7 @@ from rest_framework import serializers
 from apps.catalog.serializers import PartListSerializer
 from apps.common.utils import whatsapp_number
 
-from .models import CartItem, Order, OrderEvent, OrderItem, Payment
+from .models import CartItem, Order, OrderEvent, OrderItem, Payment, DirectSale
 from .qr import qr_data_url
 from .services import allowed_actions
 
@@ -174,3 +174,42 @@ class OrderDetailSerializer(OrderListSerializer):
 
     def get_actions(self, obj):
         return allowed_actions(obj, self._user())
+
+
+class DirectSaleSerializer(serializers.ModelSerializer):
+    seller_username = serializers.CharField(source="seller.username", read_only=True)
+    store_name = serializers.CharField(source="store.name", read_only=True, default=None)
+    buyer_username = serializers.CharField(source="buyer.username", read_only=True, default=None)
+    created_by_username = serializers.CharField(source="created_by.username", read_only=True, default=None)
+    buyer_status_label = serializers.CharField(source="get_buyer_status_display", read_only=True)
+    total = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    can_undo = serializers.BooleanField(read_only=True)
+    image = serializers.SerializerMethodField()
+    # Para calificar: piezas incluidas (una si es pieza suelta, varias si es paquete)
+    parts = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DirectSale
+        fields = [
+            "id", "title", "quantity", "unit_price", "total", "part", "bundle", "store_name", "seller_username",
+            "buyer_username", "buyer_status", "buyer_status_label", "note", "created_by_username", "created_at",
+            "undone_at", "can_undo", "image", "parts",
+        ]
+
+    def get_image(self, obj):
+        image = None
+        if obj.part_id:
+            image = obj.part.main_image
+        elif obj.bundle_id:
+            image = obj.bundle.main_image
+        if not image:
+            return None
+        request = self.context.get("request")
+        url = image.image.url
+        return request.build_absolute_uri(url) if request and url.startswith("/") else url
+
+    def get_parts(self, obj):
+        from apps.catalog.models import Part
+
+        ids = [m["part"] for m in obj.stock_moves]
+        return [{"id": p.id, "title": p.title} for p in Part.objects.filter(id__in=ids)]

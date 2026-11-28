@@ -6523,3 +6523,174 @@ button.toast:hover {
   vertical-align: middle;
   margin-left: 2px;
 }
+
+/* ==========================================================================
+   Inventario al día: vendí por fuera, ¿sigue disponible?, confirmación del comprador
+   ========================================================================== */
+.sold-btn {
+  color: var(--teal);
+}
+
+.sold-btn:hover {
+  background: var(--teal-soft);
+}
+
+.table-legend {
+  margin: 8px 0 0;
+}
+
+.sold-product {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--cream);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.stepper button {
+  width: 42px;
+  border: 0;
+  background: var(--cream);
+  cursor: pointer;
+  transition: background 0.15s var(--ease);
+}
+
+.stepper button:hover:not(:disabled) {
+  background: var(--orange-soft);
+}
+
+.stepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stepper input {
+  width: 64px;
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+  font-weight: 700;
+  -moz-appearance: textfield;
+}
+
+.stepper input::-webkit-outer-spin-button,
+.stepper input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+.confirm-icon.ok {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.sold-done p {
+  margin: 0;
+}
+
+.checks-card {
+  border-left: 4px solid var(--orange);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checks-card h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.availability-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.checks-card .availability-check:first-of-type {
+  border-top: 0;
+}
+
+.availability-check.paused .order-thumb {
+  opacity: 0.6;
+}
+
+.availability-check .grow {
+  min-width: 200px;
+}
+
+.buyer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--slate-3);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buyer-chip.pending {
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+}
+
+.buyer-chip.ok {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.buyer-chip.bad {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.direct-purchases {
+  margin-bottom: 20px;
+}
+
+.confirm-purchase {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  border: 2px solid var(--orange);
+  background: var(--orange-soft);
+  animation: result-rise 0.45s var(--ease);
+}
+
+.confirm-purchase.focus {
+  box-shadow: 0 0 0 4px rgba(255, 158, 32, 0.35);
+}
+
+.confirm-purchase .grow {
+  min-width: 240px;
+}
+
+.card.confirm-purchase {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.confirm-purchase .grow {
+  flex: 1 1 320px;
+}
+
+.parts-table .col-buyer {
+  width: 180px;
+}

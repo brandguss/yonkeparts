@@ -31,3 +31,14 @@ class PaymentAdmin(admin.ModelAdmin):
 
 
 admin.site.register(CartItem)
+
+
+from .models import DirectSale  # noqa: E402
+
+
+@admin.register(DirectSale)
+class DirectSaleAdmin(admin.ModelAdmin):
+    list_display = ("title", "seller", "store", "quantity", "unit_price", "buyer", "buyer_status", "created_at", "undone_at")
+    list_filter = ("buyer_status",)
+    search_fields = ("title", "seller__username", "buyer__username")
+    readonly_fields = ("stock_moves", "created_at", "undone_at", "buyer_responded_at")

@@ -14,6 +14,8 @@ class Review(TimeStampedModel):
     )
     comment = models.TextField("comentario", max_length=1000, blank=True)
     verified_purchase = models.BooleanField("compra verificada", default=False)
+    # Venta por fuera que el vendedor registró y el comprador confirmó (sin pago en la app)
+    direct_deal = models.BooleanField("trato directo confirmado", default=False)
     is_visible = models.BooleanField("visible", default=True)
 
     class Meta:

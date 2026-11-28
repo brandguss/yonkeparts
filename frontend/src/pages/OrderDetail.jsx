@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { errorMessage } from "../api/client";
-import { orderApi, reviewApi } from "../api/services";
-import { EmptyState, Field, Loader, Modal, StarRating, StatusBadge } from "../components/common";
+import { orderApi } from "../api/services";
+import ReviewPrompt from "../components/ReviewPrompt";
+import { EmptyState, Loader, Modal, StatusBadge } from "../components/common";
 import OrderTimeline from "../components/OrderTimeline";
 import ReportModal from "../components/ReportModal";
 import { WhatsAppButton } from "../components/social";
@@ -13,97 +14,6 @@ import { formatDate, formatMoney } from "../utils/format";
 const ADVANCE_LABEL = { pagado: "Empezar a alistar la pieza", alistando: "Marcar como lista para recoger" };
 
 /** Detalle del pedido. Lo usan comprador (seguimiento + QR) y vendedor (acciones). */
-/**
- * Al recibir la pieza: pide calificación y reseña de cada pieza (también las de un paquete).
- * Es opcional: se puede cerrar con «Ahora no» y se vuelve a ofrecer solo desde la notificación.
- */
-function ReviewPrompt({ order, focus }) {
-  const toast = useToast();
-  const storageKey = `yp_review_skip_${order.code}`;
-  const parts = [];
-  order.items.forEach((item) => {
-    if (item.part) parts.push({ id: item.part, title: item.title });
-    (item.components || []).forEach((c) => parts.push({ id: c.part, title: c.title }));
-  });
-  const unique = parts.filter((p, i) => p.id && parts.findIndex((x) => x.id === p.id) === i);
-  const [pending, setPending] = useState(null);
-  const [forms, setForms] = useState({});
-  const [hidden, setHidden] = useState(() => {
-    try {
-      return !focus && localStorage.getItem(storageKey) === "1";
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    // Solo las piezas que todavía no calificó
-    Promise.all(unique.map((p) => reviewApi.list(p.id).then((d) => ((d.results || d).some((r) => r.is_mine) ? null : p)).catch(() => p))).then((list) =>
-      setPending(list.filter(Boolean))
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order.code]);
-
-  useEffect(() => {
-    if (focus && pending?.length) document.getElementById("review-prompt")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [focus, pending]);
-
-  if (hidden || !pending || pending.length === 0) return null;
-
-  const send = async (part) => {
-    const form = forms[part.id] || {};
-    if (!form.rating) return toast.error("Elige de 1 a 5 estrellas.");
-    try {
-      await reviewApi.create({ part: part.id, rating: form.rating, comment: form.comment || "" });
-      toast.success("¡Gracias por tu reseña!", "complete");
-      setPending((list) => list.filter((p) => p.id !== part.id));
-    } catch (err) {
-      toast.error(errorMessage(err));
-    }
-  };
-
-  return (
-    <section className="card review-prompt" id="review-prompt">
-      <h2>
-        <i className="fa-solid fa-star" aria-hidden="true" /> ¿Qué tal tu compra?
-      </h2>
-      <p className="muted">Tu calificación ayuda a otros compradores y al vendedor. Es opcional.</p>
-      {pending.map((part) => (
-        <div key={part.id} className="review-part">
-          <strong>{part.title}</strong>
-          <StarRating value={forms[part.id]?.rating || 0} onChange={(rating) => setForms({ ...forms, [part.id]: { ...forms[part.id], rating } })} size="lg" />
-          <Field htmlFor={`rv-${part.id}`} optional label="Reseña">
-            <textarea
-              id={`rv-${part.id}`}
-              rows={2}
-              maxLength={1000}
-              placeholder="¿La pieza llegó como se describía? ¿Cómo te atendieron?"
-              value={forms[part.id]?.comment || ""}
-              onChange={(e) => setForms({ ...forms, [part.id]: { ...forms[part.id], comment: e.target.value } })}
-            />
-          </Field>
-          <button className="btn btn-accent btn-sm align-start" onClick={() => send(part)}>
-            Enviar calificación
-          </button>
-        </div>
-      ))}
-      <button
-        className="link-btn"
-        onClick={() => {
-          try {
-            localStorage.setItem(storageKey, "1");
-          } catch {
-            /* sin almacenamiento */
-          }
-          setHidden(true);
-        }}
-      >
-        Ahora no
-      </button>
-    </section>
-  );
-}
-
 export default function OrderDetail() {
   const [params] = useSearchParams();
   const { code } = useParams();
@@ -155,7 +65,16 @@ export default function OrderDetail() {
 
       <OrderTimeline order={order} />
 
-      {isBuyer && order.status === "entregada" && <ReviewPrompt order={order} focus={params.get("calificar") === "1"} />}
+      {isBuyer && order.status === "entregada" && (
+        <ReviewPrompt
+          parts={order.items.flatMap((item) => [
+            ...(item.part ? [{ id: item.part, title: item.title }] : []),
+            ...(item.components || []).map((c) => ({ id: c.part, title: c.title })),
+          ])}
+          storageKey={`yp_review_skip_${order.code}`}
+          focus={params.get("calificar") === "1"}
+        />
+      )}
 
       <div className="order-detail-grid">
         <div className="stack">

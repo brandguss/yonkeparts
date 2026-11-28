@@ -109,7 +109,11 @@ class PartViewSet(viewsets.ModelViewSet):
 
         mine_q = Q(seller=user) | Q(store__in=stores_with_perm(user, "can_manage_parts"))
         if self.action == "mine":
-            return qs.filter(mine_q)
+            qs = qs.filter(mine_q)
+            if self.request.query_params.get("needs_check"):
+                # Piezas a las que les preguntamos si siguen disponibles o que se pausaron solas
+                qs = qs.filter(Q(availability_asked_at__isnull=False, status="activa") | Q(auto_paused=True, status="pausada"))
+            return qs
         if user.is_admin_role:
             return qs
         if self.action == "retrieve":
@@ -162,6 +166,10 @@ class PartViewSet(viewsets.ModelViewSet):
             Part.objects.filter(pk=part.pk).update(views_count=F("views_count") + 1)
         return Response(PartDetailSerializer(part, context=self.get_serializer_context()).data)
 
+    @action(detail=True, methods=["post"], url_path="still-available")
+    def still_available(self, request, pk=None):
+        return _part_still_available(self, request, pk)
+
     @action(detail=False, methods=["get"], permission_classes=[permissions.IsAuthenticated])
     def mine(self, request):
         qs = self.filter_queryset(self.get_queryset())
@@ -189,6 +197,17 @@ class PartViewSet(viewsets.ModelViewSet):
         if not deleted:
             return Response({"detail": "Imagen no encontrada."}, status=status.HTTP_404_NOT_FOUND)
         return Response(self._detail(part))
+
+
+def _part_still_available(view, request, pk=None):
+    """POST /api/parts/<id>/still-available/ — reinicia los recordatorios y reactiva si se pausó sola."""
+    from apps.orders.direct import can_register, confirm_available
+
+    part = view.get_object()
+    if not can_register(request.user, part):
+        return Response({"detail": "Sin permiso."}, status=403)
+    confirm_available(part)
+    return Response({"status": part.status, "auto_paused": part.auto_paused})
 
 
 class PartImportView(APIView):

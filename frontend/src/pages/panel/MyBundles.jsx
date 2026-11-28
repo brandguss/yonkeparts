@@ -5,6 +5,7 @@ import { errorMessage, fieldErrors } from "../../api/client";
 import { bundleApi, catalogApi, storeApi } from "../../api/services";
 import { EmptyState, Field, Loader, Modal, StatusBadge } from "../../components/common";
 import MoneyInput from "../../components/MoneyInput";
+import { SoldOutsideModal, asSoldProduct } from "../../components/inventory";
 import { useToast } from "../../context/ToastContext";
 import { formatMoney } from "../../utils/format";
 
@@ -169,6 +170,7 @@ export default function MyBundles() {
   const [bundles, setBundles] = useState(null);
   const [stores, setStores] = useState([]);
   const [editing, setEditing] = useState(undefined); // undefined = cerrado, null = nuevo
+  const [selling, setSelling] = useState(null);
 
   const load = () => bundleApi.mine().then(setBundles);
   useEffect(() => {
@@ -238,6 +240,11 @@ export default function MyBundles() {
                     />
                   </td>
                   <td className="row-actions">
+                    {b.available_quantity > 0 && (
+                      <button className="icon-btn sold-btn" onClick={() => setSelling(asSoldProduct(b, "bundle"))} aria-label="Vendí por fuera" title="Vendí por fuera">
+                        <i className="fa-solid fa-handshake" aria-hidden="true" />
+                      </button>
+                    )}
                     <button className="icon-btn" onClick={() => setEditing(b)} aria-label="Editar"><i className="fa-solid fa-pen" aria-hidden="true" /></button>
                     <button className="icon-btn danger" onClick={() => remove(b)} aria-label="Eliminar"><i className="fa-regular fa-trash-can" aria-hidden="true" /></button>
                   </td>
@@ -248,6 +255,7 @@ export default function MyBundles() {
         </div>
       )}
 
+      {selling && <SoldOutsideModal product={selling} onClose={() => setSelling(null)} onDone={load} />}
       <Modal open={editing !== undefined} onClose={() => setEditing(undefined)} title={editing ? "Editar paquete" : "Nuevo paquete"}>
         {editing !== undefined && (
           <BundleForm

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { errorMessage } from "../../api/client";
 import { catalogApi } from "../../api/services";
-import { EmptyState, Loader, Pagination, StatusBadge } from "../../components/common";
+import { EmptyState, Loader, Modal, Pagination, StatusBadge } from "../../components/common";
+import { AvailabilityCheck, SoldOutsideModal, asSoldProduct } from "../../components/inventory";
 import { useToast } from "../../context/ToastContext";
 import { BoostModal } from "./MyPlan";
 import { fitment, formatMoney } from "../../utils/format";
@@ -14,12 +15,35 @@ export default function MyParts() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [boosting, setBoosting] = useState(null);
+  const [selling, setSelling] = useState(null); // Pieza para «Vendí por fuera»
+  const [checks, setChecks] = useState([]); // Piezas que esperan «¿sigue disponible?»
+  const [params, setParams] = useSearchParams();
+  const [reviewing, setReviewing] = useState(null); // Abierta desde una notificación (?revisar=id)
 
-  const load = () => catalogApi.myParts({ status: status || undefined, q: q || undefined, page }).then(setData);
+  const load = () => {
+    catalogApi.myParts({ status: status || undefined, q: q || undefined, page }).then(setData);
+    catalogApi.myParts({ needs_check: 1, page_size: 20 }).then((d) => setChecks(d.results || []));
+  };
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, page]);
+
+  // Desde la notificación «¿Ya vendiste…?» o «¿Sigue disponible…?»
+  useEffect(() => {
+    const id = params.get("revisar");
+    if (!id) return;
+    catalogApi
+      .part(id)
+      .then(setReviewing)
+      .catch(() => {});
+  }, [params]);
+
+  const closeReview = () => {
+    setReviewing(null);
+    params.delete("revisar");
+    setParams(params, { replace: true });
+  };
 
   const changeStatus = async (part, newStatus) => {
     try {
@@ -62,6 +86,18 @@ export default function MyParts() {
           <input type="search" placeholder="Buscar en mis piezas" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>
       </div>
+      {checks.length > 0 && (
+        <section className="card checks-card">
+          <h2>
+            <i className="fa-solid fa-clipboard-check" aria-hidden="true" /> Revisa {checks.length === 1 ? "esta pieza" : `estas ${checks.length} piezas`}
+          </h2>
+          <p className="muted small">Mantener tu catálogo al día evita que te escriban por piezas que ya vendiste.</p>
+          {checks.map((p) => (
+            <AvailabilityCheck key={p.id} part={p} onSold={(x) => setSelling(asSoldProduct(x))} onDone={load} />
+          ))}
+        </section>
+      )}
+
       {!data ? (
         <Loader />
       ) : data.results.length === 0 ? (
@@ -105,6 +141,11 @@ export default function MyParts() {
                     </td>
                     <td className="num">{p.views_count}</td>
                     <td className="row-actions">
+                      {p.stock > 0 && ["activa", "pausada"].includes(p.status) && (
+                        <button className="icon-btn sold-btn" onClick={() => setSelling(asSoldProduct(p))} aria-label="Vendí por fuera" title="Vendí por fuera (WhatsApp, teléfono, en el local)">
+                          <i className="fa-solid fa-handshake" aria-hidden="true" />
+                        </button>
+                      )}
                       {p.status === "activa" && (
                         <button className={`icon-btn ${p.is_boosted ? "boosted" : ""}`} onClick={() => setBoosting(p)} aria-label={p.is_boosted ? "Extender destacado" : "Destacar"} title={p.is_boosted ? "Destacada: extender" : "Destacar"}>
                           <i className="fa-solid fa-rocket" aria-hidden="true" />
@@ -131,10 +172,30 @@ export default function MyParts() {
               </tbody>
             </table>
           </div>
+          <p className="muted small table-legend">
+            <i className="fa-solid fa-handshake" aria-hidden="true" /> <strong>Vendí por fuera</strong>: si cerraste el trato por WhatsApp,
+            teléfono o en tu local, regístralo para descontar la existencia. No tiene costo.
+          </p>
           <Pagination page={page} count={data.count} onChange={setPage} />
         </>
       )}
       <BoostModal part={boosting} onClose={() => setBoosting(null)} onDone={load} />
+      {selling && <SoldOutsideModal product={selling} onClose={() => setSelling(null)} onDone={load} />}
+      <Modal open={Boolean(reviewing)} onClose={closeReview} title="Revisa tu pieza">
+        {reviewing && (
+          <AvailabilityCheck
+            part={{ ...reviewing, main_image: reviewing.images?.[0]?.image }}
+            onSold={(x) => {
+              closeReview();
+              setSelling(asSoldProduct({ ...x, final_price: reviewing.final_price }));
+            }}
+            onDone={() => {
+              closeReview();
+              load();
+            }}
+          />
+        )}
+      </Modal>
     </div>
   );
 }

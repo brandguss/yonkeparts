@@ -44,6 +44,7 @@ import StoreOrders from "./pages/panel/StoreOrders";
 import Stats from "./pages/panel/Stats";
 import ImportParts from "./pages/panel/ImportParts";
 import MyBundles from "./pages/panel/MyBundles";
+import DirectSales from "./pages/panel/DirectSales";
 import BundleDetail from "./pages/BundleDetail";
 import BadgesPage from "./pages/Badges";
 
@@ -127,6 +128,7 @@ export default function App() {
             <Route path="estadisticas" element={<Stats />} />
             <Route path="importar" element={<ImportParts />} />
             <Route path="paquetes" element={<MyBundles />} />
+            <Route path="ventas-directas" element={<DirectSales />} />
           </Route>
 
           <Route path="/admin" element={<ProtectedRoute role="moderator"><AdminLayout /></ProtectedRoute>}>

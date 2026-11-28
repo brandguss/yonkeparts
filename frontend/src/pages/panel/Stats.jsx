@@ -88,6 +88,16 @@ export default function Stats() {
               <strong>{data.contact_rate}%</strong>
               <span>de las vistas terminan en contacto</span>
             </div>
+            <div className="stat stat-money">
+              <strong>{data.sales.total}</strong>
+              <span>
+                ventas ({data.sales.direct} por fuera, {data.sales.online} con Pago protegido)
+              </span>
+            </div>
+            <div className="stat">
+              <strong>{data.sale_rate}%</strong>
+              <span>de los contactos terminan en venta</span>
+            </div>
           </div>
 
           {data.full ? (
@@ -151,6 +161,15 @@ export default function Stats() {
               Con tu plan {data.plan} ves los totales. Pro y Yonke agregan la gráfica día por día, las piezas que más contactos generan y el
               desglose por tienda.
             </EmptyState>
+          )}
+          {data.sales.direct === 0 && data.contacts > 0 && (
+            <p className="note-box">
+              <i className="fa-solid fa-handshake" aria-hidden="true" />
+              <span>
+                ¿Cerraste ventas por WhatsApp? Regístralas con «Vendí por fuera» en <Link to="/panel/piezas" className="link">Mis piezas</Link> para ver
+                cuántos contactos terminan en venta.
+              </span>
+            </p>
           )}
           <p className="muted small">
             Los números son aproximados: cuentan una vez por persona cada 30 minutos (las vistas, una vez al día) y no incluyen tus propias

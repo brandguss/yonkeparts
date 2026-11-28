@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { errorMessage } from "../api/client";
 import { catalogApi, leadApi, reviewApi } from "../api/services";
 import ContactButtons from "../components/ContactButtons";
+import { SoldOutsideModal, asSoldProduct } from "../components/inventory";
 import { EmptyState, Field, Loader, StarRating, StatusBadge, VerifiedBadge } from "../components/common";
 import MapView from "../components/MapView";
 import ReportModal from "../components/ReportModal";
@@ -86,6 +87,11 @@ function Reviews({ part }) {
                     <i className="fa-solid fa-bag-shopping" aria-hidden="true" /> Compra verificada
                   </span>
                 )}
+                {r.direct_deal && (
+                  <span className="badge badge-teal" title="El vendedor registró la venta y el comprador la confirmó. El pago fue por fuera de la app.">
+                    <i className="fa-solid fa-handshake" aria-hidden="true" /> Trato directo confirmado
+                  </span>
+                )}
                 <small className="muted">{timeAgo(r.created_at)}</small>
                 {user && !r.is_mine && (
                   <button className="link-btn" onClick={() => setReporting(r)}>
@@ -108,6 +114,7 @@ function Reviews({ part }) {
 }
 
 export default function PartDetail() {
+  const [selling, setSelling] = useState(null); // «Vendí por fuera» (solo el dueño)
   const { id } = useParams();
   const { user } = useAuth();
   const { add, busy } = useCart();
@@ -208,10 +215,24 @@ export default function PartDetail() {
 
           {part.is_owner ? (
             <div className="owner-box">
-              <p>Esta pieza es tuya.</p>
-              <Link to={`/panel/piezas/${part.id}/editar`} className="btn btn-dark">
-                <i className="fa-solid fa-pen" aria-hidden="true" /> Editar pieza
-              </Link>
+              <p>Esta pieza es tuya. {part.stock > 0 && `Tienes ${part.stock} en existencia.`}</p>
+              <div className="row wrap">
+                <Link to={`/panel/piezas/${part.id}/editar`} className="btn btn-dark">
+                  <i className="fa-solid fa-pen" aria-hidden="true" /> Editar pieza
+                </Link>
+                {part.stock > 0 && ["activa", "pausada"].includes(part.status) && (
+                  <button className="btn btn-ghost" onClick={() => setSelling(asSoldProduct(part))}>
+                    <i className="fa-solid fa-handshake" aria-hidden="true" /> Vendí por fuera
+                  </button>
+                )}
+              </div>
+              {selling && (
+                <SoldOutsideModal
+                  product={selling}
+                  onClose={() => setSelling(null)}
+                  onDone={() => catalogApi.part(part.id).then(setPart)}
+                />
+              )}
             </div>
           ) : part.status === "activa" && part.stock > 0 ? (
             <div className="stack">

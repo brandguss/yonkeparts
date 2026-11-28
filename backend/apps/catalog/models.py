@@ -138,6 +138,11 @@ class Part(TimeStampedModel):
     # Forma de pago de ESTA pieza. None = usa el ajuste de la tienda o del vendedor.
     # True = acepta Pago protegido (en línea). False = solo pago por fuera (contacto directo).
     accepts_online_payment = models.BooleanField("acepta pago en línea", null=True, blank=True)
+    # Inventario al día: cuándo confirmó el vendedor que sigue disponible, cuándo se le preguntó
+    # y si el sistema la pausó por falta de respuesta (se reactiva con "Sigue disponible").
+    availability_confirmed_at = models.DateTimeField(null=True, blank=True)
+    availability_asked_at = models.DateTimeField(null=True, blank=True)
+    auto_paused = models.BooleanField(default=False)
     # Si la publicó un empleado de la tienda (el vendedor sigue siendo el dueño)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="parts_created"

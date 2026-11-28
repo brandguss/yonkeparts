@@ -51,6 +51,11 @@ class Command(BaseCommand):
             month_leads = LeadEvent.objects.filter(seller=user, created_at__gte=start, created_at__lt=end)
             leads = dict(month_leads.values_list("kind").annotate(c=Count("id")))
             leads["contacts"] = sum(leads.get(k, 0) for k in LeadEvent.CONTACT_KINDS)
+            from apps.orders.models import DirectSale
+
+            leads["direct_sales"] = DirectSale.objects.filter(
+                seller=user, created_at__gte=start, created_at__lt=end, undone_at__isnull=True
+            ).count()
             if not (sales["count"] or purchases["count"] or alerts or leads["contacts"] or leads.get("vista")):
                 continue
             parts = Part.objects.filter(seller=user, status="activa")
