@@ -23,10 +23,20 @@ class HomeView(APIView):
 
     permission_classes = [permissions.AllowAny]
 
+    def _bundles(self, ctx):
+        """Paquetes que hoy se pueden surtir completos (máx. 4)."""
+        from apps.catalog.models import Bundle
+        from apps.catalog.serializers import BundleSerializer
+
+        qs = Bundle.objects.filter(status=Bundle.Status.ACTIVE, seller__is_active=True).select_related("store", "seller").prefetch_related(
+            "items__part__images", "items__part__make", "items__part__address"
+        )[:20]
+        return BundleSerializer([b for b in qs if b.available_quantity][:4], many=True, context=ctx).data
+
     def _banners(self, request, ctx):
         from django.db.models import F
 
-        banners = list(Banner.visible(request.query_params.get("state", ""), request.query_params.get("city", ""))[:6])
+        banners = list(Banner.visible(request.query_params.get("state", ""), request.query_params.get("city", ""))[:8])
         Banner.objects.filter(pk__in=[b.pk for b in banners]).update(impressions=F("impressions") + 1)
         return BannerSerializer(banners, many=True, context=ctx).data
 
@@ -59,6 +69,7 @@ class HomeView(APIView):
                     many=True,
                     context=ctx,
                 ).data,
+                "bundles": self._bundles(ctx),
             }
         )
 

@@ -128,7 +128,7 @@ export default function AdminBanners() {
             <Field label="Orden" htmlFor="b-o">
               <input id="b-o" type="number" min={0} value={form.order} onChange={set("order")} />
             </Field>
-            <Field label="Imagen de fondo" htmlFor="b-img" optional hint="Horizontal, mínimo 1600 px de ancho.">
+            <Field label="Imagen de fondo" htmlFor="b-img" optional hint="Horizontal, 1600 × 600 px o más. El texto va a la izquierda: deja el producto del lado derecho de la imagen.">
               <input id="b-img" type="file" accept="image/*" onChange={(e) => setForm({ ...form, image: e.target.files[0] })} />
             </Field>
           </div>

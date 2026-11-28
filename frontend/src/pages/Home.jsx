@@ -1,90 +1,163 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { addressApi, catalogApi, leadApi } from "../api/services";
 import { useAuth } from "../context/AuthContext";
 import { EmptyState, SkeletonGrid, VerifiedBadge } from "../components/common";
 import { PartGrid } from "../components/PartCard";
-import useMeta from "../utils/useMeta";
+import { BundleGrid } from "../components/BundleCard";
 import { VehiclePicker } from "../components/garage";
 import { VehicleGrid } from "./Vehicles";
 
-/** Buscador en forma de frase: "Busco ___ para un ___ ___ año ___". */
-function VehicleSearch() {
-  const meta = useMeta();
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ q: "", make: "", model: "", year: "" });
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+// Mensajes propios cuando no hay publicidad contratada (o para completar el carrusel)
+const HOUSE_SLIDES = [
+  {
+    id: "house-1",
+    title: "¿Qué le falta a tu carro?",
+    subtitle: "Piezas nuevas y usadas de yonkes y tiendas cerca de ti. Pregunta directo por WhatsApp o paga protegido y recoge con QR.",
+    cta_text: "Ver piezas cerca de mí",
+    link_url: "/buscar?vista=mapa",
+    house: true,
+  },
+  {
+    id: "house-2",
+    title: "Vende tus piezas sin comisión",
+    subtitle: "Publica gratis y recibe a tus clientes en tu WhatsApp. Lo que vendes es tuyo completo.",
+    cta_text: "Empezar a vender",
+    link_url: "/vender",
+    house: true,
+  },
+];
 
-  const pickVehicle = (p) => {
-    if (!p) return setForm({ ...form, make: "", model: "", year: "" });
-    navigate(`/buscar?${new URLSearchParams({ ...(form.q ? { q: form.q } : {}), ...p })}`);
-  };
+const SLIDE_MS = 6500;
 
-  const submit = (e) => {
-    e.preventDefault();
-    const params = new URLSearchParams(Object.entries(form).filter(([, v]) => v));
-    navigate(`/buscar?${params}`);
-  };
+/** Carrusel de banners: publicidad por ciudad primero, nacional después y mensajes propios al final. */
+function AdCarousel({ banners }) {
+  const slides = banners.length >= 2 ? banners : [...banners, ...HOUSE_SLIDES].slice(0, Math.max(2, banners.length));
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchX = useRef(null);
+  const count = slides.length;
+  const go = useCallback((i) => setIndex(((i % count) + count) % count), [count]);
+
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (paused || reduce || count < 2) return undefined;
+    const timer = setTimeout(() => go(index + 1), SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [index, paused, count, go]);
 
   return (
-    <form className="sentence-search" onSubmit={submit}>
-      <span>Busco</span>
-      <input placeholder="una marcha, un faro…" value={form.q} onChange={set("q")} aria-label="Pieza" />
-      <span>para un</span>
-      <select value={form.make} onChange={set("make")} aria-label="Marca">
-        <option value="">cualquier marca</option>
-        {meta?.makes.map((m) => (
-          <option key={m.id} value={m.slug}>
-            {m.name}
-          </option>
-        ))}
-      </select>
-      <input placeholder="modelo" value={form.model} onChange={set("model")} aria-label="Modelo" className="short" />
-      <select value={form.year} onChange={set("year")} aria-label="Año" className="short">
-        <option value="">año</option>
-        {meta?.years.map((y) => (
-          <option key={y} value={y}>
-            {y}
-          </option>
-        ))}
-      </select>
-      <button className="btn btn-accent">
-        <i className="fa-solid fa-magnifying-glass" aria-hidden="true" /> Buscar
-      </button>
-      <VehiclePicker onPick={pickVehicle} />
-    </form>
+    <section
+      className="ad-carousel"
+      aria-roledescription="carrusel"
+      aria-label="Promociones"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touchX.current === null) return;
+        const dx = e.changedTouches[0].clientX - touchX.current;
+        if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+        touchX.current = null;
+      }}
+    >
+      <div className="ad-track" style={{ transform: `translateX(-${index * 100}%)` }}>
+        {slides.map((b, i) => {
+          const external = b.link_url?.startsWith("http");
+          const cta = b.link_url && (
+            <span className="btn btn-accent btn-lg ad-cta">
+              {b.cta_text || "Ver más"} <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+            </span>
+          );
+          const body = (
+            <>
+              <div className="ad-text">
+                {b.advertiser && <span className="ad-label">Anuncio · {b.advertiser}</span>}
+                <h2 className="ad-title">{b.title}</h2>
+                {b.subtitle && <p className="ad-sub">{b.subtitle}</p>}
+                {cta}
+              </div>
+            </>
+          );
+          const props = {
+            className: `ad-slide ${b.image ? "has-image" : "no-image"} ${b.house ? "house" : ""}`,
+            style: b.image ? { "--ad-img": `url(${b.image})` } : undefined,
+            "aria-hidden": i !== index,
+            tabIndex: i === index ? 0 : -1,
+            onClick: () => !b.house && leadApi.bannerClick(b.id),
+          };
+          if (!b.link_url) return <div key={b.id} {...props}>{body}</div>;
+          return external ? (
+            <a key={b.id} href={b.link_url} target="_blank" rel="noreferrer" {...props}>
+              {body}
+            </a>
+          ) : (
+            <Link key={b.id} to={b.link_url} {...props}>
+              {body}
+            </Link>
+          );
+        })}
+      </div>
+      {count > 1 && (
+        <>
+          <button type="button" className="ad-arrow prev" onClick={() => go(index - 1)} aria-label="Anterior">
+            <i className="fa-solid fa-chevron-left" aria-hidden="true" />
+          </button>
+          <button type="button" className="ad-arrow next" onClick={() => go(index + 1)} aria-label="Siguiente">
+            <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+          </button>
+          <div className="ad-dots" role="tablist" aria-label="Elegir promoción">
+            {slides.map((b, i) => (
+              <button
+                key={b.id}
+                type="button"
+                role="tab"
+                aria-selected={i === index}
+                aria-label={`Promoción ${i + 1}: ${b.title}`}
+                className={i === index ? "active" : ""}
+                onClick={() => go(i)}
+              >
+                {i === index && !paused && <span className="ad-progress" style={{ animationDuration: `${SLIDE_MS}ms` }} />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 
-function Hero({ banner }) {
-  const isExternal = banner?.link_url?.startsWith("http");
+/** Barra de accesos rápidos: lo que más se usa, a un toque. */
+function QuickBar() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const items = [
+    ["/buscar?vista=mapa", "fa-map-location-dot", "Ver mapa", "Piezas cerca de ti"],
+    ["/tiendas", "fa-store", "Tiendas", "Yonkes de tu zona"],
+    ["/buscar?on_offer=true", "fa-tags", "Ofertas", "Precios rebajados"],
+    ["/autos", "fa-car-side", "Autos", "En venta o para piezas"],
+    [user ? "/panel/garage" : "/login", "fa-warehouse", "Mi garage", "Busca para tu carro"],
+    ["/panel/publicar", "fa-plus", "Vender", "Publica gratis"],
+  ];
   return (
-    <section className="hero" style={banner?.image ? { "--hero-img": `url(${banner.image})` } : undefined}>
-      <div className="container hero-inner">
-        <h1>{banner?.title || "¿Qué le falta a tu carro?"}</h1>
-        <p className="hero-sub">
-          {banner?.subtitle || "Piezas nuevas y usadas de yonkes y tiendas cerca de ti. Contacta directo por WhatsApp o paga protegido y recoge con QR."}
-        </p>
-        {banner?.link_url &&
-          (isExternal ? (
-            <a href={banner.link_url} className="btn btn-light" target="_blank" rel="noreferrer" onClick={() => leadApi.bannerClick(banner.id)}>
-              {banner.cta_text || "Ver más"}
-            </a>
-          ) : (
-            <Link to={banner.link_url} className="btn btn-light" onClick={() => leadApi.bannerClick(banner.id)}>
-              {banner.cta_text || "Ver más"}
-            </Link>
-          ))}
-        <VehicleSearch />
-        <div className="hero-links">
-          <Link to="/tiendas" className="btn btn-outline-light">
-            <i className="fa-solid fa-map-location-dot" aria-hidden="true" /> Ver tiendas en el mapa
+    <section className="container quick-section" aria-label="Accesos rápidos">
+      <nav className="quick-bar">
+        {items.map(([to, icon, label, hint]) => (
+          <Link key={label} to={to} className={`quick-item ${label === "Vender" ? "sell" : ""}`}>
+            <span className="quick-icon">
+              <i className={`fa-solid ${icon}`} aria-hidden="true" />
+            </span>
+            <span className="quick-text">
+              <strong>{label}</strong>
+              <small>{hint}</small>
+            </span>
           </Link>
-          <Link to="/buscar?vista=mapa" className="btn btn-outline-light">
-            <i className="fa-solid fa-location-crosshairs" aria-hidden="true" /> Piezas cerca de mí
-          </Link>
-        </div>
-      </div>
+        ))}
+      </nav>
+      {/* Con autos guardados: buscar para cada uno con un toque */}
+      <VehiclePicker onPick={(params) => params && navigate(`/buscar?${new URLSearchParams(params)}`)} />
     </section>
   );
 }
@@ -118,11 +191,11 @@ export default function Home() {
       </div>
     );
 
-  const [mainBanner, ...otherBanners] = data.banners;
-
   return (
     <>
-      <Hero banner={mainBanner} />
+      <h1 className="sr-only">YonkeParts: autopartes nuevas y usadas cerca de ti</h1>
+      <AdCarousel banners={data.banners} />
+      <QuickBar />
 
       <section className="container category-strip" aria-label="Categorías">
         {data.categories.map((c) => (
@@ -145,16 +218,6 @@ export default function Home() {
         </section>
       )}
 
-      {otherBanners.length > 0 && (
-        <section className="container promo-row">
-          {otherBanners.map((b) => (
-            <Link key={b.id} to={b.link_url || "/buscar"} onClick={() => leadApi.bannerClick(b.id)} className="promo-card" style={b.image ? { backgroundImage: `url(${b.image})` } : undefined}>
-              <strong>{b.title}</strong>
-              {b.subtitle && <span>{b.subtitle}</span>}
-            </Link>
-          ))}
-        </section>
-      )}
 
       <section className="container section">
         <div className="section-head">
@@ -169,6 +232,16 @@ export default function Home() {
           <EmptyState icon="fa-car-burst" title="Todavía no hay piezas publicadas" action={<Link to="/panel/publicar" className="btn btn-accent">Publicar la primera pieza</Link>} />
         )}
       </section>
+
+      {data.bundles?.length > 0 && (
+        <section className="container section">
+          <div className="section-head">
+            <h2>Paquetes</h2>
+            <span className="muted small">Varias piezas juntas, a mejor precio</span>
+          </div>
+          <BundleGrid bundles={data.bundles} />
+        </section>
+      )}
 
       {data.offers.length > 0 && (
         <section className="container section">
