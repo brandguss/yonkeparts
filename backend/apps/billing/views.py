@@ -14,8 +14,9 @@ from apps.common.permissions import IsAdminRole
 from apps.legal.services import require_current_consent
 
 from . import services
-from .models import Boost, Charge, Plan, Subscription
-from .serializers import BoostSerializer, ChargeSerializer, PlanSerializer, SubscriptionSerializer
+from . import invoicing
+from .models import Boost, Charge, FiscalProfile, Invoice, Plan, Subscription
+from .serializers import BoostSerializer, ChargeSerializer, FiscalProfileSerializer, PlanSerializer, SubscriptionSerializer
 
 
 class PlanListView(APIView):
@@ -52,7 +53,11 @@ class MyPlanView(APIView):
                 "subscription": sub,
                 "usage": services.usage(user),
                 "boosts": BoostSerializer(boosts, many=True).data,
-                "charges": ChargeSerializer(Charge.objects.filter(user=user)[:20], many=True).data,
+                "charges": ChargeSerializer(Charge.objects.filter(user=user).select_related("invoice")[:20], many=True).data,
+                "fiscal": FiscalProfileSerializer(FiscalProfile.objects.filter(user=user).first()).data
+                if FiscalProfile.objects.filter(user=user).exists() else None,
+                "regimes": FiscalProfile.Regime.choices,
+                "invoicing_test_mode": settings.INVOICING["PROVIDER"] == "mock",
                 "boost_price": settings.YP["BOOST_PRICE"],
                 "boost_days": settings.YP["BOOST_DAYS"],
             }
@@ -146,3 +151,63 @@ class RevenueView(APIView):
                 "recent_charges": ChargeSerializer(Charge.objects.select_related("user")[:15], many=True).data,
             }
         )
+
+
+# ---------------------------------------------------------------------------
+# Facturación
+# ---------------------------------------------------------------------------
+class FiscalProfileView(APIView):
+    """GET / PUT /api/billing/fiscal/ — datos fiscales del vendedor. DELETE los borra."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        profile = FiscalProfile.objects.filter(user=request.user).first()
+        return Response(FiscalProfileSerializer(profile).data if profile else None)
+
+    def put(self, request):
+        try:
+            data = invoicing.validate_profile(request.data)
+        except invoicing.InvoiceError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        profile, _ = FiscalProfile.objects.update_or_create(user=request.user, defaults=data)
+        return Response(FiscalProfileSerializer(profile).data)
+
+    def delete(self, request):
+        FiscalProfile.objects.filter(user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ChargeInvoiceView(APIView):
+    """POST /api/billing/charges/<id>/invoice/ — pide (o reintenta) la factura de un pago."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = "payment"
+
+    def post(self, request, pk):
+        charge = get_object_or_404(Charge, pk=pk, user=request.user)
+        try:
+            invoicing.issue_for_charge(charge, raise_errors=True)
+        except invoicing.InvoiceError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        charge.refresh_from_db()
+        return Response(ChargeSerializer(charge).data)
+
+
+class InvoiceFileView(APIView):
+    """GET /api/billing/invoices/<id>/<pdf|xml>/ — descarga la factura."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk, kind):
+        from django.http import HttpResponse
+
+        qs = Invoice.objects.select_related("charge")
+        invoice = get_object_or_404(qs if request.user.is_admin_role else qs.filter(user=request.user), pk=pk)
+        try:
+            content, content_type = invoicing.download(invoice, kind)
+        except invoicing.InvoiceError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        response = HttpResponse(content, content_type=content_type)
+        response["Content-Disposition"] = f'attachment; filename="factura-yonkeparts-{invoice.uuid[:8] or invoice.id}.{kind}"'
+        return response

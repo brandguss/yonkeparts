@@ -60,6 +60,12 @@ class Command(BaseCommand):
         refunded, finished = ads_daily()
         if refunded or finished:
             self.stdout.write(f"Anuncios: {refunded} reembolsado(s), {finished} finalizado(s).")
+        # «Busco esta pieza»: vencen las solicitudes de más de 15 días
+        from apps.wanted.services import expire_old
+
+        expired = expire_old()
+        if expired:
+            self.stdout.write(f"Piezas buscadas vencidas: {expired}.")
         # Precio de la publicidad según el tráfico de cada ciudad
         from apps.ads.pricing import run_daily as pricing_daily
 

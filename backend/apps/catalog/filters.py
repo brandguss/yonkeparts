@@ -28,17 +28,25 @@ class PartFilter(django_filters.FilterSet):
         fields = []
 
     def filter_q(self, queryset, name, value):
-        # Cada palabra debe aparecer en algún campo relevante
-        for term in value.split()[:8]:
-            queryset = queryset.filter(
-                Q(title__icontains=term)
-                | Q(description__icontains=term)
-                | Q(vehicle_model__icontains=term)
-                | Q(part_number__icontains=term)
-                | Q(make__name__icontains=term)
-                | Q(category__name__icontains=term)
-            )
-        return queryset
+        """
+        Cada palabra (sin acentos, en singular) debe aparecer en el texto de búsqueda de la pieza,
+        que ya incluye sinónimos. Las piezas con todas las palabras en el título salen primero.
+        """
+        from django.db.models import Case, IntegerField, Value, When
+
+        from .search import query_terms
+
+        terms = query_terms(value)
+        if not terms:
+            return queryset
+        for term in terms:
+            queryset = queryset.filter(search_text__contains=f" {term}")  # Inicio de palabra: "alter" → alternador
+        in_title = Q()
+        for term in terms:
+            in_title &= Q(search_title__contains=f" {term}")
+        return queryset.annotate(
+            title_match=Case(When(in_title, then=Value(1)), default=Value(0), output_field=IntegerField())
+        )
 
     def filter_year(self, queryset, name, value):
         year = int(value)

@@ -54,7 +54,7 @@ export default function DeliverOrder() {
           </span>
           <h1>Entrega confirmada</h1>
           <p>El pedido {order.code} quedó como entregado.</p>
-          <Link to="/panel/ventas" className="btn btn-dark">
+          <Link to="/panel/pedidos" className="btn btn-dark">
             Volver a mis ventas
           </Link>
         </div>

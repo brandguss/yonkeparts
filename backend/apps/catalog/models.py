@@ -118,6 +118,9 @@ class Part(TimeStampedModel):
     condition = models.CharField("condición", max_length=20, choices=Condition.choices, default=Condition.USED)
     position = models.CharField("posición", max_length=30, choices=Position.choices, blank=True, default="")
     description = models.TextField("descripción", blank=True)
+    # Texto normalizado para la búsqueda (sin acentos, en singular y con sinónimos). Ver catalog/search.py
+    search_title = models.TextField(blank=True, default="", editable=False)
+    search_text = models.TextField(blank=True, default="", editable=False)
     price = models.DecimalField(
         "precio", max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("1.00"))]
     )
@@ -162,10 +165,25 @@ class Part(TimeStampedModel):
     def __str__(self):
         return self.title
 
+    SEARCH_SOURCES = {"title", "description", "vehicle_model", "part_number", "make", "category"}
+
+    def refresh_search(self):
+        from .search import index_text
+
+        make = self.make.name if self.make_id else ""
+        category = self.category.name if self.category_id else ""
+        self.search_title = index_text(self.title)
+        self.search_text = index_text(self.title, self.vehicle_model, self.part_number, make, category, (self.description or "")[:1500])
+
     def save(self, *args, **kwargs):
         if self.address_id:
             self.location_state = self.address.state
             self.location_city = self.address.city
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or self.SEARCH_SOURCES & set(update_fields):
+            self.refresh_search()
+            if update_fields is not None:
+                kwargs["update_fields"] = set(update_fields) | {"search_title", "search_text"}
         super().save(*args, **kwargs)
 
     # ----- Precio con oferta -----
@@ -191,6 +209,8 @@ class Part(TimeStampedModel):
     @property
     def online_payment(self):
         """Acepta Pago protegido: el ajuste de la pieza manda; si no tiene, el de la tienda o el vendedor."""
+        if not settings.YP["PROTECTED_PAYMENT_ENABLED"]:
+            return False  # Interruptor general apagado: solo contacto directo
         if self.accepts_online_payment is not None:
             return self.accepts_online_payment
         return self.store.accepts_online_payment if self.store_id else self.seller.accepts_online_payment
@@ -275,6 +295,8 @@ class Bundle(TimeStampedModel):
 
     @property
     def online_payment(self):
+        if not settings.YP["PROTECTED_PAYMENT_ENABLED"]:
+            return False
         if self.accepts_online_payment is not None:
             return self.accepts_online_payment
         return self.store.accepts_online_payment if self.store_id else self.seller.accepts_online_payment

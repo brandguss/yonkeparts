@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { catalogApi } from "../api/services";
 import { EmptyState, Pagination, SkeletonGrid } from "../components/common";
 import MapView from "../components/MapView";
@@ -207,10 +207,17 @@ export default function Search() {
               <Pagination page={page} count={result.count} onChange={(p) => apply({ ...Object.fromEntries(params), page: String(p) })} />
             </>
           ) : (
-            <EmptyState icon="fa-magnifying-glass" title="No encontramos piezas con esos filtros">
-              Prueba quitando el año o buscando solo por marca. También puedes buscar por número de parte.
-            </EmptyState>
-          )}
+            <EmptyState
+              icon="fa-magnifying-glass"
+              title="No encontramos piezas con esos filtros"
+              action={
+                <Link to={`/panel/busco?nueva&q=${encodeURIComponent(params.get("q") || "")}`} className="btn btn-accent">
+                  <i className="fa-solid fa-hand" aria-hidden="true" /> Pídela a los yonkes
+                </Link>
+              }
+            >
+              Prueba quitando el año o buscando solo por marca. O pídela: los yonkes de tu zona te dicen si la tienen y a qué precio.
+            </EmptyState>          )}
         </section>
       </div>
     </div>

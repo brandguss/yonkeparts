@@ -190,7 +190,7 @@ def notify_store_team(order):
         notify(
             member.user, K.SALE, f"Nuevo pedido en {order.store.name}",
             f"Pedido {order.code} por ${order.total}. Tómalo desde el tablero de pedidos.",
-            link="/panel/pedidos-tienda", icon="fa-clipboard-list",
+            link="/panel/pedidos?vista=tiendas", icon="fa-clipboard-list",
         )
 
 

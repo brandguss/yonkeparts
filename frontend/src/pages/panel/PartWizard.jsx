@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { errorMessage, fieldErrors } from "../../api/client";
-import { addressApi, catalogApi, storeApi, teamApi } from "../../api/services";
+import { addressApi, catalogApi, offerApi, storeApi, teamApi } from "../../api/services";
 import AddressForm from "../../components/AddressForm";
 import MoneyInput from "../../components/MoneyInput";
 import { Field, Loader } from "../../components/common";
@@ -9,6 +9,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { formatMoney } from "../../utils/format";
 import useMeta from "../../utils/useMeta";
+import { useProtectedPayment } from "../../utils/config";
 
 const STEPS = ["La pieza", "El vehículo", "Precio y ubicación"];
 const MAX_PHOTOS = 8;
@@ -44,6 +45,7 @@ const PAYMENT_OPTIONS = [
  * Solo son obligatorios: título, categoría, precio y ubicación. Todo lo demás ayuda a encontrarla.
  */
 export default function PartWizard() {
+  const protectedPayment = useProtectedPayment();
   const { id } = useParams();
   const [query] = useSearchParams();
   const editing = Boolean(id);
@@ -57,6 +59,8 @@ export default function PartWizard() {
   const [universal, setUniversal] = useState(false);
   const [photos, setPhotos] = useState([]); // archivos nuevos
   const [existing, setExisting] = useState([]); // fotos ya guardadas (edición)
+  // Oferta de la pieza (antes era una página aparte): % de descuento y fecha de fin opcional
+  const [offer, setOffer] = useState({ id: null, percent: "", ends: "" });
   const [stores, setStores] = useState([]);
   const [addresses, setAddresses] = useState([]);
   const [newAddress, setNewAddress] = useState(false);
@@ -90,6 +94,10 @@ export default function PartWizard() {
           });
           setUniversal(!part.make && !part.vehicle_model);
           setExisting(part.images);
+          offerApi.list({ part: part.id, is_active: true }).then((res) => {
+            const current = (res.results || res).find((o) => o.is_current) || (res.results || res)[0];
+            if (current) setOffer({ id: current.id, percent: String(current.discount_percent), ends: current.ends_at ? current.ends_at.slice(0, 10) : "" });
+          }).catch(() => {});
         } else if (myAddresses.length === 1) {
           setForm((f) => ({ ...f, address: myAddresses[0].id }));
         }
@@ -146,6 +154,19 @@ export default function PartWizard() {
     if (!Object.keys(e).length) setStep(step + 1);
   };
 
+  // Crea, cambia o quita la oferta de la pieza según lo que quedó en el formulario
+  const syncOffer = async (partId) => {
+    const percent = Number(offer.percent) || 0;
+    const ends_at = offer.ends ? `${offer.ends}T23:59:59` : null;
+    try {
+      if (percent > 0 && offer.id) await offerApi.update(offer.id, { discount_percent: percent, ends_at, is_active: true });
+      else if (percent > 0) await offerApi.create({ part: partId, discount_percent: percent, ends_at, title: "Oferta" });
+      else if (offer.id) await offerApi.remove(offer.id);
+    } catch (err) {
+      toast.error(`La pieza se guardó, pero la oferta no: ${errorMessage(err)}`);
+    }
+  };
+
   const submit = async (ev) => {
     ev.preventDefault();
     if (step < STEPS.length - 1) return next();
@@ -163,6 +184,7 @@ export default function PartWizard() {
     setSaving(true);
     try {
       const part = editing ? await catalogApi.updatePart(id, payload) : await catalogApi.createPart(payload);
+      await syncOffer(part.id);
       toast.success(editing ? "Cambios guardados." : "¡Pieza publicada!");
       navigate(`/partes/${part.id}`);
     } catch (err) {
@@ -248,6 +270,14 @@ export default function PartWizard() {
                   </div>
                 ))}
                 {existing.length + photos.length < MAX_PHOTOS && (
+                  // En el celular abre la cámara directo (la galería queda en el otro botón)
+                  <label className="photo-drop camera-only">
+                    <i className="fa-solid fa-camera" aria-hidden="true" />
+                    <span>Tomar foto</span>
+                    <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => addPhotos(e.target.files)} />
+                  </label>
+                )}
+                {existing.length + photos.length < MAX_PHOTOS && (
                   <label
                     className="photo-drop"
                     onDragOver={(e) => e.preventDefault()}
@@ -256,7 +286,7 @@ export default function PartWizard() {
                       addPhotos(e.dataTransfer.files);
                     }}
                   >
-                    <i className="fa-solid fa-camera" aria-hidden="true" />
+                    <i className="fa-solid fa-images" aria-hidden="true" />
                     <span>Agregar fotos</span>
                     <input type="file" accept="image/*" multiple hidden onChange={(e) => addPhotos(e.target.files)} />
                   </label>
@@ -336,6 +366,27 @@ export default function PartWizard() {
               <Field label="Piezas disponibles" htmlFor="stock" error={errors.stock}>
                 <input id="stock" type="number" min="0" value={form.stock} onChange={set("stock")} />
               </Field>
+            </div>
+
+            <div className="offer-box">
+              <Field label="Oferta" htmlFor="offer" optional hint="Sale con el precio tachado y en la sección de ofertas del inicio.">
+                <select id="offer" value={offer.percent} onChange={(e) => setOffer({ ...offer, percent: e.target.value })}>
+                  <option value="">Sin oferta</option>
+                  {[5, 10, 15, 20, 25, 30, 40, 50].map((p) => (
+                    <option key={p} value={p}>{p}% de descuento</option>
+                  ))}
+                </select>
+              </Field>
+              {offer.percent && (
+                <Field label="Termina" htmlFor="offer-ends" optional hint="Vacío = hasta que la quites.">
+                  <input id="offer-ends" type="date" min={new Date().toISOString().slice(0, 10)} value={offer.ends} onChange={(e) => setOffer({ ...offer, ends: e.target.value })} />
+                </Field>
+              )}
+              {offer.percent && Number(form.price) > 0 && (
+                <p className="offer-preview">
+                  <s>{formatMoney(form.price)}</s> <strong>{formatMoney(Math.round(Number(form.price) * (100 - Number(offer.percent))) / 100)}</strong>
+                </p>
+              )}
             </div>
 
             <Field label="Publicar como">
@@ -427,6 +478,7 @@ export default function PartWizard() {
             </Field>
             )}
 
+            {protectedPayment && (
             <Field label="¿Cómo te pueden pagar esta pieza?">
               <div className="choice-list payment-choice">
                 {PAYMENT_OPTIONS.map(([value, label, help, icon]) => (
@@ -448,6 +500,7 @@ export default function PartWizard() {
                 ))}
               </div>
             </Field>
+            )}
 
             <Field label="Descripción" htmlFor="desc" optional hint="Estado, detalles, si incluye arnés o tornillería, garantía…">
               <textarea id="desc" rows={4} value={form.description} onChange={set("description")} />

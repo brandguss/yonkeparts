@@ -1,65 +1,72 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import Navbar, { Footer } from "./components/Navbar";
-import { ProtectedRoute } from "./components/common";
+import { Loader, ProtectedRoute } from "./components/common";
 
 import Home from "./pages/Home";
-import Search from "./pages/Search";
-import PartDetail from "./pages/PartDetail";
-import { Login, Register } from "./pages/Auth";
-import Cart from "./pages/Cart";
-import Checkout from "./pages/Checkout";
-import CheckoutResult from "./pages/CheckoutResult";
-import MyOrders from "./pages/MyOrders";
-import OrderDetail from "./pages/OrderDetail";
-import Ticket from "./pages/Ticket";
-import StorePage from "./pages/StorePage";
-import SellerPage from "./pages/SellerPage";
-import StoresDirectory from "./pages/StoresDirectory";
-import Pricing from "./pages/Pricing";
-import Notifications from "./pages/Notifications";
-import VehiclesPage, { VehicleDetail } from "./pages/Vehicles";
-import NotFound from "./pages/NotFound";
-import { ArcoRequestPage, LegalDocumentPage } from "./pages/Legal";
+
+// El resto de las pantallas se descarga solo cuando se abre (el inicio carga mucho más rápido en celular)
+const page = (loader, name = "default") => lazy(() => loader().then((m) => ({ default: m[name] })));
+
+const Search = page(() => import("./pages/Search"));
+const PartDetail = page(() => import("./pages/PartDetail"));
+const Login = page(() => import("./pages/Auth"), "Login");
+const Register = page(() => import("./pages/Auth"), "Register");
+const Cart = page(() => import("./pages/Cart"));
+const Checkout = page(() => import("./pages/Checkout"));
+const CheckoutResult = page(() => import("./pages/CheckoutResult"));
+const MyOrders = page(() => import("./pages/MyOrders"));
+const OrderDetail = page(() => import("./pages/OrderDetail"));
+const Ticket = page(() => import("./pages/Ticket"));
+const StorePage = page(() => import("./pages/StorePage"));
+const SellerPage = page(() => import("./pages/SellerPage"));
+const StoresDirectory = page(() => import("./pages/StoresDirectory"));
+const Pricing = page(() => import("./pages/Pricing"));
+const Notifications = page(() => import("./pages/Notifications"));
+const VehiclesPage = page(() => import("./pages/Vehicles"));
+const VehicleDetail = page(() => import("./pages/Vehicles"), "VehicleDetail");
+const NotFound = page(() => import("./pages/NotFound"));
+const ArcoRequestPage = page(() => import("./pages/Legal"), "ArcoRequestPage");
+const LegalDocumentPage = page(() => import("./pages/Legal"), "LegalDocumentPage");
 import LegalGate, { StorageNotice } from "./components/LegalGate";
-
-import PanelLayout from "./pages/panel/PanelLayout";
-import PanelHome from "./pages/panel/PanelHome";
-import MyParts from "./pages/panel/MyParts";
-import PartWizard from "./pages/panel/PartWizard";
-import MyStores from "./pages/panel/MyStores";
-import Addresses from "./pages/panel/Addresses";
-import Sales from "./pages/panel/Sales";
-import DeliverOrder from "./pages/panel/DeliverOrder";
-import Profile from "./pages/panel/Profile";
-import MyOffers from "./pages/panel/MyOffers";
-import Favorites from "./pages/panel/Favorites";
-import MyPlan from "./pages/panel/MyPlan";
-import Garage from "./pages/panel/Garage";
-import Alerts from "./pages/panel/Alerts";
-import MyVehicles, { VehicleListingForm } from "./pages/panel/MyVehicles";
-import Team from "./pages/panel/Team";
-import MyWork from "./pages/panel/MyWork";
-import StoreOrders from "./pages/panel/StoreOrders";
-import Stats from "./pages/panel/Stats";
-import ImportParts from "./pages/panel/ImportParts";
-import MyBundles from "./pages/panel/MyBundles";
-import DirectSales from "./pages/panel/DirectSales";
-import Advertise from "./pages/panel/Advertise";
-import MyAds from "./pages/panel/MyAds";
-import AdminAds from "./pages/admin/AdminAds";
-import BundleDetail from "./pages/BundleDetail";
-import BadgesPage from "./pages/Badges";
-
-import AdminLayout from "./pages/admin/AdminLayout";
-import AdminOverview from "./pages/admin/AdminOverview";
-import AdminUsers from "./pages/admin/AdminUsers";
-import AdminStores from "./pages/admin/AdminStores";
-import AdminReports from "./pages/admin/AdminReports";
-import AdminReviews from "./pages/admin/AdminReviews";
-import AdminBanners from "./pages/admin/AdminBanners";
-import AdminRevenue from "./pages/admin/AdminRevenue";
-import AdminArco from "./pages/admin/AdminArco";
+const PanelLayout = page(() => import("./pages/panel/PanelLayout"));
+const PanelHome = page(() => import("./pages/panel/PanelHome"));
+const MyParts = page(() => import("./pages/panel/MyParts"));
+const PartWizard = page(() => import("./pages/panel/PartWizard"));
+const MyStores = page(() => import("./pages/panel/MyStores"));
+const Addresses = page(() => import("./pages/panel/Addresses"));
+const DeliverOrder = page(() => import("./pages/panel/DeliverOrder"));
+const Profile = page(() => import("./pages/panel/Profile"));
+const Orders = page(() => import("./pages/panel/Orders"));
+const Wanted = page(() => import("./pages/panel/Wanted"));
+const WantedDetail = page(() => import("./pages/panel/Wanted"), "WantedDetail");
+const WantedInbox = page(() => import("./pages/panel/WantedInbox"));
+const Favorites = page(() => import("./pages/panel/Favorites"));
+const MyPlan = page(() => import("./pages/panel/MyPlan"));
+const Garage = page(() => import("./pages/panel/Garage"));
+const Alerts = page(() => import("./pages/panel/Alerts"));
+const MyVehicles = page(() => import("./pages/panel/MyVehicles"));
+const VehicleListingForm = page(() => import("./pages/panel/MyVehicles"), "VehicleListingForm");
+const Team = page(() => import("./pages/panel/Team"));
+const MyWork = page(() => import("./pages/panel/MyWork"));
+const Stats = page(() => import("./pages/panel/Stats"));
+const ImportParts = page(() => import("./pages/panel/ImportParts"));
+const MyBundles = page(() => import("./pages/panel/MyBundles"));
+const DirectSales = page(() => import("./pages/panel/DirectSales"));
+const Advertise = page(() => import("./pages/panel/Advertise"));
+const MyAds = page(() => import("./pages/panel/MyAds"));
+const AdminAds = page(() => import("./pages/admin/AdminAds"));
+const BundleDetail = page(() => import("./pages/BundleDetail"));
+const BadgesPage = page(() => import("./pages/Badges"));
+const AdminLayout = page(() => import("./pages/admin/AdminLayout"));
+const AdminOverview = page(() => import("./pages/admin/AdminOverview"));
+const AdminUsers = page(() => import("./pages/admin/AdminUsers"));
+const AdminStores = page(() => import("./pages/admin/AdminStores"));
+const AdminReports = page(() => import("./pages/admin/AdminReports"));
+const AdminReviews = page(() => import("./pages/admin/AdminReviews"));
+const AdminBanners = page(() => import("./pages/admin/AdminBanners"));
+const AdminRevenue = page(() => import("./pages/admin/AdminRevenue"));
+const AdminArco = page(() => import("./pages/admin/AdminArco"));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -79,6 +86,7 @@ export default function App() {
       {!bare && <Navbar />}
       <main className={bare ? "" : "app-main"}>
         <div className="page-transition" key={pathname.split("/").slice(0, 3).join("/")}>
+        <Suspense fallback={<Loader />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/buscar" element={<Search />} />
@@ -113,10 +121,15 @@ export default function App() {
             <Route path="piezas/:id/editar" element={<PartWizard />} />
             <Route path="tiendas" element={<MyStores />} />
             <Route path="direcciones" element={<Addresses />} />
-            <Route path="ventas" element={<Sales />} />
+            <Route path="pedidos" element={<Orders />} />
+            <Route path="busco" element={<Wanted />} />
+            <Route path="busco/:id" element={<WantedDetail />} />
+            <Route path="solicitudes" element={<WantedInbox />} />
+            {/* Rutas anteriores: ahora todo está en «Pedidos» */}
+            <Route path="ventas" element={<Navigate to="/panel/pedidos?vista=ventas" replace />} />
             <Route path="ventas/:code" element={<OrderDetail />} />
             <Route path="entregar/:code" element={<DeliverOrder />} />
-            <Route path="ofertas" element={<MyOffers />} />
+            <Route path="ofertas" element={<Navigate to="/panel/piezas" replace />} />
             <Route path="perfil" element={<Profile />} />
             <Route path="favoritos" element={<Favorites />} />
             <Route path="plan" element={<MyPlan />} />
@@ -127,7 +140,7 @@ export default function App() {
             <Route path="autos/:id/editar" element={<VehicleListingForm />} />
             <Route path="equipo" element={<Team />} />
             <Route path="trabajo" element={<MyWork />} />
-            <Route path="pedidos-tienda" element={<StoreOrders />} />
+            <Route path="pedidos-tienda" element={<Navigate to="/panel/pedidos?vista=tiendas" replace />} />
             <Route path="estadisticas" element={<Stats />} />
             <Route path="importar" element={<ImportParts />} />
             <Route path="paquetes" element={<MyBundles />} />
@@ -146,12 +159,13 @@ export default function App() {
             <Route path="anuncios" element={<AdminAds />} />
             <Route path="ingresos" element={<AdminRevenue />} />
             <Route path="privacidad" element={<AdminArco />} />
-            <Route path="ofertas" element={<MyOffers admin />} />
           </Route>
 
           <Route path="/inicio" element={<Navigate to="/" replace />} />
+          <Route path="/busco" element={<Navigate to="/panel/busco?nueva" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         </div>
       </main>
       {!bare && <Footer />}

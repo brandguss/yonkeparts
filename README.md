@@ -54,6 +54,7 @@ cd backend
 cp .env.example .env
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py createcachetable   # caché compartida (vistas de anuncios, visitas, límites)
 python manage.py seed_demo          # catálogo + usuarios y piezas de prueba
 python manage.py runserver
 ```
@@ -99,6 +100,7 @@ git pull
 cd C:\Proyectos\yonkeparts\backend
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py createcachetable
 python manage.py seed_demo
 cd C:\Proyectos\yonkeparts\frontend
 npm install
@@ -138,11 +140,32 @@ docker compose exec backend python manage.py createsuperuser
 
 La app queda en **http://localhost:8080** (nginx sirve React y reenvía `/api`, `/django-admin` y `/static` a Django; las imágenes se sirven desde un volumen compartido).
 
-Para cancelar pedidos que nadie pagó, programa cada 15 minutos (cron del servidor):
+Docker levanta cinco servicios:
+
+| Servicio | Qué hace |
+|---|---|
+| `db` | PostgreSQL |
+| `backend` | Django con gunicorn (crea la tabla de caché al arrancar) |
+| `scheduler` | Tareas programadas sin cron: pedidos sin pagar (cada 10 min), `notifications_daily` (3:00) y reporte mensual (día 1, 9:00) |
+| `backup` | Respaldo diario a las 4:00 de la base (`pg_dump`) y de las fotos en `./backups`; conserva 14 días |
+| `frontend` | nginx: React, proxy a Django, vista previa al compartir, `sitemap.xml` y `robots.txt` |
+
+**Restaurar un respaldo:**
 
 ```bash
-docker compose exec backend python manage.py expire_pending_orders
+docker compose exec -T db pg_restore --clean --if-exists -U yonkeparts -d yonkeparts < backups/db_AAAA-MM-DD_HHMM.dump
+docker compose run --rm -v "$PWD/backups:/backups" backend sh -c "tar -xzf /backups/media_AAAA-MM-DD_HHMM.tar.gz -C /app/media"
 ```
+
+Copia la carpeta `backups` a otro lugar (Google Drive, otro servidor) de vez en cuando: si el servidor se pierde, los respaldos también.
+
+**Antes de abrir el sitio:**
+
+- `python manage.py check --deploy` avisa si los datos legales (`LEGAL_*`) siguen siendo los de ejemplo.
+- `SENTRY_DSN`: aviso de errores por correo (sentry.io tiene plan gratis).
+- `FRONTEND_URL`: el dominio real; lo usan la vista previa al compartir y el `sitemap.xml`.
+- `PROTECTED_PAYMENT_ENABLED`: en producción viene apagado. Actívalo cuando tengas la pasarela real y la revisión fiscal.
+- `INVOICING_PROVIDER=facturapi` y `FACTURAPI_KEY` para facturar de verdad.
 
 **Si usas Render, Railway o similar sin disco persistente**, activa `USE_S3=True` y llena las variables `AWS_*` para que las fotos no se pierdan en cada despliegue.
 
@@ -156,11 +179,11 @@ docker compose exec backend python manage.py expire_pending_orders
 | Ver panel de administración                          |         |     ✓     |   ✓   |
 | Resolver reportes, ocultar calificaciones            |         |     ✓     |   ✓   |
 | Cambiar roles, verificar usuarios/tiendas, suspender |         |           |   ✓   |
-| Banners del home y ofertas destacadas                |         |           |   ✓   |
+| Banners del home                                    |         |           |   ✓   |
 | Admin de Django (`/django-admin/`)                   |         |           |   ✓   |
 
 - La insignia **Verificado** se otorga a usuarios y tiendas desde el panel.
-- La **tienda oficial** (`is_official`) es la tienda del admin; sus ofertas pueden destacarse en el home.
+- La **tienda oficial** (`is_official`) es la tienda del admin. Las ofertas de cualquier vendedor se ponen en el editor de la pieza (descuento y fecha de fin) y salen en la sección «Ofertas» del inicio.
 - Un admin no puede quitarse su propio rol ni suspenderse.
 
 ---
@@ -196,6 +219,34 @@ Para conectar una pasarela real (Stripe, Mercado Pago, Conekta, OpenPay) sigue l
 
 ---
 
+## Busco esta pieza
+
+- **Comprador** (`/panel/busco`, o «Pídela» en el inicio y en una búsqueda sin resultados): qué pieza busca, vehículo, detalles, foto y ciudad. Hasta 5 abiertas; duran 15 días.
+- Se avisa a hasta 60 vendedores del mismo estado con piezas de esa marca (o categoría), primero los de su ciudad.
+- **Vendedor** (`/panel/solicitudes`, «Piden piezas»): ve lo que buscan en su estado o ciudad, filtra por marca y responde «La tengo» con precio, estado, mensaje y su publicación. Ve el nombre de pila y la ciudad del comprador, nunca su teléfono.
+- El comprador ve las respuestas ordenadas por precio con WhatsApp y Llamar, y elige «Me quedo con esta» o «Ya la conseguí».
+- Plan Gratis: 15 respuestas al mes (`WANTED_FREE_RESPONSES`); Pro y Yonke sin límite.
+
+## Búsqueda
+
+- Sin acentos ni mayúsculas, singular o plural (`balatas` = `balata`, `luces` = `luz`), mientras escribes (`alter` encuentra *alternador*) y números de parte con o sin guiones.
+- Sinónimos locales en `backend/apps/catalog/search.py` (mofle/silenciador, calavera/stop, marcha/motor de arranque, cofre/capó, defensa/fascia, clutch/embrague…). Si los cambias: `python manage.py rebuild_search`.
+- Lo que coincide en el título sale primero.
+
+## Compartir, Google y app instalable
+
+- Al compartir una pieza, tienda, paquete o auto en WhatsApp o Facebook sale su foto, título y precio: nginx manda a esos robots a `/seo/...` (Django arma la vista previa); las personas reciben la app normal.
+- `sitemap.xml` con las páginas públicas y `robots.txt` que excluye el panel, el carrito y la API.
+- **App instalable (PWA):** manifest, íconos y service worker (`frontend/public/`). En el panel aparece «Instala YonkeParts»; en el celular, «Tomar foto» abre la cámara directo al publicar.
+- Las pantallas se descargan al abrirse: el inicio carga ~98 KB comprimidos de JavaScript en lugar de ~149 KB.
+
+## Facturación (CFDI)
+
+- En *Mi plan y facturas* el vendedor guarda RFC, razón social, régimen y código postal fiscal. Se valida el formato del RFC y que el régimen corresponda a empresa o persona.
+- Con «Facturar automáticamente» cada pago (plan, destacado, publicidad) se timbra solo; si no, pide la factura de un pago de los últimos 30 días. Descarga PDF y XML.
+- Un reembolso cancela la factura del pago original.
+- `INVOICING_PROVIDER=mock` genera facturas de prueba sin validez; `facturapi` timbra de verdad con `FACTURAPI_KEY`.
+
 ## Mapas
 
 - Cada dirección se puede ubicar en el mapa: botón *Ubicar dirección* (busca con Nominatim), *Usar mi ubicación*, o clic/arrastre del pin.
@@ -230,7 +281,7 @@ python manage.py expire_pending_orders    # cada 15 min: cancela pedidos sin pag
 ## Modelo de negocio: anuncios sin comisión
 
 - **Contacto directo** por WhatsApp, Llamar y Cómo llegar en piezas, tiendas y autos. YonkeParts no cobra la venta.
-- **Pago protegido opcional:** cada tienda (en *Mis tiendas*) o vendedor particular (en *Mi perfil*) decide si lo acepta. El comprador paga una tarifa fija de 6% (mínimo $25); el vendedor recibe el precio completo.
+- **Pago protegido opcional** (interruptor general `PROTECTED_PAYMENT_ENABLED`; apagado, todo es contacto directo y desaparecen sus opciones): cada tienda (en *Mis tiendas*) o vendedor particular (en *Mi perfil*) decide si lo acepta. El comprador paga una tarifa fija de 6% (mínimo $25); el vendedor recibe el precio completo.
 - **Estadísticas** (`/panel/estadisticas`): vistas, WhatsApp, llamadas y cómo llegar. Gratis ve totales; Pro y Yonke ven la gráfica diaria, las piezas que más clientes atraen y el desglose por tienda. También van en el reporte mensual.
 - **Carga masiva** (`/panel/importar`, Pro y Yonke): plantilla CSV, vista previa con errores por fila y publicación de hasta 500 piezas por archivo (CSV o Excel).
 - **Publicidad por ciudad:** en *Administración → Publicidad* cada banner puede ser nacional, por estado o por ciudad, con anunciante, vistas y clics.
@@ -338,7 +389,11 @@ Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
 | `GET/POST /api/parts/`                         | Catálogo con filtros / publicar          |
 | `GET /api/parts/mine/`                         | Mis piezas                               |
 | `/api/stores/` · `/api/stores/mine/`           | Tiendas                                  |
-| `/api/offers/`                                 | Ofertas                                  |
+| `/api/offers/`                                 | Ofertas (desde el editor de la pieza)    |
+| `GET /api/config/`                             | Interruptor del Pago protegido y precios fijos |
+| `/api/wanted/` · `/api/wanted/inbox/` · `/api/wanted/<id>/respond/` | Busco esta pieza   |
+| `/api/billing/fiscal/` · `/api/billing/charges/<id>/invoice/` · `/api/billing/invoices/<id>/<pdf\|xml>/` | Facturación |
+| `GET /seo/partes/<id>` · `/sitemap.xml` · `/robots.txt` | Vista previa al compartir y SEO |
 | `/api/cart/`                                   | Carrito                                  |
 | `POST /api/checkout/` · `/api/checkout/<id>/pay/` | Checkout y pago                       |
 | `/api/orders/` · `/api/orders/sales/`          | Compras y ventas                         |

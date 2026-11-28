@@ -91,27 +91,19 @@ export default function Navbar() {
                   <Link to="/mis-compras">
                     <i className="fa-solid fa-bag-shopping" aria-hidden="true" /> Mis compras
                   </Link>
-                  <Link to="/panel/ventas">
-                    <i className="fa-solid fa-cash-register" aria-hidden="true" /> Mis ventas
+                  <Link to="/panel/busco">
+                    <i className="fa-solid fa-magnifying-glass" aria-hidden="true" /> Busco una pieza
                   </Link>
-                  <Link to="/panel/tiendas">
-                    <i className="fa-solid fa-store" aria-hidden="true" /> Mis tiendas
-                  </Link>
-                  <Link to="/panel/equipo">
-                    <i className="fa-solid fa-people-group" aria-hidden="true" /> Mi equipo
-                  </Link>
-                  <Link to="/panel/trabajo">
-                    <i className="fa-solid fa-id-badge" aria-hidden="true" /> Donde trabajo
-                  </Link>
-                  <Link to="/panel/garage">
-                    <i className="fa-solid fa-warehouse" aria-hidden="true" /> Mi garage
-                  </Link>
-                  <Link to="/panel/alertas">
-                    <i className="fa-solid fa-bell" aria-hidden="true" /> Mis alertas
-                  </Link>
-                  <Link to="/panel/autos">
-                    <i className="fa-solid fa-car-side" aria-hidden="true" /> Mis autos en venta
-                  </Link>
+                  {(user.parts_count > 0 || user.stores_count > 0) && (
+                    <Link to="/panel/piezas">
+                      <i className="fa-solid fa-boxes-stacked" aria-hidden="true" /> Mis piezas
+                    </Link>
+                  )}
+                  {(user.parts_count > 0 || user.stores_count > 0) && (
+                    <Link to="/panel/solicitudes">
+                      <i className="fa-solid fa-hand" aria-hidden="true" /> Piden piezas
+                    </Link>
+                  )}
                   <Link to="/panel/favoritos">
                     <i className="fa-solid fa-heart" aria-hidden="true" /> Favoritos
                   </Link>

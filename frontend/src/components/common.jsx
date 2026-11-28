@@ -130,6 +130,11 @@ export function Pagination({ page, count, pageSize = 12, onChange }) {
 }
 
 const STATUS_COLORS = {
+  // «Busco esta pieza»
+  abierta: "orange",
+  conseguida: "green",
+  cerrada: "muted",
+  vencida: "muted",
   pendiente_pago: "muted",
   pagado: "teal",
   alistando: "amber",

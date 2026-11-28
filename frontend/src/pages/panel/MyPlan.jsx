@@ -5,6 +5,7 @@ import { billingApi } from "../../api/services";
 import CardForm from "../../components/CardForm";
 import { Loader, Modal } from "../../components/common";
 import PlanCards from "../../components/PlanCards";
+import { FiscalForm, InvoiceCell } from "../../components/Invoicing";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { formatDate, formatMoney } from "../../utils/format";
@@ -124,6 +125,13 @@ export default function MyPlan() {
         Destacado individual: {formatMoney(data.boost_price)} por {data.boost_days} días. Destaca piezas desde <Link to="/panel/piezas">Mis piezas</Link>.
       </p>
 
+      <FiscalForm
+        fiscal={data.fiscal}
+        regimes={data.regimes}
+        testMode={data.invoicing_test_mode}
+        onSaved={(fiscal) => setData((d) => ({ ...d, fiscal }))}
+      />
+
       {data.charges.length > 0 && (
         <div className="card">
           <h2>Mis pagos a YonkeParts</h2>
@@ -137,6 +145,13 @@ export default function MyPlan() {
                     <td>{c.card_last4 && `•••• ${c.card_last4}`}</td>
                     <td>
                       <strong>{formatMoney(c.amount)}</strong>
+                    </td>
+                    <td>
+                      <InvoiceCell
+                        charge={c}
+                        hasFiscal={!!data.fiscal}
+                        onUpdated={(updated) => setData((d) => ({ ...d, charges: d.charges.map((x) => (x.id === updated.id ? updated : x)) }))}
+                      />
                     </td>
                   </tr>
                 ))}

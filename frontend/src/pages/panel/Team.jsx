@@ -204,7 +204,7 @@ function StoreDashboard({ slug, refreshKey }) {
   const s = data.by_status;
   return (
     <div className="stat-row">
-      <Link to={`/panel/pedidos-tienda?store=${slug}&scope=unassigned`} className={`stat ${data.unassigned ? "attention" : ""}`}>
+      <Link to={`/panel/pedidos?vista=tiendas&store=${slug}&scope=unassigned`} className={`stat ${data.unassigned ? "attention" : ""}`}>
         <strong>{data.unassigned}</strong>
         <span>pedidos sin asignar</span>
       </Link>

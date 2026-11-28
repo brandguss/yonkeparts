@@ -132,7 +132,11 @@ class PartViewSet(viewsets.ModelViewSet):
         queryset = super().filter_queryset(queryset)
         # Orden por defecto: primero las piezas destacadas (pagadas o del plan)
         if self.action == "list" and not self.request.query_params.get("ordering"):
-            queryset = queryset.order_by("-is_boosted", "-created_at")
+            # Con búsqueda: primero lo que coincide en el título, luego destacadas y recientes
+            if "title_match" in queryset.query.annotations:
+                queryset = queryset.order_by("-title_match", "-is_boosted", "-created_at")
+            else:
+                queryset = queryset.order_by("-is_boosted", "-created_at")
         return queryset
 
     def _detail(self, part):

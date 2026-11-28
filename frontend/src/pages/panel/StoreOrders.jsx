@@ -13,7 +13,7 @@ const SCOPES = [
   ["", "Todos", "fa-list"],
 ];
 
-export default function StoreOrders() {
+export default function StoreOrders({ embedded = false }) {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const store = params.get("store") || "";
@@ -72,7 +72,7 @@ export default function StoreOrders() {
   return (
     <div className="stack">
       <div>
-        <h1>Pedidos de tiendas</h1>
+        {!embedded && <h1>Pedidos de tiendas</h1>}
         <p className="muted">Toma un pedido para que el equipo sepa quién lo está alistando. El primero que lo avanza también se lo queda.</p>
       </div>
 

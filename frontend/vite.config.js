@@ -12,6 +12,9 @@ export default defineConfig({
       "/media": { target: "http://localhost:8000", changeOrigin: false },
       "/django-admin": { target: "http://localhost:8000", changeOrigin: false },
       "/static": { target: "http://localhost:8000", changeOrigin: false },
+      "/seo": { target: "http://localhost:8000", changeOrigin: false },
+      "/sitemap.xml": { target: "http://localhost:8000", changeOrigin: false },
+      "/robots.txt": { target: "http://localhost:8000", changeOrigin: false },
     },
   },
 });

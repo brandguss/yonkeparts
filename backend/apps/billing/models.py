@@ -120,3 +120,66 @@ class Charge(models.Model):
         verbose_name = "cobro"
         verbose_name_plural = "cobros"
         ordering = ["-created_at"]
+
+
+class FiscalProfile(TimeStampedModel):
+    """Datos fiscales del vendedor para facturar sus pagos a YonkeParts (CFDI 4.0)."""
+
+    class Regime(models.TextChoices):
+        # Regímenes más comunes entre yonkes, refaccionarias y talleres (catálogo c_RegimenFiscal del SAT)
+        GENERAL_PM = "601", "601 · General de Ley Personas Morales"
+        PM_NO_LUCRO = "603", "603 · Personas Morales con Fines no Lucrativos"
+        SUELDOS = "605", "605 · Sueldos y Salarios"
+        ARRENDAMIENTO = "606", "606 · Arrendamiento"
+        SIN_OBLIGACIONES = "616", "616 · Sin obligaciones fiscales"
+        ACTIVIDAD_EMPRESARIAL = "612", "612 · Personas Físicas con Actividades Empresariales y Profesionales"
+        PLATAFORMAS = "625", "625 · Actividades Empresariales con ingresos a través de Plataformas Tecnológicas"
+        RESICO = "626", "626 · Régimen Simplificado de Confianza (RESICO)"
+
+    class Use(models.TextChoices):
+        GASTOS = "G03", "G03 · Gastos en general"
+        SIN_EFECTOS = "S01", "S01 · Sin efectos fiscales"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="fiscal_profile")
+    rfc = models.CharField("RFC", max_length=13)
+    legal_name = models.CharField("razón social (como en la Constancia de Situación Fiscal)", max_length=254)
+    tax_regime = models.CharField("régimen fiscal", max_length=3, choices=Regime.choices)
+    zip_code = models.CharField("código postal fiscal", max_length=5)
+    cfdi_use = models.CharField("uso del CFDI", max_length=3, choices=Use.choices, default=Use.GASTOS)
+    email = models.EmailField("correo para recibir facturas", blank=True)
+    auto_invoice = models.BooleanField("facturar automáticamente cada pago", default=True)
+
+    class Meta:
+        verbose_name = "datos fiscales"
+        verbose_name_plural = "datos fiscales"
+
+    def __str__(self):
+        return f"{self.rfc} · {self.legal_name}"
+
+
+class Invoice(TimeStampedModel):
+    """Factura (CFDI) de un cargo de YonkeParts: plan, destacado o publicidad."""
+
+    class Status(models.TextChoices):
+        ISSUED = "emitida", "Emitida"
+        ERROR = "error", "Con error"
+        CANCELLED = "cancelada", "Cancelada"
+
+    charge = models.OneToOneField(Charge, on_delete=models.CASCADE, related_name="invoice")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="invoices")
+    status = models.CharField(max_length=10, choices=Status.choices)
+    provider = models.CharField(max_length=20)
+    provider_id = models.CharField(max_length=100, blank=True)
+    uuid = models.CharField("folio fiscal (UUID)", max_length=40, blank=True)
+    rfc = models.CharField(max_length=13, blank=True)
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    error = models.CharField(max_length=500, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "factura"
+        verbose_name_plural = "facturas"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.uuid or self.status} · {self.charge}"

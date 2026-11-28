@@ -177,6 +177,7 @@ class Command(BaseCommand):
         # Publicidad demo: un banner y un cuadro aprobados esta semana en Ciudad Juárez
         self._seed_ads(seller, seller_store)
         self._seed_traffic()
+        self._seed_wanted(seller)
 
         # Contactos de ejemplo de los últimos 30 días para ver la página de Estadísticas
         import random
@@ -245,6 +246,27 @@ class Command(BaseCommand):
             user.is_verified = superuser
             user.save()
         return user
+
+    def _seed_wanted(self, seller):
+        """«Busco esta pieza»: una solicitud con respuesta (para el comprador) y otra por responder (para el vendedor)."""
+        from apps.wanted.models import PartRequest, RequestResponse
+
+        buyer = User.objects.get(username="comprador")
+        if PartRequest.objects.filter(buyer=buyer).exists():
+            return
+        nissan, vw = Make.objects.get(slug="nissan"), Make.objects.get(slug="volkswagen")
+        answered = PartRequest.objects.create(
+            buyer=buyer, title="Faro delantero izquierdo", make=nissan, vehicle_model="Tsuru", year=2012,
+            details="El que tiene la base negra. Si viene con foco, mejor.", state="Chihuahua", city="Ciudad Juárez", notified_sellers=3,
+        )
+        RequestResponse.objects.create(
+            request=answered, seller=seller, store=seller.stores.filter(is_active=True).first(), price=Decimal("650"),
+            condition="usado", message="Original, sin estrellar. Te lo aparto hoy.",
+        )
+        PartRequest.objects.create(
+            buyer=buyer, title="Marcha", make=vw, vehicle_model="Jetta A4", year=2008,
+            details="Motor 2.0, transmisión estándar.", state="Chihuahua", city="Ciudad Juárez", notified_sellers=5,
+        )
 
     def _seed_traffic(self):
         """Visitas de ejemplo al inicio de Juárez (~900 por semana) para ver el avance hacia el siguiente precio."""

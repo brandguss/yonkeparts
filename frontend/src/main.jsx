@@ -8,8 +8,10 @@ import { AuthProvider } from "./context/AuthContext.jsx";
 import { CartProvider } from "./context/CartContext.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
 import { unlockAudioOnFirstGesture } from "./utils/sound";
+import { registerPWA } from "./utils/pwa";
 
 unlockAudioOnFirstGesture();
+registerPWA();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

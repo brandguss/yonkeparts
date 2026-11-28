@@ -93,7 +93,7 @@ export default function MyWork() {
               <PermissionTags member={m} />
               <footer className="row wrap">
                 {m.can_manage_orders && (
-                  <Link to={`/panel/pedidos-tienda?store=${m.store.slug}`} className="btn btn-dark btn-sm">
+                  <Link to={`/panel/pedidos?vista=tiendas&store=${m.store.slug}`} className="btn btn-dark btn-sm">
                     <i className="fa-solid fa-clipboard-list" aria-hidden="true" /> Ver pedidos
                   </Link>
                 )}

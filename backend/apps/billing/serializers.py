@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Boost, Charge, Plan, Subscription
+from .models import Boost, Charge, FiscalProfile, Plan, Subscription
 
 
 class PlanSerializer(serializers.ModelSerializer):
@@ -34,7 +34,28 @@ class BoostSerializer(serializers.ModelSerializer):
 class ChargeSerializer(serializers.ModelSerializer):
     kind_label = serializers.CharField(source="get_kind_display", read_only=True)
     username = serializers.CharField(source="user.username", read_only=True, default=None)
+    invoice = serializers.SerializerMethodField()
+    can_invoice = serializers.SerializerMethodField()
 
     class Meta:
         model = Charge
-        fields = ["id", "kind", "kind_label", "description", "amount", "card_last4", "username", "created_at"]
+        fields = ["id", "kind", "kind_label", "description", "amount", "card_last4", "username", "created_at", "invoice", "can_invoice"]
+
+    def get_invoice(self, obj):
+        inv = getattr(obj, "invoice", None)
+        if not inv:
+            return None
+        return {"id": inv.id, "status": inv.status, "status_label": inv.get_status_display(), "uuid": inv.uuid, "error": inv.error}
+
+    def get_can_invoice(self, obj):
+        from .invoicing import can_request
+
+        return can_request(obj)[0]
+
+
+class FiscalProfileSerializer(serializers.ModelSerializer):
+    regime_label = serializers.CharField(source="get_tax_regime_display", read_only=True)
+
+    class Meta:
+        model = FiscalProfile
+        fields = ["rfc", "legal_name", "tax_regime", "regime_label", "zip_code", "cfdi_use", "email", "auto_invoice"]

@@ -21,6 +21,8 @@ requests>=2.32
 # --- Producción ---
 gunicorn>=23.0
 whitenoise>=6.7
+# Aviso de errores (se activa con SENTRY_DSN)
+sentry-sdk>=2.18
 psycopg[binary]>=3.2
 tzdata>=2024.1
 

@@ -7575,3 +7575,261 @@ select.auto-width {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Facturación (Mi plan)
+   --------------------------------------------------------------------------- */
+.fiscal-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+.fiscal-summary dt {
+  font-size: 0.8rem;
+  color: var(--slate-3);
+}
+.fiscal-summary dd {
+  margin: 0.1rem 0 0;
+  font-weight: 600;
+  word-break: break-word;
+}
+.invoice-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.invoice-error {
+  color: var(--red);
+}
+
+/* Botón «Tomar foto»: solo en pantallas táctiles (celular y tablet) */
+.photo-drop.camera-only {
+  display: none;
+}
+@media (pointer: coarse) {
+  .photo-drop.camera-only {
+    display: flex;
+  }
+}
+
+/* Aviso «Instala YonkeParts» */
+.install-app {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  background: var(--slate);
+  color: var(--cream);
+}
+.install-app img {
+  border-radius: 10px;
+}
+.install-app p {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: #c8ccd2;
+}
+.install-close {
+  background: none;
+  border: 0;
+  color: #c8ccd2;
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+@media (max-width: 560px) {
+  .install-app {
+    grid-template-columns: auto 1fr auto;
+  }
+  .install-app .btn {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Oferta dentro del editor de la pieza */
+.offer-box {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0 1rem;
+  align-items: end;
+  padding: 0.9rem 1rem 0.2rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+.offer-preview {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+.offer-preview s {
+  color: var(--slate-3);
+  margin-right: 0.4rem;
+}
+.offer-preview strong {
+  color: var(--orange-ink);
+}
+
+/* Menú del panel agrupado (Comprar, Vender, Mi negocio, Cuenta) */
+.side-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 10px;
+}
+.side-nav-group + .side-nav-group {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.side-nav-group h2 {
+  margin: 0 12px 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--slate-3);
+}
+@media (max-width: 960px) {
+  /* En celular el menú es una fila deslizable: los grupos se vuelven parte de la fila */
+  .side-nav-group,
+  .side-nav-group + .side-nav-group {
+    display: contents;
+  }
+  .side-nav-group h2 {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Busco esta pieza
+   --------------------------------------------------------------------------- */
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+@media (max-width: 640px) {
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+.wanted-card {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+.wanted-card small {
+  display: block;
+  margin-top: 0.2rem;
+}
+.wanted-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 70px;
+}
+.wanted-count strong {
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--orange-ink);
+}
+.wanted-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1rem;
+  align-items: start;
+}
+.wanted-head img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+.wanted-head h1 {
+  margin: 0 0 0.25rem;
+}
+.wanted-head-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.response-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: start;
+}
+.response-card.chosen {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--green-soft);
+}
+.response-price {
+  font-size: 1.5rem;
+  margin-right: 0.5rem;
+}
+.response-main p {
+  margin: 0.35rem 0 0;
+}
+.response-message {
+  color: var(--slate-2);
+}
+.response-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: stretch;
+  min-width: 200px;
+}
+.wanted-item {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 1rem;
+  align-items: center;
+}
+.wanted-item.highlight {
+  box-shadow: 0 0 0 2px var(--orange);
+}
+.wanted-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+.wanted-thumb.empty {
+  display: grid;
+  place-items: center;
+  background: var(--cream-2);
+  color: var(--slate-3);
+  font-size: 1.5rem;
+}
+.wanted-body p {
+  margin: 0.15rem 0;
+}
+@media (max-width: 640px) {
+  .wanted-card,
+  .wanted-head,
+  .response-card {
+    grid-template-columns: 1fr;
+  }
+  .wanted-item {
+    grid-template-columns: 56px 1fr;
+  }
+  .wanted-thumb {
+    width: 56px;
+    height: 56px;
+  }
+  .wanted-action {
+    grid-column: 1 / -1;
+  }
+  .response-actions {
+    min-width: 0;
+  }
+}
+.response-actions .contact-buttons,
+.response-actions .contact-buttons .btn {
+  width: 100%;
+  justify-content: center;
+}

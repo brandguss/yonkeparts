@@ -6,3 +6,6 @@ class BillingConfig(AppConfig):
     name = "apps.billing"
     label = "billing"
     verbose_name = "Planes y monetización"
+
+    def ready(self):
+        from . import signals  # noqa: F401  Factura automática de cada cargo

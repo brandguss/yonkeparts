@@ -8,10 +8,12 @@ import MoneyInput from "../../components/MoneyInput";
 import { SoldOutsideModal, asSoldProduct } from "../../components/inventory";
 import { useToast } from "../../context/ToastContext";
 import { formatMoney } from "../../utils/format";
+import { useProtectedPayment } from "../../utils/config";
 
 const EMPTY = { title: "", description: "", price: "", store: "", status: "activo", accepts_online_payment: "", items: [] };
 
 function BundleForm({ bundle, stores, onSaved, onClose }) {
+  const protectedPayment = useProtectedPayment();
   const toast = useToast();
   const [form, setForm] = useState(
     bundle
@@ -94,6 +96,7 @@ function BundleForm({ bundle, stores, onSaved, onClose }) {
             ))}
           </select>
         </Field>
+        {protectedPayment && (
         <Field label="Forma de pago" htmlFor="bd-pay">
           <select id="bd-pay" value={form.accepts_online_payment} onChange={(e) => setForm({ ...form, accepts_online_payment: e.target.value })}>
             <option value="">Como mi tienda o perfil</option>
@@ -101,6 +104,7 @@ function BundleForm({ bundle, stores, onSaved, onClose }) {
             <option value="true">Pago en línea (Pago protegido)</option>
           </select>
         </Field>
+        )}
       </div>
 
       <Field label="Piezas del paquete" error={errors.items}>

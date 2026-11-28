@@ -7,7 +7,7 @@ import { EmptyState, SkeletonGrid, VerifiedBadge } from "../components/common";
 import { PartGrid } from "../components/PartCard";
 import { BundleGrid } from "../components/BundleCard";
 import { VehiclePicker } from "../components/garage";
-import { VehicleGrid } from "./Vehicles";
+import { VehicleGrid } from "../components/VehicleCards";
 import { trackImpression, useInView, VIEW_DWELL_MS } from "../utils/impressions";
 import { formatMoney } from "../utils/format";
 
@@ -193,14 +193,13 @@ function readZone() {
 }
 
 function QuickBar({ zone, cities, onZone }) {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const items = [
     ["/buscar?vista=mapa", "fa-map-location-dot", "Ver mapa", "Piezas cerca de ti"],
     ["/tiendas", "fa-store", "Tiendas", "Yonkes de tu zona"],
+    ["/panel/busco?nueva", "fa-hand", "Pídela", "Te la consiguen"],
     ["/buscar?on_offer=true", "fa-tags", "Ofertas", "Precios rebajados"],
     ["/autos", "fa-car-side", "Autos", "En venta o para piezas"],
-    [user ? "/panel/garage" : "/login", "fa-warehouse", "Mi garage", "Busca para tu carro"],
     ["/panel/publicar", "fa-plus", "Vender", "Publica gratis"],
   ];
   return (

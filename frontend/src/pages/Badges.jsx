@@ -2,6 +2,7 @@
 import { Link } from "react-router-dom";
 import { BADGE_TEXT } from "../components/common";
 import { FEE_TEXT } from "../utils/fees";
+import { useProtectedPayment } from "../utils/config";
 
 const BADGES = [
   {
@@ -23,6 +24,7 @@ const BADGES = [
     how: "Se activa al contratar un plan en «Mi plan».",
   },
   {
+    protectedOnly: true,
     chip: <span className="protected-chip"><i className="fa-solid fa-shield-halved" aria-hidden="true" /> Pago protegido</span>,
     title: "Acepta Pago protegido",
     text: `Puedes pagar en línea y recoger con código QR. Si no te entregan la pieza, se te devuelve todo. Tiene una tarifa de ${FEE_TEXT} que paga el comprador.`,
@@ -37,12 +39,13 @@ const BADGES = [
 ];
 
 export default function BadgesPage() {
+  const protectedPayment = useProtectedPayment();
   return (
     <div className="container page legal-page">
       <h1>¿Qué significa cada insignia?</h1>
       <p className="muted">Para que sepas con quién estás tratando antes de comprar.</p>
       <ul className="badge-list">
-        {BADGES.map((b) => (
+        {BADGES.filter((b) => !b.protectedOnly || protectedPayment).map((b) => (
           <li key={b.title} className="card">
             <div className="badge-list-chip">{b.chip}</div>
             <div>

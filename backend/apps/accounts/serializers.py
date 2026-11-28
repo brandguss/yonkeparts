@@ -44,11 +44,22 @@ class UserSerializer(serializers.ModelSerializer):
             "id", "username", "email", "first_name", "last_name", "full_name", "phone", "whatsapp",
             "avatar", "plan", "role", "is_verified", "is_admin", "is_moderator", "stores_count",
             "has_password", "marketing_opt_in", "accepts_online_payment", "pending_legal", "date_joined",
+            "parts_count", "work_count",
         ]
         read_only_fields = ["id", "username", "email", "role", "is_verified", "marketing_opt_in", "date_joined"]
 
     plan = serializers.SerializerMethodField()
     pending_legal = serializers.SerializerMethodField()
+    parts_count = serializers.SerializerMethodField()
+    work_count = serializers.SerializerMethodField()
+
+    def get_parts_count(self, obj):
+        """Piezas publicadas alguna vez (no borradas): el menú del panel muestra lo de vendedor si hay."""
+        return obj.parts.count()
+
+    def get_work_count(self, obj):
+        """Tiendas donde trabaja o tiene invitación (para mostrar «Tiendas donde trabajo»)."""
+        return obj.memberships.filter(status__in=["activo", "invitado"]).count()
 
     def get_pending_legal(self, obj):
         """Documentos vigentes que aún debe aceptar (el frontend muestra un aviso obligatorio)."""
@@ -65,7 +76,10 @@ class UserSerializer(serializers.ModelSerializer):
         from apps.billing.services import get_plan
 
         plan = get_plan(obj)
-        return {"code": plan.code, "name": plan.name, "has_badge": plan.has_badge}
+        return {
+            "code": plan.code, "name": plan.name, "has_badge": plan.has_badge,
+            "can_bulk_import": plan.can_bulk_import, "max_staff": plan.max_staff, "has_stats": plan.has_stats,
+        }
 
     def validate_avatar(self, value):
         """Recorta a máx. 512 px, corrige orientación y quita metadatos de la foto de perfil."""

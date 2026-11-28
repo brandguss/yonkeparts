@@ -121,6 +121,19 @@ export const billingApi = {
   subscribe: (payload) => api.post("/billing/subscribe/", payload).then((r) => r.data),
   cancel: () => api.post("/billing/cancel/").then((r) => r.data),
   boost: (payload) => api.post("/billing/boosts/", payload).then((r) => r.data),
+  // Facturación (CFDI) de los pagos a YonkeParts
+  saveFiscal: (payload) => api.put("/billing/fiscal/", payload).then((r) => r.data),
+  deleteFiscal: () => api.delete("/billing/fiscal/"),
+  invoice: (chargeId) => api.post(`/billing/charges/${chargeId}/invoice/`).then((r) => r.data),
+  downloadInvoice: async (invoiceId, kind) => {
+    const res = await api.get(`/billing/invoices/${invoiceId}/${kind}/`, { responseType: "blob" });
+    const url = URL.createObjectURL(res.data);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `factura-yonkeparts-${invoiceId}.${kind}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  },
 };
 
 export const legalApi = {
@@ -256,4 +269,19 @@ export const adApi = {
   decide: (id, approve, reason = "") => api.post(`/panel/ads/${id}/review/`, { approve, reason }).then((r) => r.data),
   calendar: (city) => api.get("/panel/ads/calendar/", { params: { city } }).then((r) => r.data),
   setTier: (city, tier) => api.post(`/panel/ads/cities/${city}/tier/`, { tier }).then((r) => r.data),
+};
+
+// «Busco esta pieza»: el comprador pide y los yonkes de su zona responden con precio
+export const wantedApi = {
+  mine: () => api.get("/wanted/").then((r) => r.data),
+  get: (id) => api.get(`/wanted/${id}/`).then((r) => r.data),
+  create: (data) => {
+    const form = new FormData();
+    Object.entries(data).forEach(([k, v]) => v !== undefined && v !== null && v !== "" && form.append(k, v));
+    return api.post("/wanted/", form).then((r) => r.data);
+  },
+  close: (id, found) => api.post(`/wanted/${id}/close/`, { found }).then((r) => r.data),
+  choose: (id, response) => api.post(`/wanted/${id}/choose/`, { response }).then((r) => r.data),
+  inbox: (params) => api.get("/wanted/inbox/", { params }).then((r) => r.data),
+  respond: (id, payload) => api.post(`/wanted/${id}/respond/`, payload).then((r) => r.data),
 };

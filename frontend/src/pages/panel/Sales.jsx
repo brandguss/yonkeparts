@@ -52,10 +52,10 @@ function DeliverByCode() {
   );
 }
 
-export default function Sales() {
+export default function Sales({ embedded = false }) {
   return (
     <div className="stack">
-      <h1>Mis ventas</h1>
+      {!embedded && <h1>Mis ventas</h1>}
       <p className="muted">
         Cuando te paguen, alista la pieza y márcala como lista. El comprador recibirá su código QR y su código de
         entrega; escanea el QR o escribe el código al entregar para cerrar la venta.

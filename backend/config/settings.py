@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.team",
     "apps.leads",
     "apps.ads",
+    "apps.wanted",
 ]
 
 MIDDLEWARE = [
@@ -94,6 +95,19 @@ DATABASES = {
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=600,
     )
+}
+
+# ---------------------------------------------------------------------------
+# Caché compartida entre los procesos de gunicorn (vistas de anuncios, visitas, límites de peticiones).
+# Se guarda en la misma base de datos: no requiere Redis. entrypoint.sh crea la tabla.
+# ---------------------------------------------------------------------------
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "yp_cache",
+        "TIMEOUT": 60 * 60,
+        "OPTIONS": {"MAX_ENTRIES": 50000, "CULL_FREQUENCY": 4},
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -225,6 +239,9 @@ YP = {
     # Intentos fallidos de código de entrega antes de bloquear el pedido
     "MAX_PICKUP_ATTEMPTS": 8,
     # Pago protegido (opcional): tarifa que paga el comprador que lo elige.
+    # Interruptor general del Pago protegido. Apagado: todo es contacto directo (sin cobro en la app, sin
+    # retenciones de intermediario). Por defecto encendido en desarrollo y apagado en producción.
+    "PROTECTED_PAYMENT_ENABLED": config("PROTECTED_PAYMENT_ENABLED", default=DEBUG, cast=bool),
     # Fija. Mercado Pago Link cuesta ~3.49% + $4 + IVA (≈$32 en una pieza de $690);
     # 6% con mínimo $25 cubre la pasarela y deja un margen pequeño también en piezas baratas.
     "PROTECTED_FEE_PERCENT": config("PROTECTED_FEE_PERCENT", default="6"),
@@ -234,6 +251,8 @@ YP = {
     "AD_TRAFFIC_GROWTH": config("AD_TRAFFIC_GROWTH", default=1500, cast=int),
     "AD_TRAFFIC_NORMAL": config("AD_TRAFFIC_NORMAL", default=6000, cast=int),
     "AD_TIER_NOTICE_DAYS": config("AD_TIER_NOTICE_DAYS", default=7, cast=int),
+    # «Busco esta pieza»: respuestas al mes con el plan Gratis (Pro y Yonke sin límite)
+    "WANTED_FREE_RESPONSES": config("WANTED_FREE_RESPONSES", default=15, cast=int),
     # Carga masiva: filas máximas por archivo
     "IMPORT_MAX_ROWS": 500,
     "MAX_IMAGES_PER_PART": 8,
@@ -242,6 +261,22 @@ YP = {
     "PENDING_ORDER_TTL_MINUTES": config("PENDING_ORDER_TTL_MINUTES", default=60, cast=int),
 }
 PAYMENT_GATEWAY = config("PAYMENT_GATEWAY", default="mock")
+
+# Facturación de los pagos a YonkeParts (apps/billing/invoicing.py).
+# "mock" = facturas de prueba sin validez; "facturapi" = timbrado real con FACTURAPI_KEY.
+INVOICING = {
+    "PROVIDER": config("INVOICING_PROVIDER", default="mock"),
+    "FACTURAPI_KEY": config("FACTURAPI_KEY", default=""),
+    # Forma de pago del SAT: 04 tarjeta de crédito, 28 tarjeta de débito, 03 transferencia
+    "PAYMENT_FORM": config("INVOICING_PAYMENT_FORM", default="04"),
+    # Claves de producto/servicio del SAT por tipo de cargo (confírmalas con tu contador)
+    "PRODUCT_KEYS": {
+        "suscripcion": config("SAT_KEY_PLAN", default="81112100"),  # Servicios de internet
+        "destacado": config("SAT_KEY_BOOST", default="82101800"),  # Servicios de publicidad
+        "anuncio": config("SAT_KEY_AD", default="82101800"),
+        "default": "81112100",
+    },
+}
 
 # ---------------------------------------------------------------------------
 # Correo. En desarrollo los correos se imprimen en la terminal de Django.
@@ -283,6 +318,18 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_REFERRER_POLICY = "same-origin"
     X_FRAME_OPTIONS = "DENY"
+
+# Aviso de errores (opcional): crea un proyecto gratis en sentry.io y pon su DSN en SENTRY_DSN
+SENTRY_DSN = config("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=config("SENTRY_ENVIRONMENT", default="produccion"),
+        traces_sample_rate=config("SENTRY_TRACES", default=0.05, cast=float),
+        send_default_pii=False,  # No mandar IPs, correos ni cookies
+    )
 
 LOGGING = {
     "version": 1,

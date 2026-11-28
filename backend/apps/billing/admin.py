@@ -27,3 +27,20 @@ class BoostAdmin(admin.ModelAdmin):
 class ChargeAdmin(admin.ModelAdmin):
     list_display = ("created_at", "user", "kind", "description", "amount")
     list_filter = ("kind",)
+
+
+from .models import FiscalProfile, Invoice  # noqa: E402
+
+
+@admin.register(FiscalProfile)
+class FiscalProfileAdmin(admin.ModelAdmin):
+    list_display = ("rfc", "legal_name", "user", "tax_regime", "auto_invoice")
+    search_fields = ("rfc", "legal_name", "user__username")
+
+
+@admin.register(Invoice)
+class InvoiceAdmin(admin.ModelAdmin):
+    list_display = ("uuid", "rfc", "total", "status", "provider", "created_at")
+    list_filter = ("status", "provider")
+    search_fields = ("uuid", "rfc", "user__username")
+    readonly_fields = [f.name for f in Invoice._meta.fields]
