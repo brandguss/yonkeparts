@@ -136,6 +136,11 @@ export default function MyParts() {
                     <td>
                       <div className="cell-badges">
                         <StatusBadge status={p.status} label={p.status_label} />
+                        {p.moderation_paused && (
+                          <small className="moderation-note" title="La pausó moderación por un reporte. Escríbenos a soporte para revisarla.">
+                            <i className="fa-solid fa-flag" aria-hidden="true" /> Por moderación
+                          </small>
+                        )}
                         {p.is_boosted && <span className="badge badge-orange">Destacada</span>}
                       </div>
                     </td>

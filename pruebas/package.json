@@ -6,6 +6,8 @@
     "pruebas": "playwright test",
     "pruebas:ver": "playwright test --headed --workers=1",
     "pruebas:celular": "playwright test --project=celular",
+    "pruebas:seguridad": "playwright test e2e/07-roles.spec.js e2e/08-seguridad.spec.js --project=computadora",
+    "seguridad": "python seguridad/auditar.py",
     "carga": "python carga/correr_carga.py",
     "reporte": "python reporte/generar_reporte.py",
     "todo": "python correr_todo.py",

@@ -148,6 +148,35 @@ class Command(BaseCommand):
                       "can_manage_orders": True, "can_assign_orders": True, "can_manage_parts": True},
         )
 
+        # Más roles para probar permisos (pruebas/e2e/07-roles.spec.js):
+        # - moderador: revisa reportes y calificaciones, no ve ingresos ni cambia roles
+        # - ayudante: empleado que solo atiende pedidos (no asigna, no cancela, no edita piezas, no ve finanzas)
+        # - particular: vende a su nombre, sin tienda, con plan Gratis
+        self._user("moderador", "moderador@yonkeparts.mx", pwd, role=User.Role.MODERATOR)
+        helper = self._user("ayudante", "ayudante@yonkeparts.mx", pwd)
+        StoreMember.objects.get_or_create(
+            store=seller_store, user=helper,
+            defaults={"title": "Ayudante de patio", "status": "activo", "joined_at": timezone.now(), "invited_by": seller,
+                      "can_manage_orders": True, "can_assign_orders": False, "can_manage_parts": False,
+                      "can_view_finances": False, "can_cancel_orders": False},
+        )
+        private = self._user("particular", "particular@yonkeparts.mx", pwd)
+        private_addr, _ = Address.objects.update_or_create(
+            user=private, label="Casa",
+            defaults={"state": "Chihuahua", "city": "Ciudad Juárez", "neighborhood": "Infonavit Casas Grandes",
+                      "street": "Calle Ejemplo 88", "postal_code": "32600",
+                      "latitude": Decimal("31.700100"), "longitude": Decimal("-106.430500")},
+        )
+        private.whatsapp = private.whatsapp or "6569998877"
+        private.save(update_fields=["whatsapp"])
+        if not Part.objects.filter(seller=private).exists():
+            Part.objects.create(
+                title="Llanta de refacción 195/65 R15", seller=private, address=private_addr,
+                category=Category.objects.get(slug="llantas-y-rines"), make=Make.objects.get(slug="nissan"),
+                vehicle_model="Sentra", year_from=2007, year_to=2018, condition="usado", price=Decimal("700"), stock=1,
+                description="Casi nueva, la cambié por un juego completo.",
+            )
+
         # Paquete demo en la tienda del vendedor (descuenta la existencia de cada pieza al venderse)
         from apps.catalog.models import Bundle, BundleItem
 
@@ -205,7 +234,8 @@ class Command(BaseCommand):
                     created_at=timezone.now() - timedelta(days=day, hours=2)
                 )
 
-        for demo_user in (admin, seller, User.objects.get(username="comprador"), staff):
+        demo_names = ["admin", "vendedor", "comprador", "empleado", "moderador", "ayudante", "particular"]
+        for demo_user in User.objects.filter(username__in=demo_names):
             for doc in LegalDocument.objects.filter(is_current=True, kind__in=LegalDocument.REQUIRED_KINDS):
                 Consent.objects.get_or_create(user=demo_user, document=doc, defaults={"method": "registro"})
 
@@ -237,7 +267,7 @@ class Command(BaseCommand):
                       "cta_text": "Ver ofertas", "link_url": "/buscar?on_offer=true", "created_by": admin},
         )
         self.stdout.write(self.style.SUCCESS(
-            f"Demo lista: {created} piezas nuevas. Usuarios admin / vendedor / comprador / empleado con contraseña «{pwd}»."
+            f"Demo lista: {created} piezas nuevas. Usuarios admin / moderador / vendedor / empleado / ayudante / particular / comprador con contraseña «{pwd}»."
         ))
 
     def _user(self, username, email, pwd, role=User.Role.USER, superuser=False):

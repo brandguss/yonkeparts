@@ -1,6 +1,6 @@
 # --- Núcleo ---
-Django>=5.1,<5.2
-djangorestframework>=3.15,<3.17
+Django>=5.2.17,<5.3
+djangorestframework>=3.18.2,<3.19
 djangorestframework-simplejwt>=5.3,<6
 django-cors-headers>=4.4,<5
 django-filter>=24.3,<26

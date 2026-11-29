@@ -1,9 +1,12 @@
 # Pruebas automáticas de YonkeParts
 
-Dos tipos de prueba y un reporte de éxitos y fallos:
+Pruebas de funcionalidad, permisos, seguridad y carga, con un reporte de éxitos y fallos:
 
 | Tipo | Herramienta | Qué hace |
 |---|---|---|
+| **Roles y permisos** | Playwright | Cada rol hace lo suyo y **no** lo que no le toca (comprador, moderador, empleado, ayudante, particular). |
+| **Ataques** | Playwright | 28 intentos de lo que haría un atacante: subirse de rol, ver datos ajenos, pagar menos, inyectar código, subir archivos maliciosos, leer archivos del servidor, sacar datos privados. |
+| **Auditoría** | pip-audit, npm audit, bandit, Django | Dependencias con vulnerabilidades conocidas, malas prácticas en el código, configuración de producción y cabeceras de nginx. |
 | **Navegador** | Playwright | Un robot abre Chrome (en computadora y como celular), da clics, escribe, sube fotos y revisa que todo salga bien. Si aparece un error de JavaScript o el servidor responde 500, el escenario falla. |
 | **Carga** | Locust | Simula a muchas personas usando la app al mismo tiempo (visitantes, compradores y vendedores) y mide cuánto tarda cada acción. |
 
@@ -39,6 +42,8 @@ Por separado:
 | `npm run pruebas` | Solo navegador (computadora y celular) |
 | `npm run pruebas:ver` | Igual, pero **ves el navegador** mientras el robot trabaja |
 | `npm run pruebas:celular` | Solo los escenarios de celular |
+| `npm run pruebas:seguridad` | Solo roles, permisos e intentos de ataque |
+| `npm run seguridad` | Solo la auditoría (dependencias, código, configuración) |
 | `npm run carga` | Solo carga: 30 usuarios durante 60 s |
 | `python carga\correr_carga.py --usuarios 150 --duracion 120` | Carga más pesada |
 | `python carga\correr_carga.py --host http://localhost:8080` | Carga contra tu Docker (números más reales) |
@@ -56,6 +61,11 @@ Por separado:
 | `e2e/04-comprador.spec.js` | Busco esta pieza de ida y vuelta, compra con tarjeta aprobada y con tarjeta rechazada |
 | `e2e/05-celular.spec.js` | Botón «Tomar foto» y menú del panel en celular |
 | `e2e/06-recorrido.spec.js` | Abre las 36 pantallas de comprador, vendedor, empleado y admin y revisa que ninguna truene |
+| `e2e/07-roles.spec.js` | Comprador sin acceso al admin; moderador sin ingresos ni cambio de roles; empleado toma y alista un pedido; ayudante sin cancelar, asignar, editar piezas ni ver finanzas; plan Gratis con sus límites; nadie edita lo de otro |
+| `e2e/08-seguridad.spec.js` | Escalada de privilegios, tokens falsos, datos de otros (pedidos, direcciones, facturas, anuncios, solicitudes), precios y pagos manipulados, XSS, inyección SQL, lectura de archivos del servidor, archivos maliciosos e imágenes «bomba», fugas de datos privados y saltarse la moderación |
+
+Usuarios del demo para las pruebas: `admin`, `moderador`, `vendedor` (dueño, plan Pro), `empleado` (atiende y asigna),
+`ayudante` (solo atiende pedidos), `particular` (sin tienda, plan Gratis) y `comprador`. Contraseña: `Demo12345!`.
 
 Los marcados con `@celular` se corren también como celular (Pixel 7).
 
@@ -83,4 +93,4 @@ propósito, para que sea muy costoso adivinarla. No se debe acelerar.
 
 Copia uno parecido en `e2e/`. Usa los ayudantes de `e2e/ayudantes.js`:
 `entrarComo(page, "vendedor")`, `comoVisitante(page)`, `esperarAviso(page, "texto")` y `api(request, usuario, "GET", "/ruta/")`.
-Usuarios del demo: `admin`, `vendedor`, `comprador` y `empleado` (contraseña `Demo12345!`).
+Usuarios del demo: los 7 de arriba (contraseña `Demo12345!`).

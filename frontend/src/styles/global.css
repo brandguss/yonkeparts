@@ -7833,3 +7833,11 @@ select.auto-width {
   width: 100%;
   justify-content: center;
 }
+
+/* Pieza pausada por moderación (Mis piezas) */
+.moderation-note {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--red);
+}

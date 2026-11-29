@@ -6,7 +6,16 @@ from uuid import uuid4
 
 from django.core.files.base import ContentFile
 from django.utils.text import slugify
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
+from rest_framework.exceptions import ValidationError
+
+# Seguridad de imágenes (lo detectaron las pruebas de ataque):
+# - Solo formatos de foto reales; un HTML o SVG renombrado a .jpg se rechaza.
+# - Límite de píxeles: una imagen «bomba» pesa poco pero al abrirla llena la memoria del servidor.
+#   40 millones de píxeles alcanzan para fotos de celular de 108 MP reducidas por el propio teléfono.
+MAX_IMAGE_PIXELS = 40_000_000
+ALLOWED_IMAGE_FORMATS = {"JPEG", "MPO", "PNG", "WEBP", "GIF", "BMP"}
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 
 def unique_slugify(instance, value, field="slug", max_length=60):
@@ -32,7 +41,20 @@ def optimize_image(uploaded, max_side=1600, quality=82):
     Redimensiona, corrige orientación y convierte a WEBP.
     También elimina metadatos EXIF (incluida la ubicación GPS de la foto).
     """
-    img = Image.open(uploaded)
+    if hasattr(uploaded, "seek"):
+        uploaded.seek(0)
+    try:
+        img = Image.open(uploaded)
+        # Se revisa antes de decodificar: Image.open solo lee el encabezado
+        if img.format not in ALLOWED_IMAGE_FORMATS:
+            raise ValidationError("Sube una foto en JPG, PNG o WebP.")
+        if img.width * img.height > MAX_IMAGE_PIXELS:
+            raise ValidationError("La imagen es demasiado grande. Usa una foto de máximo 40 megapíxeles.")
+        img.load()
+    except ValidationError:
+        raise
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError, ValueError):
+        raise ValidationError("El archivo no es una imagen válida. Sube una foto en JPG, PNG o WebP.") from None
     img = ImageOps.exif_transpose(img)
     img.thumbnail((max_side, max_side))
     if img.mode in ("RGBA", "LA", "P"):

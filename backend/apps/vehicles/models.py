@@ -127,6 +127,8 @@ class VehicleListing(TimeStampedModel):
     location_state = models.CharField(max_length=40, blank=True, db_index=True)
     location_city = models.CharField(max_length=80, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    # Pausado por un moderador (reporte): el vendedor no puede reactivarlo
+    moderation_paused = models.BooleanField("pausado por moderación", default=False)
     views_count = models.PositiveIntegerField(default=0)
 
     objects = VehicleListingQuerySet.as_manager()
@@ -147,6 +149,8 @@ class VehicleListing(TimeStampedModel):
         if self.address_id:
             self.location_state = self.address.state
             self.location_city = self.address.city
+        if self.moderation_paused and self.status == self.Status.ACTIVE:
+            self.status = self.Status.PAUSED  # Pausado por moderación: el vendedor no lo reactiva
         super().save(*args, **kwargs)
 
 

@@ -1,8 +1,9 @@
 """
 Corre todas las pruebas automáticas y arma el reporte, aunque alguna falle:
-    1. Navegador (Playwright): computadora y celular.
-    2. Carga (Locust): usuarios virtuales.
-    3. Reporte: resultados/REPORTE.html y resultados/REPORTE.md
+    1. Navegador (Playwright): funcionalidad, roles y permisos, e intentos de ataque; en computadora y celular.
+    2. Auditoría de seguridad: dependencias vulnerables, análisis del código y configuración de producción.
+    3. Carga (Locust): usuarios virtuales.
+    4. Reporte: resultados/REPORTE.html y resultados/REPORTE.md
 
 Uso:  python correr_todo.py            (o  npm run todo)
 """
@@ -21,10 +22,11 @@ def paso(titulo, comando):
 
 
 def main():
-    navegador = paso("1/3 Pruebas en el navegador", f'"{NPX}" playwright test')
-    carga = paso("2/3 Prueba de carga", [sys.executable, "carga/correr_carga.py"])
-    paso("3/3 Reporte", [sys.executable, "reporte/generar_reporte.py"])
-    sys.exit(0 if navegador == 0 and carga == 0 else 1)
+    navegador = paso("1/4 Pruebas en el navegador (funcionalidad, roles y ataques)", f'"{NPX}" playwright test')
+    auditoria = paso("2/4 Auditoría de seguridad", [sys.executable, "seguridad/auditar.py"])
+    carga = paso("3/4 Prueba de carga", [sys.executable, "carga/correr_carga.py"])
+    paso("4/4 Reporte", [sys.executable, "reporte/generar_reporte.py"])
+    sys.exit(0 if navegador == 0 and auditoria == 0 and carga == 0 else 1)
 
 
 if __name__ == "__main__":

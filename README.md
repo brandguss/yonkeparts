@@ -67,6 +67,9 @@ python manage.py runserver
 | `vendedor`  | Usuario con la tienda «Yonke El Güero»       |
 | `comprador` | Usuario comprador                            |
 | `empleado`  | Empleado y champion de «Yonke El Güero»      |
+| `ayudante`  | Empleado que solo atiende pedidos            |
+| `moderador` | Moderador (reportes y calificaciones)        |
+| `particular`| Vende a su nombre, sin tienda, plan Gratis   |
 
 Si prefieres empezar vacío: `python manage.py seed_catalog` y `python manage.py createsuperuser`.
 
@@ -378,7 +381,14 @@ Si el correo de Google ya existe en YonkeParts, se vincula a esa cuenta.
 - Usuario y correo únicos sin distinguir mayúsculas (restricción en la base de datos).
 - Login con usuario **o** correo, mensaje de error genérico y límite de intentos (10/min).
 - JWT de 30 min con refresh rotativo y lista negra al cerrar sesión.
-- Fotos re-codificadas a WEBP y sin metadatos EXIF (se borra la ubicación GPS de la foto).
+- Fotos re-codificadas a WEBP y sin metadatos EXIF (se borra la ubicación GPS de la foto). Solo se aceptan JPG, PNG,
+  WebP, GIF y BMP reales (un HTML o SVG renombrado se rechaza) y de máximo 40 megapíxeles (frena imágenes «bomba»).
+- Una pieza o un auto pausado por moderación no lo puede reactivar el vendedor; solo un moderador
+  («Reactivar la publicación» en Reportes).
+- nginx agrega política de contenido (CSP), anti-iframe, `nosniff`, `Permissions-Policy` y oculta su versión; los
+  archivos subidos se sirven en modo aislado (`sandbox`). Configuración en `frontend/nginx/seguridad-*.conf`.
+- Revisión continua: 28 intentos de ataque automáticos, pruebas de roles y auditoría de dependencias y código
+  (`pruebas/`, ver [`pruebas/README.md`](pruebas/README.md)), también en cada cambio que se sube a GitHub.
 - La dirección exacta solo se muestra al comprador después de pagar; públicamente solo ciudad y colonia.
 - El token del QR se compara en tiempo constante y solo el vendedor puede confirmar la entrega.
 - Cabeceras HTTPS/HSTS/cookies seguras cuando `DJANGO_DEBUG=False`.

@@ -326,6 +326,8 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = config("SECURE_COOKIES", default=True, cast=bool)
     SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=31536000, cast=int)
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # Registro en la lista «preload» de los navegadores: actívalo cuando el dominio tenga HTTPS estable (es difícil de deshacer)
+    SECURE_HSTS_PRELOAD = config("SECURE_HSTS_PRELOAD", default=False, cast=bool)
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_REFERRER_POLICY = "same-origin"
     X_FRAME_OPTIONS = "DENY"

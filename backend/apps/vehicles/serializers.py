@@ -166,6 +166,16 @@ class VehicleListingWriteSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(f"Cada foto debe pesar máximo {max_mb} MB.")
         return images
 
+    def validate_status(self, value):
+        """Un auto pausado por moderación solo lo puede reactivar un moderador."""
+        request = self.context.get("request")
+        if (
+            self.instance is not None and self.instance.moderation_paused and value == "activa"
+            and not (request and request.user.is_moderator_role)
+        ):
+            raise serializers.ValidationError("Este anuncio lo pausó moderación por un reporte. Escríbenos a soporte para revisarlo.")
+        return value
+
     def validate(self, attrs):
         from apps.billing.services import get_plan
 

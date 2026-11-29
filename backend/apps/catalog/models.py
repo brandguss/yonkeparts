@@ -146,6 +146,8 @@ class Part(TimeStampedModel):
     availability_confirmed_at = models.DateTimeField(null=True, blank=True)
     availability_asked_at = models.DateTimeField(null=True, blank=True)
     auto_paused = models.BooleanField(default=False)
+    # Pausada por un moderador (reporte): el vendedor no puede reactivarla; solo moderación la libera
+    moderation_paused = models.BooleanField("pausada por moderación", default=False)
     # Si la publicó un empleado de la tienda (el vendedor sigue siendo el dueño)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="parts_created"
@@ -180,6 +182,9 @@ class Part(TimeStampedModel):
             self.location_state = self.address.state
             self.location_city = self.address.city
         update_fields = kwargs.get("update_fields")
+        # Ningún camino (editar, «sigue disponible», deshacer venta…) reactiva una pieza pausada por moderación
+        if self.moderation_paused and self.status == self.Status.ACTIVE:
+            self.status = self.Status.PAUSED
         if update_fields is None or self.SEARCH_SOURCES & set(update_fields):
             self.refresh_search()
             if update_fields is not None:

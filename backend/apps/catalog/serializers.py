@@ -74,7 +74,7 @@ class PartListSerializer(OfferInfoMixin, serializers.ModelSerializer):
         fields = [
             "id", "title", "price", "final_price", "offer", "condition", "condition_label",
             "status", "status_label", "category", "make", "vehicle_model", "year_from", "year_to",
-            "location_state", "location_city", "main_image", "store", "seller_username",
+            "location_state", "location_city", "main_image", "store", "seller_username", "moderation_paused",
             "seller_verified", "seller_badge", "rating_avg", "rating_count", "stock", "views_count",
             "map_point", "is_boosted", "online_payment", "availability_asked_at", "auto_paused", "created_at",
         ]
@@ -246,6 +246,16 @@ class PartWriteSerializer(serializers.ModelSerializer):
             if img.size > max_mb * 1024 * 1024:
                 raise serializers.ValidationError(f"Cada foto debe pesar máximo {max_mb} MB.")
         return images
+
+    def validate_status(self, value):
+        """Una pieza pausada por moderación solo la puede reactivar un moderador."""
+        request = self.context.get("request")
+        if (
+            self.instance is not None and self.instance.moderation_paused and value == Part.Status.ACTIVE
+            and not (request and request.user.is_moderator_role)
+        ):
+            raise serializers.ValidationError("Esta pieza la pausó moderación por un reporte. Escríbenos a soporte para revisarla.")
+        return value
 
     def validate(self, attrs):
         get = lambda f: attrs.get(f, getattr(self.instance, f, None))  # noqa: E731

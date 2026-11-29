@@ -57,13 +57,13 @@ class AdminReportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     def get_queryset(self):
         return Report.objects.select_related("reporter", "part", "store", "reported_user", "review__author", "vehicle__make")
 
-    ACTIONS = ["none", "pause_part", "hide_review", "deactivate_store", "suspend_user", "pause_vehicle"]
+    ACTIONS = ["none", "pause_part", "restore_part", "hide_review", "deactivate_store", "suspend_user", "pause_vehicle", "restore_vehicle"]
 
     @action(detail=True, methods=["post"])
     def resolve(self, request, pk=None):
         """
-        Body: {status: resuelto|descartado|en_revision, action: none|pause_part|hide_review|
-               deactivate_store|suspend_user, note: "..."}
+        Body: {status: resuelto|descartado|en_revision, action: none|pause_part|restore_part|hide_review|
+               deactivate_store|suspend_user|pause_vehicle|restore_vehicle, note: "..."}
         """
         report = self.get_object()
         new_status = request.data.get("status", Report.Status.RESOLVED)
@@ -73,13 +73,21 @@ class AdminReportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         if sanction == "suspend_user" and not request.user.is_admin_role:
             return Response({"detail": "Solo un administrador puede suspender usuarios."}, status=403)
 
+        # La pausa por moderación queda marcada: el vendedor no puede reactivar la pieza o el auto por su cuenta
         if sanction == "pause_part" and report.part:
-            Part.objects.filter(pk=report.part_id).update(status=Part.Status.PAUSED)
+            Part.objects.filter(pk=report.part_id).update(status=Part.Status.PAUSED, moderation_paused=True)
+        elif sanction == "restore_part" and report.part:
+            Part.objects.filter(pk=report.part_id).update(status=Part.Status.ACTIVE, moderation_paused=False)
+        elif sanction == "restore_vehicle" and report.vehicle:
+            report.vehicle.moderation_paused = False
+            report.vehicle.status = "activa"
+            report.vehicle.save(update_fields=["status", "moderation_paused", "updated_at"])
         elif sanction == "hide_review" and report.review:
             Review.objects.filter(pk=report.review_id).update(is_visible=False)
         elif sanction == "pause_vehicle" and report.vehicle:
             report.vehicle.status = "pausada"
-            report.vehicle.save(update_fields=["status", "updated_at"])
+            report.vehicle.moderation_paused = True
+            report.vehicle.save(update_fields=["status", "moderation_paused", "updated_at"])
         elif sanction == "deactivate_store" and report.store:
             report.store.is_active = False
             report.store.save(update_fields=["is_active", "updated_at"])

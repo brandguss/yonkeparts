@@ -8,9 +8,11 @@ import { useToast } from "../../context/ToastContext";
 import { timeAgo } from "../../utils/format";
 
 const ACTIONS = {
-  part: [["pause_part", "Pausar la publicación"]],
+  // Pausar por moderación: el vendedor no puede reactivarla; «Reactivar» la libera si el reporte no procedía
+  part: [["pause_part", "Pausar la publicación"], ["restore_part", "Reactivar la publicación"]],
   review: [["hide_review", "Ocultar la calificación"]],
   store: [["deactivate_store", "Desactivar la tienda"]],
+  vehicle: [["pause_vehicle", "Pausar el anuncio"], ["restore_vehicle", "Reactivar el anuncio"]],
   user: [],
 };
 
