@@ -62,9 +62,18 @@ def main():
     manage(env, "createcachetable")
     manage(env, "seed_demo")
     print(f"[pruebas] Backend de pruebas listo en http://127.0.0.1:{args.puerto}", flush=True)
-    # --noreload: un solo proceso. Se queda corriendo hasta que Playwright, correr_carga.py o Ctrl+C lo detienen;
-    # al detener este script se apaga también el runserver (si no, queda ocupando el puerto).
-    hijo = subprocess.Popen([sys.executable, "manage.py", "runserver", f"127.0.0.1:{args.puerto}", "--noreload"], cwd=BACKEND, env=env)
+    # Servidor: waitress (8 hilos, parecido a gunicorn en producción y funciona en Windows) si está instalado;
+    # si no, el runserver de Django. Se queda corriendo hasta que Playwright, correr_carga.py o Ctrl+C lo detienen;
+    # al detener este script se apaga también el servidor (si no, queda ocupando el puerto).
+    try:
+        import waitress  # noqa: F401
+
+        comando = [sys.executable, "-m", "waitress", f"--listen=127.0.0.1:{args.puerto}", "--threads=8", "config.wsgi:application"]
+        print("[pruebas] Servidor: waitress (8 hilos)", flush=True)
+    except ImportError:
+        comando = [sys.executable, "manage.py", "runserver", f"127.0.0.1:{args.puerto}", "--noreload"]
+        print("[pruebas] Servidor: runserver (instala waitress para números más parecidos a producción)", flush=True)
+    hijo = subprocess.Popen(comando, cwd=BACKEND, env=env)
 
     def apagar(*_):
         hijo.terminate()

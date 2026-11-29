@@ -1,2 +1,4 @@
 # Pruebas de carga (Locust)
 locust>=2.30
+# Servidor de pruebas con varios hilos, parecido a producción y compatible con Windows
+waitress>=3.0

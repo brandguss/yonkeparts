@@ -13,7 +13,7 @@ Uso:
 Criterios (ajustables abajo en LIMITES):
 - Errores: menos de 1 % de las peticiones.
 - Tiempo: que 95 de cada 100 respuestas (p95) tarden menos de LIMITES["p95_ms"].
-El servidor de desarrollo de Django (runserver) es más lento que gunicorn: úsalo para comparar entre
+El servidor de pruebas usa waitress (o runserver si no está instalado) y SQLite: sirve para comparar entre
 versiones; para saber cuánta gente aguanta el servidor real, corre contra Docker con --host.
 """
 import argparse
@@ -30,6 +30,14 @@ from pathlib import Path
 PRUEBAS = Path(__file__).resolve().parent.parent
 RESULTADOS = PRUEBAS / "resultados"
 LIMITES = {"errores_pct": 1.0, "p95_ms": 1500, "p95_ms_amarillo": 800}
+
+
+def _hay_waitress():
+    try:
+        import waitress  # noqa: F401
+        return True
+    except ImportError:
+        return False
 
 
 def esperar(url, segundos=180):
@@ -119,7 +127,7 @@ def main():
             "tipo": "carga",
             "fecha": inicio.isoformat(timespec="seconds"),
             "host": host,
-            "servidor": "desarrollo (runserver)" if servidor else "indicado por ti",
+            "servidor": ("pruebas con waitress" if _hay_waitress() else "desarrollo (runserver)") if servidor else "indicado por ti",
             "usuarios": args.usuarios,
             "duracion_s": args.duracion,
             "limites": LIMITES,

@@ -1,4 +1,8 @@
 """Home (banners + ofertas destacadas + recientes) y gestión de ofertas/banners."""
+import json
+
+from django.core.cache import cache
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Exists, OuterRef
 from rest_framework import permissions, viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -66,42 +70,50 @@ class HomeView(APIView):
         state, city = request.query_params.get("state", ""), request.query_params.get("city", "")
         return {code: lowest_price(state, city, code) for code in ("banner", "cuadro")}
 
+    # Lo que ven todos igual (piezas, ofertas, categorías, autos, paquetes) se guarda 60 s en la caché compartida:
+    # con mucha gente a la vez el inicio pasaba de ~15 consultas a 1. Lo que rota en cada visita (anuncios) o depende
+    # de la ciudad (precio de anuncios) se calcula siempre. Una pieza nueva aparece en el inicio en menos de 1 minuto.
+    CACHE_SECONDS = 60
+
+    def _shared(self, request, ctx):
+        key = f"yp:home:v1:{request.scheme}://{request.get_host()}"  # Las fotos llevan URL absoluta con el dominio
+        data = cache.get(key)
+        if data is not None:
+            return data
+        base = Part.objects.with_listing_data().filter(PUBLIC_Q)
+        any_offer = Offer.objects.active().filter(part=OuterRef("pk"))
+        data = {
+            # Destacados: solo piezas con destacado (pagado o incluido en el plan)
+            "featured": PartListSerializer(base.filter(is_boosted=True).order_by("-created_at")[:8], many=True, context=ctx).data,
+            "offers": PartListSerializer(base.filter(Exists(any_offer), is_boosted=False)[:8], many=True, context=ctx).data,
+            "latest": PartListSerializer(base.order_by("-created_at")[:12], many=True, context=ctx).data,
+            "official_stores": StoreMiniSerializer(Store.objects.filter(is_active=True, is_official=True)[:4], many=True, context=ctx).data,
+            "categories": CategorySerializer(Category.objects.all(), many=True).data,
+            "vehicles": VehicleListingListSerializer(
+                VehicleListing.objects.public().select_related("make", "store", "seller", "address").prefetch_related("images")[:4],
+                many=True,
+                context=ctx,
+            ).data,
+            "bundles": self._bundles(ctx),
+            # Ciudades con publicidad: el inicio deja elegir la ciudad para ver lo de su zona
+            "cities": self._cities(),
+        }
+        # A JSON simple (sin objetos de DRF) para poder guardarlo en la caché
+        data = json.loads(json.dumps(data, cls=DjangoJSONEncoder))
+        cache.set(key, data, self.CACHE_SECONDS)
+        return data
+
     def get(self, request):
         from apps.ads.pricing import record_visit
 
         # Visitas al inicio por ciudad: con ellas se decide el nivel de precio de la publicidad
         record_visit(request, request.query_params.get("state", ""), request.query_params.get("city", ""))
         ctx = {"request": request}
-        base = Part.objects.with_listing_data().filter(PUBLIC_Q)
-        any_offer = Offer.objects.active().filter(part=OuterRef("pk"))
         return Response(
             {
                 "banners": self._banners(request, ctx),
-                # Destacados: solo piezas con destacado (pagado o incluido en el plan)
-                "featured": PartListSerializer(
-                    base.filter(is_boosted=True).order_by("-created_at")[:8],
-                    many=True,
-                    context=ctx,
-                ).data,
-                "offers": PartListSerializer(
-                    base.filter(Exists(any_offer), is_boosted=False)[:8],
-                    many=True,
-                    context=ctx,
-                ).data,
-                "latest": PartListSerializer(base.order_by("-created_at")[:12], many=True, context=ctx).data,
-                "official_stores": StoreMiniSerializer(
-                    Store.objects.filter(is_active=True, is_official=True)[:4], many=True, context=ctx
-                ).data,
-                "categories": CategorySerializer(Category.objects.all(), many=True).data,
-                "vehicles": VehicleListingListSerializer(
-                    VehicleListing.objects.public().select_related("make", "store", "seller", "address").prefetch_related("images")[:4],
-                    many=True,
-                    context=ctx,
-                ).data,
-                "bundles": self._bundles(ctx),
+                **self._shared(request, ctx),
                 "sponsored": self._sponsored(request),
-                # Ciudades con publicidad: el inicio deja elegir la ciudad para ver lo de su zona
-                "cities": self._cities(),
                 "ad_prices": self._ad_prices(request),
             }
         )

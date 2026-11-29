@@ -64,9 +64,20 @@ Los marcados con `@celular` se corren también como celular (Pixel 7).
 - **Errores:** menos de 1% de las peticiones.
 - **Tiempo:** 95 de cada 100 respuestas (p95) en menos de 1.5 s. Verde < 0.8 s, amarillo hasta 1.5 s, rojo más.
 
-Se cambian en `carga/correr_carga.py` (`LIMITES`). El servidor de pruebas usa `runserver` y SQLite, más lentos que gunicorn
-y PostgreSQL: sirve para comparar entre versiones. Para saber cuánta gente aguanta el servidor real, córrela contra Docker
-con `--host`.
+Se cambian en `carga/correr_carga.py` (`LIMITES`). El servidor de pruebas usa waitress (8 hilos) y SQLite, en un solo
+proceso: sirve para comparar entre versiones. Para saber cuánta gente aguanta el servidor real (gunicorn + PostgreSQL),
+córrela contra Docker con `--host`.
+
+Referencia medida en el servidor de pruebas:
+
+| Usuarios a la vez | Errores | p95 | Resultado |
+|---|---|---|---|
+| 30 | 0 % | ~0.05 s | Aprobada |
+| 150 | 0 % | ~0.26 s | Aprobada |
+| 300 | 0 % | ~1.4 s | Lenta (límite de un solo proceso con SQLite) |
+
+«Iniciar sesión» siempre es lo más lento (~0.8 s con 150 usuarios): la contraseña se verifica con un cálculo pesado a
+propósito, para que sea muy costoso adivinarla. No se debe acelerar.
 
 ## Agregar un escenario
 
