@@ -59,3 +59,22 @@ class InvoicingTests(BaseAPITest):
         me = self.client.get("/api/billing/me/").data
         self.assertEqual(me["fiscal"]["rfc"], "REA950101AB1")
         self.assertEqual(me["charges"][0]["invoice"]["status"], "emitida")
+
+
+class RevenueTests(BaseAPITest):
+    """La página de Ingresos del admin (la encontró rota la prueba automática del navegador)."""
+
+    def test_revenue_with_paid_orders(self):
+        from django.conf import settings
+        from django.test import override_settings
+
+        with override_settings(MEDIA_ROOT="/tmp/yp-test-media", YP={**settings.YP, "PROTECTED_PAYMENT_ENABLED": True}):
+            part_id = self._publish(self.register("vende"))
+            self.auth(self.register("compra"))
+            self.client.post("/api/cart/", {"part": part_id}, format="json")
+            checkout = self.client.post("/api/checkout/", format="json").data
+            self.client.post(f"/api/checkout/{checkout['payment']['checkout_id']}/pay/", {"token": "tok_approved", "card_last4": "4242"}, format="json")
+        User.objects.filter(username="compra").update(role="admin")
+        res = self.client.get("/api/panel/revenue/?days=30")
+        self.assertEqual(res.status_code, 200)
+        self.assertGreater(float(res.data["gmv"]), 0)

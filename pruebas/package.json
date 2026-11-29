@@ -1,0 +1,17 @@
+{
+  "name": "yonkeparts-pruebas",
+  "private": true,
+  "description": "Pruebas automáticas de YonkeParts: robots en el navegador (Playwright) y carga con usuarios virtuales (Locust).",
+  "scripts": {
+    "pruebas": "playwright test",
+    "pruebas:ver": "playwright test --headed --workers=1",
+    "pruebas:celular": "playwright test --project=celular",
+    "carga": "python carga/correr_carga.py",
+    "reporte": "python reporte/generar_reporte.py",
+    "todo": "python correr_todo.py",
+    "grabar": "playwright codegen http://localhost:5173"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

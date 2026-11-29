@@ -131,7 +131,8 @@ class RevenueView(APIView):
         orders = Order.objects.filter(status__in=Order.PAID_STATUSES, paid_at__gte=since)
         charges = Charge.objects.filter(created_at__gte=since)
         by_kind = {row["kind"]: row["total"] for row in charges.values("kind").annotate(total=Sum("amount"))}
-        commissions = orders.aggregate(total=Sum("commission_amount"), gmv=Sum("total"))
+        # Alias distintos a los campos del pedido: «total» chocaba con Order.total
+        commissions = orders.aggregate(commission_sum=Sum("commission_amount"), gmv=Sum("total"))
         from apps.orders.models import Payment
 
         fees = Payment.objects.filter(status="aprobado", paid_at__gte=since).aggregate(total=Sum("fee_total"))["total"] or 0
@@ -139,7 +140,7 @@ class RevenueView(APIView):
         return Response(
             {
                 "gmv": commissions["gmv"] or 0,
-                "commissions": commissions["total"] or 0,
+                "commissions": commissions["commission_sum"] or 0,
                 "protected_fees": fees,
                 "subscriptions": by_kind.get(Charge.Kind.SUBSCRIPTION, 0),
                 "boosts": by_kind.get(Charge.Kind.BOOST, 0),

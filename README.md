@@ -90,6 +90,14 @@ python manage.py test apps
 
 Cubren registro y login, publicación con foto, búsqueda con filtros, pago rechazado y aprobado, avance del pedido, QR, entrega, calificación verificada, reportes y cambio de roles.
 
+**Pruebas automáticas en el navegador y de carga** (robots que usan la app y usuarios virtuales, con reporte de éxitos y
+fallos): ver [`pruebas/README.md`](pruebas/README.md).
+
+```powershell
+cd C:\Proyectos\yonkeparts\pruebas
+npm run todo
+```
+
 ---
 
 ## Actualizar una copia que ya tenías

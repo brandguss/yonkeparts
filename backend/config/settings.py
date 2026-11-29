@@ -96,6 +96,16 @@ DATABASES = {
         conn_max_age=600,
     )
 }
+if DATABASES["default"]["ENGINE"].endswith("sqlite3"):
+    # SQLite (desarrollo y pruebas): con muchos usuarios a la vez se bloqueaba («database is locked», lo detectó
+    # la prueba de carga). WAL deja leer mientras alguien escribe; IMMEDIATE + timeout hace que las escrituras
+    # esperen su turno en lugar de fallar. En producción se usa PostgreSQL, que no tiene este límite.
+    DATABASES["default"]["CONN_MAX_AGE"] = 0
+    DATABASES["default"]["OPTIONS"] = {
+        "timeout": 20,
+        "transaction_mode": "IMMEDIATE",
+        "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
+    }
 
 # ---------------------------------------------------------------------------
 # Caché compartida entre los procesos de gunicorn (vistas de anuncios, visitas, límites de peticiones).
@@ -150,7 +160,8 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+# Las pruebas automáticas usan su propia carpeta (pruebas/.tmp/media) para no mezclar fotos
+MEDIA_ROOT = Path(config("MEDIA_ROOT", default=str(BASE_DIR / "media")))
 
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},

@@ -28,3 +28,5 @@ Thumbs.db
 
 # --- Respaldos (docker-compose) ---
 backups/
+backend/*.sqlite3-wal
+backend/*.sqlite3-shm

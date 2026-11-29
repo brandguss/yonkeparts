@@ -77,10 +77,12 @@ class Command(BaseCommand):
         )
         seller.whatsapp = seller.whatsapp or "6561234567"
         seller.save(update_fields=["whatsapp"])
+        # Sin WhatsApp el comprador no tiene cómo contactar (lo detectó la prueba del navegador)
         official, _ = Store.objects.get_or_create(
             owner=admin, name="YonkeParts Oficial",
             defaults={"description": "Tienda oficial con ofertas y piezas verificadas.",
-                      "address": admin_addr, "is_official": True, "is_verified": True},
+                      "address": admin_addr, "is_official": True, "is_verified": True,
+                      "whatsapp": "6567654321", "phone": "6567654321"},
         )
         seller_store, _ = Store.objects.get_or_create(
             owner=seller, name="Yonke El Güero",
