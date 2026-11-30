@@ -335,7 +335,7 @@ if not DEBUG:
     # Registro en la lista «preload» de los navegadores: actívalo cuando el dominio tenga HTTPS estable (es difícil de deshacer)
     SECURE_HSTS_PRELOAD = config("SECURE_HSTS_PRELOAD", default=False, cast=bool)
     SECURE_CONTENT_TYPE_NOSNIFF = True
-    SECURE_REFERRER_POLICY = "same-origin"
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
     X_FRAME_OPTIONS = "DENY"
 
 # Aviso de errores (opcional): crea un proyecto gratis en sentry.io y pon su DSN en SENTRY_DSN
