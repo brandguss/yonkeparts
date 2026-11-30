@@ -7841,3 +7841,48 @@ select.auto-width {
   font-size: 0.75rem;
   color: var(--red);
 }
+
+/* Aviso del sitio de demostración (solo con VITE_DEMO=1) */
+.demo-banner {
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+  border-bottom: 1px solid var(--orange);
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.demo-banner p {
+  margin: 0;
+}
+.demo-banner-toggle {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--orange-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.demo-banner-toggle:focus-visible {
+  outline: 2px solid var(--orange-dark);
+  outline-offset: 2px;
+}
+.demo-banner-cuentas ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.25rem;
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+.demo-banner-cuentas span {
+  opacity: 0.8;
+}
+.demo-banner code {
+  background: var(--paper);
+  padding: 0.05rem 0.35rem;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}

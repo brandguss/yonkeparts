@@ -29,6 +29,7 @@ const NotFound = page(() => import("./pages/NotFound"));
 const ArcoRequestPage = page(() => import("./pages/Legal"), "ArcoRequestPage");
 const LegalDocumentPage = page(() => import("./pages/Legal"), "LegalDocumentPage");
 import LegalGate, { StorageNotice } from "./components/LegalGate";
+import DemoBanner from "./components/DemoBanner";
 const PanelLayout = page(() => import("./pages/panel/PanelLayout"));
 const PanelHome = page(() => import("./pages/panel/PanelHome"));
 const MyParts = page(() => import("./pages/panel/MyParts"));
@@ -83,6 +84,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      {!bare && <DemoBanner />}
       {!bare && <Navbar />}
       <main className={bare ? "" : "app-main"}>
         <div className="page-transition" key={pathname.split("/").slice(0, 3).join("/")}>

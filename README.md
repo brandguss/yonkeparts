@@ -122,6 +122,12 @@ Si quieres los datos demo nuevos (ubicaciones en el mapa, plan Pro del vendedor,
 
 ---
 
+## Sitio de demostración (Render gratis)
+
+Para enseñar la app con un enlace sin pagar servidor: `render.yaml` + `Dockerfile.demo` levantan
+todo en un solo servicio gratis de Render, con datos de demo que se reinician solos y un aviso
+con las cuentas de prueba. Pasos en [deploy/demo/LEEME.md](deploy/demo/LEEME.md).
+
 ## Despliegue con Docker
 
 ```bash

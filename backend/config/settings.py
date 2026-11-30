@@ -133,6 +133,12 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.ScryptPasswordHasher",
 ]
 
+# Sitio de demostración (Render gratis): Argon2 con parámetros mínimos de OWASP para que el
+# inicio de sesión sea rápido con 0.1 CPU. Ver apps/common/hashers.py y deploy/demo/.
+DEMO_MODE = config("DEMO_MODE", default=False, cast=bool)
+if DEMO_MODE:
+    PASSWORD_HASHERS = ["apps.common.hashers.DemoArgon2PasswordHasher", *PASSWORD_HASHERS]
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {

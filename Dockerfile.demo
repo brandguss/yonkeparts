@@ -1,0 +1,62 @@
+# Sitio de DEMOSTRACIÓN en un solo contenedor (pensado para el plan gratis de Render).
+#   - React compilado + nginx + Django/gunicorn + SQLite, todo junto.
+#   - La base y las fotos de demo se generan AL CONSTRUIR la imagen, así arranca rápido
+#     y cada vez que Render reinicia o duerme el servicio, los datos vuelven a quedar limpios.
+#   - Pagos y facturas en modo prueba (mock). No es para producción: para eso está docker-compose.yml.
+#
+# Probar en tu compu:
+#   docker build -f Dockerfile.demo -t yonkeparts-demo .
+#   docker run --rm -p 8080:10000 -e SECURE_SSL_REDIRECT=False -e SECURE_COOKIES=False yonkeparts-demo
+#   Abre http://localhost:8080
+
+# 1) Compila React con el aviso de demostración
+FROM node:22-alpine AS frontend
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+ENV VITE_API_URL=/api VITE_DEMO=1
+RUN npm run build
+
+# 2) Django + nginx
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    DEMO_MODE=True \
+    DATABASE_URL=sqlite:////data/db.sqlite3 \
+    MEDIA_ROOT=/media \
+    PORT=10000
+
+RUN apt-get update && apt-get install -y --no-install-recommends nginx \
+    && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default
+
+WORKDIR /app
+COPY backend/requirements.txt .
+RUN pip install -r requirements.txt
+COPY backend/ ./
+
+# nginx: misma configuración que producción, pero Django corre en el mismo contenedor
+# y el HTTPS lo termina Render (se respeta su cabecera X-Forwarded-Proto)
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY frontend/nginx/ /etc/nginx/snippets/
+COPY --from=frontend /app/dist /usr/share/nginx/html
+RUN sed -i -e 's#http://backend:8000#http://127.0.0.1:8000#g' \
+           -e 's#X-Forwarded-Proto \$scheme#X-Forwarded-Proto $http_x_forwarded_proto#' \
+           /etc/nginx/conf.d/default.conf
+
+# Base y fotos de demostración "horneadas" en la imagen
+RUN mkdir -p /data /media \
+    && python manage.py migrate --noinput \
+    && python manage.py createcachetable \
+    && python manage.py collectstatic --noinput \
+    && python manage.py seed_catalog \
+    && python manage.py seed_demo \
+    && useradd --create-home appuser \
+    && chown -R appuser /data /media /app
+
+COPY deploy/demo/iniciar.sh /iniciar.sh
+RUN chmod +x /iniciar.sh
+
+EXPOSE 10000
+CMD ["/iniciar.sh"]

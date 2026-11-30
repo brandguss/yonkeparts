@@ -1,0 +1,28 @@
+# Blueprint de Render para el SITIO DE DEMOSTRACIÓN (plan gratis).
+# Render → New → Blueprint → elige este repo. Ver deploy/demo/LEEME.md
+services:
+  - type: web
+    name: yonkeparts-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.demo
+    dockerContext: .
+    autoDeploy: true
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com,127.0.0.1,localhost"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: PROTECTED_PAYMENT_ENABLED
+        value: "True"
+      - key: PAYMENT_GATEWAY
+        value: mock
+      - key: INVOICING_PROVIDER
+        value: mock
+      - key: SECURE_HSTS_SECONDS
+        value: "0"
